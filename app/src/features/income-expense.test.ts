@@ -23,4 +23,11 @@ describe("indtægter mod udgifter", () => {
     expect(r.months[1]).toMatchObject({ inc: 22000, out: 14000, fixed: 8000, variable: 6000, salary: 22000 });
     expect(r.median).toEqual({ salary: 21000, fixed: 8000, variable: 5000 });
   });
+  it("kan vælge et bestemt år i stedet for de seneste n måneder", () => {
+    const months = ["2026-10", "2026-09", "2025-12", "2025-11"];
+    const base = { c: makeClassifier(cats), monthTxs: (m: string) => data[m] ?? [], prevMonths: (_m: string, n: number) => months.slice(0, n),
+      fixedExpenses: [], salaryCategoryId: "1", today: "2026-11-16" };
+    expect(incomeExpense(base, { year: "2025" }).months.map((m) => m.month)).toEqual(["2025-11", "2025-12"]);
+    expect(incomeExpense(base, 3).months.map((m) => m.month)).toEqual(["2025-12", "2026-09", "2026-10"]);
+  });
 });

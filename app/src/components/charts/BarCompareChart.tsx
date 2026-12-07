@@ -18,8 +18,8 @@ function bar(x: number, y: number, w: number, h: number) {
 }
 
 /** Grupperede søjler (fx indtægter/udgifter pr. måned) med stiplede referencelinjer. Tryk/hold for værdier. */
-export function BarCompareChart({ labels, bars, lines = [], caption, fmt = formatKr }: {
-  labels: string[]; bars: BarSeries[]; lines?: RefLine[]; caption: string; fmt?: (v: number) => string;
+export function BarCompareChart({ labels, fullLabels, bars, lines = [], caption, fmt = formatKr }: {
+  labels: string[]; /** Længere navne til "tryk for tal" (fx "januar 2026"). */ fullLabels?: string[]; bars: BarSeries[]; lines?: RefLine[]; caption: string; fmt?: (v: number) => string;
 }) {
   const ref = useRef<HTMLDivElement>(null), [W, setW] = useState(260), [hover, setHover] = useState<number | null>(null);
   useEffect(() => {
@@ -32,6 +32,7 @@ export function BarCompareChart({ labels, bars, lines = [], caption, fmt = forma
   const y = (v: number) => P.t + (1 - Math.max(0, v) / top) * (H - P.t - P.b);
   const gw = (W - P.l - P.r) / Math.max(1, labels.length), bw = Math.max(4, Math.min(28, (gw * 0.64 - 2 * (bars.length - 1)) / bars.length));
   const gx = (i: number) => P.l + i * gw + (gw - (bw * bars.length + 2 * (bars.length - 1))) / 2;
+  const every = Math.max(1, Math.ceil(labels.length / Math.max(1, Math.floor((W - P.l - P.r) / 34))));   // mange måneder: vis hver 2./3. etiket
   const ticks = Array.from({ length: Math.round(top / step) + 1 }, (_, i) => i * step);
 
   return (
@@ -48,7 +49,7 @@ export function BarCompareChart({ labels, bars, lines = [], caption, fmt = forma
           <g key={lab + i}>
             {bars.map((b, j) => { const v = Math.max(0, b.values[i] ?? 0), yy = y(v), h = y(0) - yy;
               return h > 0 && <path key={b.name} d={bar(gx(i) + j * (bw + 2), yy, bw, h)} style={{ fill: b.color }} />; })}
-            <text x={P.l + i * gw + gw / 2} y={H - 6} textAnchor="middle" fontSize="11" style={{ fill: "var(--color-muted-foreground)" }}>{lab}</text>
+            {(i % every === 0) && <text x={P.l + i * gw + gw / 2} y={H - 6} textAnchor="middle" fontSize="11" style={{ fill: "var(--color-muted-foreground)" }}>{lab}</text>}
             <rect x={P.l + i * gw} y={0} width={gw} height={H} fill="transparent" onPointerEnter={() => setHover(i)} onPointerDown={() => setHover(i)} />
           </g>
         ))}
@@ -57,7 +58,7 @@ export function BarCompareChart({ labels, bars, lines = [], caption, fmt = forma
       {/* Tal for den valgte måned – fast plads under diagrammet, så intet dækker søjlerne */}
       <p className="mt-1 min-h-8 text-xs text-muted-foreground" aria-live="polite">
         {hover == null ? "Tryk på en måned for at se tallene." : (
-          <><b className="text-foreground">{labels[hover]}:</b>{" "}
+          <><b className="text-foreground">{(fullLabels ?? labels)[hover]}:</b>{" "}
             {bars.map((b, j) => <span key={b.name}>{j ? " · " : ""}{b.name} <span className="num text-foreground">{fmt(b.values[hover] ?? 0)}</span></span>)}
             {bars.length === 2 && <> · Resultat <span className="num text-foreground">{fmt((bars[0]!.values[hover] ?? 0) - (bars[1]!.values[hover] ?? 0))}</span></>}</>
         )}

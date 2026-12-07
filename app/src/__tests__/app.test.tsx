@@ -45,6 +45,8 @@ describe("Ny app", () => {
     expect(screen.getByRole("region", { name: "Om Opsparingsrate" }).textContent).toMatch(/Fuldt point ved 20 %/);
     expect(screen.getByText("Indtægter og udgifter")).toBeTruthy();
     expect(screen.getByText(/Median faste udgifter/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Periode for indtægter og udgifter"), { target: { value: "all" } });
+    expect(screen.getByText(/\d+ hele måneder/)).toBeTruthy();
     // Kvartal og halvår i periodevælgeren
     fireEvent.click(screen.getByRole("tab", { name: "Kvartal" }));
     expect(screen.getByText("4. kvt. 2026")).toBeTruthy();

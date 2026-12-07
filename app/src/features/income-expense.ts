@@ -19,9 +19,11 @@ export function median2(xs: readonly number[]): number {
 export function incomeExpense(x: {
   c: Classifier; monthTxs: (m: YearMonth) => readonly Transaction[]; prevMonths: (m: YearMonth, n: number) => YearMonth[];
   fixedExpenses: readonly FixedExpenseItem[]; salaryCategoryId: string | null; today: IsoDate;
-}, n = 6): IncomeExpense {
+}, span: number | { year: string } = 6): IncomeExpense {
   const keys = new Set(x.fixedExpenses.map((f) => f.key));
-  const months = x.prevMonths(monthOf(x.today), n).reverse().map((month) => {
+  // Kun hele måneder: de seneste n – eller alle hele måneder i et bestemt år
+  const picked = typeof span === "number" ? x.prevMonths(monthOf(x.today), span) : x.prevMonths(monthOf(x.today), 120).filter((m) => m.startsWith(span.year));
+  const months = picked.reverse().map((month) => {
     const tx = x.monthTxs(month), t = totals(tx, x.c);
     const fixed = sumOut(tx.filter((q) => keys.has(recurringKey(q))), x.c);
     const salary = x.salaryCategoryId ? tx.filter((q) => String(x.c.effCat(q)) === x.salaryCategoryId && x.c.isInc(q)).reduce((s, q) => s + q.amount, 0) : 0;

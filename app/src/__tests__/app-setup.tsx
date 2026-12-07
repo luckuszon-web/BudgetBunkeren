@@ -10,6 +10,9 @@ window.scrollTo = (() => {}) as typeof window.scrollTo;
 window.confirm = () => true;
 
 /** Hele appen med falske services (ingen Supabase) og en hukommelses-historik. */
+/** Testenes "i dag" er 16. nov. 2026 – også for de dele af appen, der læser uret direkte (kun Date forfalskes, ikke timere). */
+vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-16T12:00:00") });
+
 export function setup(path = "/", { signedIn = true, mfa = false, boot, sessions = [] }: { signedIn?: boolean; mfa?: boolean; boot?: BootParams; sessions?: { id: string; bank: string; valid_until: string }[] } = {}) {
   let user = signedIn ? { id: "me", email: "me@example.com" } : null;
   const auth = {
