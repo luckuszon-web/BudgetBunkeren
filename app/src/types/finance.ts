@@ -126,6 +126,8 @@ export interface FixedExpenseItem {
   last?: Dkk | null;
   prev?: Dkk | null;
   priceChange?: Dkk;
+  /** Trækkes nogle gange i slutningen af forrige måned (fx husleje d. 1., der trækkes før en weekend). */
+  early?: boolean;
 }
 
 // ---------- Formue og mål ----------

@@ -152,6 +152,24 @@ describe("faste udgifter", () => {
   });
 });
 
+describe("husleje omkring månedsskiftet og skiftende tekst", () => {
+  // d. 1. falder på en weekend → trukket d. 30. i måneden før (to i én måned, ingen i den næste)
+  const hist = [
+    tx("2026-07-01", -9000, "Husleje juli 4471", 3), tx("2026-08-01", -9000, "Husleje august 4471", 3),
+    tx("2026-08-31", -9000, "Husleje september 4471", 3), tx("2026-10-01", -9000, "Husleje oktober 4471", 3),
+    tx("2026-10-30", -9000, "Husleje november 4471", 3),
+  ];
+  const rec = detectRecurring(hist, "2026-12", C);
+  it("genkender huslejen trods månedsnavne og tidlig betaling", () => {
+    expect(rec.map((r) => [r.name.split(" ")[0], r.amount, r.early])).toEqual([["Husleje", 9000, true]]);
+  });
+  it("regner december som betalt, når den blev trukket 30. november", () => {
+    const r = detectRecurring([...hist, tx("2026-11-30", -9000, "Husleje december 4471", 3)], "2026-12", C);
+    expect(upcomingFixed(r, "2026-12", [])).toEqual([]);
+    expect(upcomingFixed(rec, "2026-12", []).length).toBe(1);   // seneste 30. okt → december mangler
+  });
+});
+
 describe("kvartals- og årsbetalinger", () => {
   const hist = [
     tx("2026-02-10", -1800, "Tryg Forsikring", 4), tx("2026-05-10", -1800, "Tryg Forsikring", 4), tx("2026-08-10", -1850, "Tryg Forsikring", 4),

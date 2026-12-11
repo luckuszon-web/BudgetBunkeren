@@ -88,9 +88,11 @@ export function groupKey(t: TextOf): string {
   const viaService = /^(mobilepay|paypal|sumup|zettle|izettle|nets|stripe|klarna|vipps|swipp|pay)$/.test(words[0]!);
   return viaService || words[0]!.length < 4 ? words.slice(0, 2).join(" ") : words[0]!;
 }
-/** Nøgle for faste betalinger: de første tre ord uden tal og referencer. */
+/** Månedsnavne og -forkortelser (fx "Husleje november", "Leje dec") – fjernes, så samme betaling får samme nøgle hver måned. */
+const MONTH_WORD = /^(januar|februar|marts|april|maj|juni|juli|august|september|oktober|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|okt|nov|dec|january|february|march|may|june|july|october|md|mdr|måned|maaned)$/;
+/** Nøgle for faste betalinger: de første tre ord uden tal, referencer og månedsnavne. */
 export const recurringKey = (t: TextOf): string =>
-  (t.counterparty || t.text).toLowerCase().replace(/[0-9*#.,:/-]+/g, " ").replace(/\s+/g, " ").trim().split(" ").slice(0, 3).join(" ");
+  (t.counterparty || t.text).toLowerCase().replace(/[0-9*#.,:/-]+/g, " ").replace(/\s+/g, " ").trim().split(" ").filter((w) => w && !MONTH_WORD.test(w)).slice(0, 3).join(" ");
 
 // ======================================================================
 // Klassifikation og modregning (netting)
@@ -194,31 +196,42 @@ export function manualToTransactions(entries: readonly ManualEntry[], salaryCate
 /**
  * Månedlige faste udgifter: samme modtager i ≥ 3 af de 4 måneder før `baseMonth`, højst 2 gange pr. måned,
  * stabilt beløb (±20 % af medianen). Faste indbetalinger med en udgiftskategori (fx fremleje) kommer med som negative beløb.
+ * Betalinger omkring månedsskiftet (fx husleje d. 1., der trækkes d. 30. når den 1. er en weekend) tælles også med:
+ * betalinger fra d. 25. kan regnes til næste måned.
  */
 export function detectRecurring(txs: readonly Transaction[], baseMonth: YearMonth, c: Pick<Classifier, "isExp">): FixedExpenseItem[] {
   const months = [1, 2, 3, 4].map((i) => shiftMonth(baseMonth, -i));   // nyeste først
-  const groups = new Map<string, { key: string; name: string; cat: string | null; byMonth: Map<string, { n: number; sum: number }>; days: number[]; last: string }>();
+  const early = shiftMonth(baseMonth, -5);
+  const groups = new Map<string, { key: string; name: string; cat: string | null; txs: Transaction[] }>();
   for (const t of txs) {
     const m = monthOf(t.date);
-    if (!c.isExp(t) || !months.includes(m)) continue;
+    if (!c.isExp(t) || m < early || m >= baseMonth) continue;
     const key = recurringKey(t);
-    if (!groups.has(key)) groups.set(key, { key, name: t.counterparty || t.text, cat: t.category_id ?? null, byMonth: new Map(), days: [], last: "" });
-    const g = groups.get(key)!;
-    const e = g.byMonth.get(m) ?? { n: 0, sum: 0 };
-    e.n++; e.sum -= t.amount; g.byMonth.set(m, e);
-    g.days.push(+t.date.slice(8, 10));
-    if (t.date > g.last) g.last = t.date;
+    if (!groups.has(key)) groups.set(key, { key, name: t.counterparty || t.text, cat: t.category_id ?? null, txs: [] });
+    groups.get(key)!.txs.push(t);
   }
+  const calendar = (t: Transaction) => monthOf(t.date);
+  const payMonth = (t: Transaction) => (+t.date.slice(8, 10) >= 25 ? shiftMonth(monthOf(t.date), 1) : monthOf(t.date));
   const out: FixedExpenseItem[] = [];
   for (const g of groups.values()) {
-    const vals = [...g.byMonth.values()];
-    if (vals.length < 3 || vals.some((v) => v.n > 2)) continue;
-    const md = median(vals.map((v) => v.sum));
-    if (!md || vals.some((v) => Math.abs(v.sum - md) > Math.abs(md) * 0.2)) continue;
-    const seen = months.filter((m) => g.byMonth.has(m));
-    const last = seen[0] ? g.byMonth.get(seen[0])!.sum : null, prev = seen[1] ? g.byMonth.get(seen[1])!.sum : null;
-    out.push({ key: g.key, name: g.name, amount: md, cadence: "monthly", ...(g.cat ? { category_id: g.cat } : {}), last_date: g.last,
-      day: median(g.days), occurrences: vals.length, last, prev, priceChange: last != null && prev != null ? round2(last - prev) : 0 });
+    for (const monthFn of [calendar, payMonth]) {
+      const byMonth = new Map<string, { n: number; sum: number }>(), days: number[] = [];
+      const last = g.txs.reduce((d, t) => (t.date > d ? t.date : d), "");
+      for (const t of g.txs) {
+        const m = monthFn(t); if (!months.includes(m)) continue;
+        const e = byMonth.get(m) ?? { n: 0, sum: 0 };
+        e.n++; e.sum -= t.amount; byMonth.set(m, e); days.push(+t.date.slice(8, 10));
+      }
+      const vals = [...byMonth.values()];
+      if (vals.length < 3 || vals.some((v) => v.n > 2)) continue;
+      const md = median(vals.map((v) => v.sum));
+      if (!md || vals.some((v) => Math.abs(v.sum - md) > Math.abs(md) * 0.2)) continue;
+      const seen = months.filter((m) => byMonth.has(m));
+      const l = seen[0] ? byMonth.get(seen[0])!.sum : null, prev = seen[1] ? byMonth.get(seen[1])!.sum : null;
+      out.push({ key: g.key, name: g.name, amount: md, cadence: "monthly", ...(g.cat ? { category_id: g.cat } : {}), last_date: last,
+        day: median(days), occurrences: vals.length, last: l, prev, priceChange: l != null && prev != null ? round2(l - prev) : 0, ...(monthFn === payMonth ? { early: true } : {}) });
+      break;
+    }
   }
   return out.sort((a, b) => b.amount - a.amount);
 }
@@ -285,7 +298,8 @@ export const priceIncreases = (rec: readonly FixedExpenseItem[]): FixedExpenseIt
 /** Faste udgifter, der forventes i måneden, men endnu ikke er trukket (fremskrivning). */
 export const upcomingFixed = (rec: readonly FixedExpenseItem[], month: YearMonth, monthTxs: readonly Transaction[]): FixedExpenseItem[] => {
   const seen = new Set(monthTxs.filter((t) => t.amount < 0).map(recurringKey));
-  return rec.filter((r) => r.amount > 0 && !seen.has(r.key) && expectedMonth(r, month) === month);
+  const earlyFrom = `${shiftMonth(month, -1)}-25`;   // trukket for tidligt i slutningen af forrige måned (fx husleje før en weekend)
+  return rec.filter((r) => r.amount > 0 && !seen.has(r.key) && !(r.early && r.last_date >= earlyFrom) && expectedMonth(r, month) === month);
 };
 
 /** Næste trækdato (denne måned, hvis den ikke er trukket endnu og dagen ikke er passeret – ellers næste forventede). */
