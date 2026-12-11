@@ -272,10 +272,41 @@ export function detectPeriodic(txs: readonly Transaction[], baseMonth: YearMonth
 }
 
 /** Alle faste udgifter: månedlige + kvartals- og årsbetalinger. */
-export function detectFixedExpenses(txs: readonly Transaction[], baseMonth: YearMonth, c: Pick<Classifier, "isExp">): FixedExpenseItem[] {
+/** Egne valg: kategorier der altid er faste udgifter, og fundne poster der ikke er det. */
+export interface FixedPrefs { cats?: readonly string[]; off?: readonly string[] }
+/** Nøgle for en kategori markeret som fast udgift (hele kategorien er én post). */
+export const catFixedKey = (id: string) => `kat:${id}`;
+
+export function detectFixedExpenses(txs: readonly Transaction[], baseMonth: YearMonth, c: Pick<Classifier, "isExp"> & Partial<Pick<Classifier, "effCat" | "catById">>, prefs: FixedPrefs = {}): FixedExpenseItem[] {
   const monthly = detectRecurring(txs, baseMonth, c);
   const keys = new Set(monthly.map((m) => m.key));
-  return [...monthly, ...detectPeriodic(txs, baseMonth, c).filter((p) => !keys.has(p.key))];
+  const cats = new Set(prefs.cats ?? []), off = new Set(prefs.off ?? []);
+  const found = [...monthly, ...detectPeriodic(txs, baseMonth, c).filter((p) => !keys.has(p.key))]
+    .filter((f) => !off.has(f.key) && !(f.category_id && cats.has(String(f.category_id))));
+  return [...found, ...(c.effCat ? categoryFixed(txs, baseMonth, c as Classifier, [...cats]) : [])];
+}
+
+/**
+ * Kategorier markeret som fast udgift: beløbet = seneste måneds samlede betaling i kategorien (betalinger fra den 25. tæller
+ * til næste måned, fx husleje trukket før en weekend). Uafhængigt af tekst – virker også når modtagerteksten skifter.
+ */
+export function categoryFixed(txs: readonly Transaction[], baseMonth: YearMonth, c: Classifier, catIds: readonly string[]): FixedExpenseItem[] {
+  const payMonth = (t: Transaction) => (+t.date.slice(8, 10) >= 25 ? shiftMonth(monthOf(t.date), 1) : monthOf(t.date));
+  const from = shiftMonth(baseMonth, -4);
+  return catIds.flatMap((id) => {
+    const list = txs.filter((t) => c.isExp(t) && String(c.effCat(t)) === id && payMonth(t) >= from && monthOf(t.date) < baseMonth);
+    if (!list.length) return [];
+    const byM = new Map<string, Transaction[]>();
+    for (const t of list) (byM.get(payMonth(t)) ?? byM.set(payMonth(t), []).get(payMonth(t))!).push(t);
+    const ms = [...byM.keys()].sort().reverse();
+    const sumOf = (m?: string) => (m ? -sum(byM.get(m)!.map((t) => t.amount)) : null);
+    const latest = byM.get(ms[0]!)!, last = latest.reduce((d, t) => (t.date > d ? t.date : d), "");
+    const l = sumOf(ms[0]), prev = sumOf(ms[1]);
+    if (!l || l <= 0) return [];
+    return [{ key: catFixedKey(id), name: c.catById(id)?.name ?? "Fast udgift", amount: l, cadence: "monthly" as const, category_id: id, last_date: last,
+      day: median(latest.map((t) => +t.date.slice(8, 10))), occurrences: ms.length, last: l, prev, priceChange: prev != null ? round2(l - prev) : 0,
+      byCategory: true, ...(+last.slice(8, 10) >= 25 ? { early: true } : {}) }];
+  });
 }
 
 /** Månedens andel af en fast udgift (kvartal ÷ 3, år ÷ 12) – til budgetter og prognoser. */
@@ -297,7 +328,7 @@ export const priceIncreases = (rec: readonly FixedExpenseItem[]): FixedExpenseIt
 
 /** Faste udgifter, der forventes i måneden, men endnu ikke er trukket (fremskrivning). */
 export const upcomingFixed = (rec: readonly FixedExpenseItem[], month: YearMonth, monthTxs: readonly Transaction[]): FixedExpenseItem[] => {
-  const seen = new Set(monthTxs.filter((t) => t.amount < 0).map(recurringKey));
+  const seen = new Set(monthTxs.filter((t) => t.amount < 0).flatMap((t) => [recurringKey(t), ...(t.category_id != null ? [catFixedKey(String(t.category_id))] : [])]));
   const earlyFrom = `${shiftMonth(month, -1)}-25`;   // trukket for tidligt i slutningen af forrige måned (fx husleje før en weekend)
   return rec.filter((r) => r.amount > 0 && !seen.has(r.key) && !(r.early && r.last_date >= earlyFrom) && expectedMonth(r, month) === month);
 };
@@ -305,7 +336,7 @@ export const upcomingFixed = (rec: readonly FixedExpenseItem[], month: YearMonth
 /** Næste trækdato (denne måned, hvis den ikke er trukket endnu og dagen ikke er passeret – ellers næste forventede). */
 export function nextCharge(r: Pick<FixedExpenseItem, "key" | "day" | "cadence" | "last_date">, today: IsoDate, monthTxs: readonly Transaction[]): IsoDate {
   const m = monthOf(today), day = r.day ?? +r.last_date.slice(8, 10);
-  const paid = monthTxs.some((t) => t.amount < 0 && recurringKey(t) === r.key);
+  const paid = monthTxs.some((t) => t.amount < 0 && (recurringKey(t) === r.key || (t.category_id != null && catFixedKey(String(t.category_id)) === r.key)));
   let mm = expectedMonth(r, m);
   if (mm === m && (paid || +today.slice(8, 10) > day)) mm = expectedMonth(r, shiftMonth(m, 1));
   return `${mm}-${String(Math.min(day, daysInMonth(mm))).padStart(2, "0")}`;

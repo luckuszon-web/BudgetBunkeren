@@ -7,7 +7,7 @@ import { Money } from "@/components/ui/Money";
 import { useFinance } from "@/features/finance-store";
 import { periodLabel, periodRange } from "@/features/finance-state";
 import { useTxSheet } from "@/features/tx-sheet";
-import { recurringKey, shiftMonth } from "@/lib/finance-engine";
+import { catFixedKey, recurringKey, shiftMonth } from "@/lib/finance-engine";
 import { merchantName } from "@/lib/merchant-name";
 import { currentMonth } from "@/lib/today";
 import { displayName } from "@/lib/display-name";
@@ -26,7 +26,7 @@ export function TxSheet() {
     const c = derived.classifier, cats = query.categoryIds ? new Set(query.categoryIds) : null, keys = query.keys ? new Set(query.keys) : null;
     const { from, to } = r === "12m" ? { from: `${shiftMonth(currentMonth(), -11)}-01`, to: "9999" }
       : r === "year" && query.year ? { from: `${query.year}-01-01`, to: `${query.year}-12-31` } : periodRange(state.period);
-    return derived.calcTxs.filter((t) => t.date >= from && t.date <= to && (!cats || cats.has(String(c.effCat(t) ?? "none"))) && (!keys || keys.has(recurringKey(t))))
+    return derived.calcTxs.filter((t) => t.date >= from && t.date <= to && (!cats || cats.has(String(c.effCat(t) ?? "none"))) && (!keys || keys.has(recurringKey(t)) || keys.has(catFixedKey(String(c.effCat(t) ?? "")))))
       .sort((a, b) => b.date.localeCompare(a.date));
   }, [query, derived, state.period, r]);
   if (!query || !derived) return null;

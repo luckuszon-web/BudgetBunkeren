@@ -67,6 +67,8 @@ export const UserPrefsSchema = z.object({
   hiddenCats: z.array(z.string().max(30)).max(500).optional(),
   catGroups: z.array(z.object({ id: z.string().max(40), name: z.string().trim().min(1).max(60), categoryIds: z.array(z.string().max(30)).max(100) })).max(50).optional(),
   dashLayout: z.unknown().optional(),
+  fixedCats: z.array(z.string().max(30)).max(200).optional(),
+  fixedOff: z.array(z.string().max(200)).max(500).optional(),
   monthChecks: z.array(z.string().regex(/^\d{4}-\d{2}$/)).max(240).optional(),
 });
 export const CadenceRow = z.object({ key: z.string().min(1).max(200), cadence: z.enum(["quarterly", "halfyear", "annual"]) });

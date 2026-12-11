@@ -98,7 +98,7 @@ export function deriveFinance(data: UserData, period: PeriodSelection, filters: 
   }).sort(txSorter(filters.sort));
 
   // Faste udgifter og disponibelt (igangværende måned)
-  const fixedExpenses = detectFixedExpenses(calcTxs, thisMonth, c);
+  const fixedExpenses = detectFixedExpenses(calcTxs, thisMonth, c, { cats: data.prefs?.fixedCats, off: data.prefs?.fixedOff });
   const isCurrent = period.gran === "month" && period.key === thisMonth;
   const prev3 = prevMonths(thisMonth, 3);
   const avail = isCurrent ? available({ monthTxs: monthTxs(thisMonth), previousIncomes: prev3.map((m) => totals(monthTxs(m), c).inc), recurring: fixedExpenses, classifier: c, today }) : null;

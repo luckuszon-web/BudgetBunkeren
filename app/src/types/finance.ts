@@ -122,6 +122,8 @@ export interface FixedExpenseItem {
   last_date: IsoDate;
   /** Typisk dag i måneden. */
   day?: number;
+  /** Hele kategorien er markeret som fast udgift (nøgle `kat:<id>`). */
+  byCategory?: boolean;
   /** Antal gange, posten er set i perioden, der blev undersøgt. */
   occurrences?: number;
   /** Seneste og forrige beløb, og forskellen (positiv = steget). */
@@ -226,6 +228,10 @@ export interface UserPrefs {
   catGroups?: CategoryGroup[];
   /** Forsidens opsætning (se `features/dashboard-layout.ts`). */
   dashLayout?: unknown;
+  /** Kategorier, der altid tæller som faste udgifter. */
+  fixedCats?: string[];
+  /** Fundne faste udgifter (nøgle), der ikke er faste. */
+  fixedOff?: string[];
   /** Måneder ("2026-11"), hvor månedens tjek er gennemført eller sprunget over. */
   monthChecks?: string[];
 }

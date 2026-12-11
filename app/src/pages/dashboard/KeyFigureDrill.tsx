@@ -1,4 +1,6 @@
-import { ChevronRight } from "lucide-react";
+import { useState } from "react";
+import { ChevronRight, SlidersHorizontal } from "lucide-react";
+import { FixedDialog } from "./FixedDialog";
 import { Money } from "@/components/ui/Money";
 import { useFinance } from "@/features/finance-store";
 import { useTxSheet } from "@/features/tx-sheet";
@@ -15,10 +17,15 @@ function Total({ label, value }: { label: string; value: number }) {
 export function KeyFigureDrill({ id }: { id: "savings" | "fixed" | "buffer" | "networth" }) {
   const { derived } = useFinance();
   const sheet = useTxSheet();
+  const [edit, setEdit] = useState(false);
   if (!derived || (id !== "fixed" && id !== "savings")) return null;
   if (id === "fixed") {
     const list = [...derived.fixedExpenses].filter((f) => f.amount > 0).sort((a, b) => monthlyEquivalent(b) - monthlyEquivalent(a));
-    if (!list.length) return null;
+    const adjust = <>
+      <button type="button" className="mt-2 inline-flex items-center gap-1 px-2 text-sm font-medium text-primary" onClick={() => setEdit(true)}><SlidersHorizontal size={14} /> Tilpas faste udgifter</button>
+      {edit && <FixedDialog onClose={() => setEdit(false)} />}
+    </>;
+    if (!list.length) return <div className="mt-3">{adjust}</div>;
     return (
       <div className="mt-3">
         <Total label="Faste udgifter i alt pr. måned" value={list.reduce((s, f) => s + monthlyEquivalent(f), 0)} />
@@ -28,6 +35,7 @@ export function KeyFigureDrill({ id }: { id: "savings" | "fixed" | "buffer" | "n
             <span className="flex shrink-0 items-center gap-1"><Money value={monthlyEquivalent(f)} /><ChevronRight size={14} className="text-muted-foreground" /></span></button></li>
         ))}</ul>
         <button type="button" className="mt-1 px-2 text-sm text-primary" onClick={() => sheet.open({ title: "Faste udgifter", keys: list.map((f) => f.key), range: "12m" })}>Se alle {list.length} faste udgifter</button>
+        <div>{adjust}</div>
       </div>
     );
   }

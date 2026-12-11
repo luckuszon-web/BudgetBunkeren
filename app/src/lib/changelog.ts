@@ -1,5 +1,10 @@
 /** "Nyt i appen" – nyeste først. `id` stiger (dato + løbenummer); nye punkter vises én gang efter en opdatering. */
 export const CHANGELOG: { id: string; date: string; title: string; items: string[] }[] = [
+  { id: "2026-12-14-1", date: "2026-12-14", title: "Bestem selv dine faste udgifter", items: [
+    "Nøgletal → Faste udgifter → \"Tilpas faste udgifter\": sæt flueben ved fx Husleje, så tæller hele kategorien altid med – også når bankteksten skifter.",
+    "Fjern fluebenet ved betalinger, appen fejlagtigt har set som faste.",
+    "Tryk på tallene i \"Til rådighed\" for at se, hvad de består af. Nøgletal viser nu også beløb.",
+  ] },
   { id: "2026-12-13-1", date: "2026-12-13", title: "Nemmere at holde styr på det hele", items: [
     "Posteringer: stryg til venstre for at vælge kategori, til højre for engangskøb. Butiksnavne er gjort pænere – og kan rettes i detaljerne.",
     "Budget: forslag til beløb ud fra dit forbrug, \"Foreslå budgetter\" for alle på én gang, overfør det du ikke brugte til næste måned, samt skjul og slå kategorier sammen.",
