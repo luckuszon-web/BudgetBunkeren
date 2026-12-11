@@ -35,6 +35,7 @@ export function KeyFiguresCard({ figures }: { figures: KeyFigure[] }) {
                   {Icon && f.tone && <Icon size={16} className={`shrink-0 ${COLOR[f.tone]}`} aria-label={WORD[f.tone]} role="img" />}
                 </span>
                 <span className="mt-1 block truncate text-lg font-semibold"><Value f={f} /></span>
+                {f.value != null && f.amount && <span className="block text-sm font-medium leading-snug"><Money value={f.amount.value} />{f.amount.suffix}</span>}
                 <span className="mt-0.5 block text-xs text-muted-foreground">{f.value == null ? f.missing : f.target}</span>
               </button>
               {isOpen && (

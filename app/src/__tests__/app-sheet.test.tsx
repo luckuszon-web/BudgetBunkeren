@@ -11,12 +11,15 @@ describe("Tryk på en kategori → posteringerne", () => {
     fireEvent.click(await screen.findByTestId("kpi-fixed"));
     const box = screen.getByRole("region", { name: "Om Faste udgifter" });
     fireEvent.click(within(box).getByRole("button", { name: /Se alle \d+ faste udgifter/ }));
+    expect(within(box).getByText("Faste udgifter i alt pr. måned")).toBeTruthy();
     const dlg = screen.getByRole("dialog", { name: "Faste udgifter" });
     expect(within(dlg).getByText(/\d+ posteringer?/)).toBeTruthy();
     fireEvent.click(within(dlg).getByRole("button", { name: "Færdig" }));
     fireEvent.click(screen.getByTestId("kpi-savings"));
     const box2 = screen.getByRole("region", { name: "Om Opsparingsrate" });
-    expect(within(box2).getByText("Hvor pengene går hen (snit pr. måned)")).toBeTruthy();
+    expect(within(box2).getByText("Hvor pengene går hen")).toBeTruthy();
+    expect(within(box2).getByText("Udgifter i alt (snit pr. måned)")).toBeTruthy();
+    expect(within(screen.getByTestId("kpi-savings")).getByText(/til overs/)).toBeTruthy();
   });
   it("fra Budget: tryk på en budgetlinje viser kategoriens posteringer og kan åbne dem under Posteringer", async () => {
     setup("/budget");

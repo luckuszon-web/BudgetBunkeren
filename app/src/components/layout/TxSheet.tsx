@@ -50,7 +50,7 @@ export function TxSheet() {
       {(single || query.keys?.length === 1) && <Button icon={<ListChecks size={16} />} onClick={openAll}>Åbn i Posteringer</Button>}
       <Button variant="primary" onClick={done}>Færdig</Button></>}>
       <div className="mb-3 flex items-center justify-between gap-2">
-        <div><p className="text-2xl font-semibold num"><Money value={total} /></p><p className="text-xs text-muted-foreground">{rows.length} {rows.length === 1 ? "postering" : "posteringer"} · tryk for at flytte</p></div>
+        <div><p className="text-xs text-muted-foreground">I alt</p><p className="text-2xl font-semibold num"><Money value={total} /></p><p className="text-xs text-muted-foreground">{rows.length} {rows.length === 1 ? "postering" : "posteringer"}{r === "12m" && rows.length > 0 && <> · snit <Money value={total / 12} />/md.</>} · tryk for at flytte</p></div>
         <div className="flex rounded-lg bg-muted/60 p-0.5 text-xs" role="tablist" aria-label="Periode">
           {(query.year ? [["year", String(query.year)], ["12m", "12 mdr."]] as const : [["period", periodLabel(state.period)], ["12m", "12 mdr."]] as const).map(([k, l]) => (
             <button key={k} type="button" role="tab" aria-selected={r === k} onClick={() => setRange(k)} className={`rounded-md px-2 py-1 ${r === k ? "bg-card font-medium shadow-sm" : "text-muted-foreground"}`}>{l}</button>
