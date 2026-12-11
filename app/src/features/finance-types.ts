@@ -1,12 +1,12 @@
 /** Typer for FinanceStore (adskilt, så storen holder sig kort). */
-import type { BillCadence, Category } from "@/types/finance";
+import type { BillCadence, Category, UserPrefs } from "@/types/finance";
 import type { AuthService, AuthUser, CategoryDraft, FinanceRepository } from "@/services";
 import type { FinanceDerived } from "./finance-selectors";
 import type { Filters, FinanceState, PeriodSelection } from "./finance-state";
 
 export type FinanceServices = {
   repo: Pick<FinanceRepository, "fetchAllUserData" | "loadCached" | "saveTransaction" | "saveSplits" | "saveCategory" | "createRuleAndReclassify"
-    | "saveTransactionsBulk" | "saveManualEntry" | "deleteTransaction" | "saveBillCadence">;
+    | "saveTransactionsBulk" | "saveManualEntry" | "deleteTransaction" | "saveBillCadence" | "savePrefs">;
   auth: Pick<AuthService, "currentUser">;
 };
 export interface FinanceActions {
@@ -30,6 +30,8 @@ export interface FinanceActions {
   deleteManual(id: string): Promise<boolean>;
   /** Markér en regning (modtager-nøgle) som kvartalsvis/halvårlig/årlig – null = almindelig. Fordeles i budgettet. */
   setBillCadence(key: string, cadence: BillCadence | null): Promise<boolean>;
+  /** Ret personlige indstillinger (butiksnavne, grupper, skjulte kategorier, forside …). Gemmes på alle enheder. */
+  setPrefs(patch: Partial<UserPrefs>): void;
   dismissToast(id: number): void;
   /** Vis en kort besked (fx fra andre sider). */
   notify(tone: "info" | "success" | "error", text: string, action?: { label: string; run: () => void }): void;

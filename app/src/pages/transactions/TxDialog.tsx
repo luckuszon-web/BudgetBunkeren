@@ -11,6 +11,7 @@ import type { Transaction } from "@/types/finance";
 import { BillCadenceField } from "./BillCadenceField";
 import { CategorySelect } from "./CategorySelect";
 import { ReceiptsField } from "./ReceiptsField";
+import { NameField } from "./NameField";
 
 /** Detaljer for én postering: note, engangskøb, opdeling, regel for lignende posteringer og "læg i fælles post". */
 export function TxDialog({ tx, onClose, onSplit }: { tx: Transaction | null; onClose: () => void; onSplit: (t: Transaction) => void }) {
@@ -35,8 +36,8 @@ export function TxDialog({ tx, onClose, onSplit }: { tx: Transaction | null; onC
     <Modal open onClose={onClose} title="Postering"
       footer={<Button variant="primary" onClick={async () => { if (note !== (live.notes ?? "")) await actions.setNote(live.id, note); onClose(); }}>Færdig</Button>}>
       <div className="mb-4 rounded-xl bg-background p-3">
-        <p className="font-medium break-words">{live.text}</p>
-        <p className="text-sm text-muted-foreground">{live.date} · <Money value={live.amount} signed /> · {catName ?? "uden kategori"}</p>
+        <NameField tx={live} />
+        <p className="mt-1 text-sm text-muted-foreground">{live.date} · <Money value={live.amount} signed /> · {catName ?? "uden kategori"}</p>
       </div>
       <div className="grid gap-4">
         <Label text="Note"><Input value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} placeholder="Fx gave til mor" /></Label>

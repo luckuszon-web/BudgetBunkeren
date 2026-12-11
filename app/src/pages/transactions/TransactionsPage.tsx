@@ -92,7 +92,7 @@ export function TransactionsPage() {
           <ul className="divide-y divide-border">
             {list.slice(0, limit).map((t) => (
               <TransactionRow key={t.id} t={t} categories={state.data!.categories} classifier={derived.classifier} h={h}
-                splitCount={splitCount.get(t.id) ?? 0} saving={state.saving.includes(t.id)} selectMode={selectMode} selected={sel.has(t.id)} editing={editing} />
+                names={state.data!.prefs?.merchantNames} splitCount={splitCount.get(t.id) ?? 0} saving={state.saving.includes(t.id)} selectMode={selectMode} selected={sel.has(t.id)} editing={editing} />
             ))}
           </ul>
         )}

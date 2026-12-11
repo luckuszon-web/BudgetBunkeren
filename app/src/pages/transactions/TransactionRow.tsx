@@ -5,6 +5,7 @@ import type { Classifier } from "@/lib/finance-engine";
 import type { Category, Transaction } from "@/types/finance";
 import { CategoryIcon } from "@/components/ui/CategoryIcon";
 import { CategorySelect } from "./CategorySelect";
+import { displayName } from "@/lib/display-name";
 
 const fmtDate = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("da-DK", { day: "numeric", month: "short", timeZone: "UTC" });
 
@@ -19,7 +20,7 @@ export interface RowHandlers {
 /** Én postering: tryk på teksten for detaljer, hurtig kategorisering, opdeling – eller afkrydsning i "Vælg flere". */
 export const TransactionRow = memo(function TransactionRow({ t, categories, classifier, splitCount, saving, selectMode, selected, editing, h }: {
   t: Transaction; categories: readonly Category[]; classifier: Classifier; splitCount: number; saving: boolean;
-  selectMode: boolean; selected: boolean; /** Kategori kan kun ændres (og opdeling/sletning bruges) i redigeringstilstand. */ editing: boolean; h: RowHandlers;
+  selectMode: boolean; selected: boolean; /** Egne butiksnavne – med som prop, så rækken tegnes igen, når et navn rettes. */ names?: unknown; /** Kategori kan kun ændres (og opdeling/sletning bruges) i redigeringstilstand. */ editing: boolean; h: RowHandlers;
 }) {
   const kind = classifier.kindOf(t), cat = classifier.effCat(t);
   const muted = kind === "transfer" || kind === "oneoff" || kind === "ignore";
@@ -34,7 +35,7 @@ export const TransactionRow = memo(function TransactionRow({ t, categories, clas
           <input type="checkbox" checked={selected} onChange={() => h.onToggle(t)} aria-label={`Vælg ${t.text}`} className="mt-1 h-4 w-4 shrink-0 accent-[var(--color-primary)]" />
         )}
         <button type="button" onClick={() => (selectMode && !t.manual ? h.onToggle(t) : h.onOpen(t))} className="min-w-0 text-left">
-          <p className={`truncate text-sm font-medium ${muted ? "text-muted-foreground" : ""}`} title={t.text}>{t.text}</p>
+          <p className={`truncate text-sm font-medium ${muted ? "text-muted-foreground" : ""}`} title={t.text}>{t.manual ? t.text : displayName(t)}</p>
           <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
             <span className="sm:hidden">{fmtDate(t.date)}</span>
             {t.manual && <span className="text-primary">indtastet</span>}

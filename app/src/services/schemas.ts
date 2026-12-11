@@ -61,6 +61,14 @@ export const AccountRow = z.object({
   last4: r.iban_last4 ?? null, lastSyncedAt: r.last_synced_at ?? null, connected: !!r.session_id }));
 export type Account = z.output<typeof AccountRow>;
 
+/** Personlige indstillinger (user_prefs.prefs). Ukendte felter smides væk; for store lister afvises. */
+export const UserPrefsSchema = z.object({
+  merchantNames: z.record(z.string().max(200), z.string().trim().min(1).max(60)).refine((r) => Object.keys(r).length <= 2000).optional(),
+  hiddenCats: z.array(z.string().max(30)).max(500).optional(),
+  catGroups: z.array(z.object({ id: z.string().max(40), name: z.string().trim().min(1).max(60), categoryIds: z.array(z.string().max(30)).max(100) })).max(50).optional(),
+  dashLayout: z.unknown().optional(),
+  monthChecks: z.array(z.string().regex(/^\d{4}-\d{2}$/)).max(240).optional(),
+});
 export const CadenceRow = z.object({ key: z.string().min(1).max(200), cadence: z.enum(["quarterly", "halfyear", "annual"]) });
 /** Validerer en liste rækker; ugyldige rækker springes over (og tælles), så én dårlig række ikke vælter appen. */
 export function parseRows<S extends z.ZodTypeAny>(schema: S, rows: unknown[] | null | undefined): { items: z.output<S>[]; rejected: number } {

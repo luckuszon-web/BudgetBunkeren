@@ -4,9 +4,9 @@
  * Optimistiske opdateringer: UI ændres med det samme (`txPatched`, `splitsReplaced`, `categoryUpserted`, `ruleApplied`),
  * og hvis gemningen fejler, rulles præcis den ændring tilbage med de gamle værdier, handlingen havde med.
  */
-import type { BillCadence, Category, CategoryRule, ManualEntry, Transaction, TxSplit, YearMonth } from "@/types/finance";
+import type { BillCadence, UserPrefs, Category, CategoryRule, ManualEntry, Transaction, TxSplit, YearMonth } from "@/types/finance";
 import type { UserData } from "@/services";
-import { withLocalYearly } from "./local-pins";
+import { localPrefs, withLocalYearly } from "./local-pins";
 
 export type Granularity = "month" | "quarter" | "half" | "year";
 /** key: "YYYY-MM" (måned), "YYYY-Q1".."Q4" (kvartal), "YYYY-H1"/"H2" (halvår) eller "YYYY" (år). */
@@ -67,6 +67,7 @@ export type FinanceAction =
   | { type: "manualAdded"; entry: ManualEntry }
   | { type: "manualRemoved"; id: string }
   | { type: "billCadenceSet"; key: string; cadence: BillCadence | null }
+  | { type: "prefsSet"; prefs: UserPrefs }
   | { type: "savingStarted"; id: string }
   | { type: "savingDone"; id: string }
   | { type: "toastAdded"; toast: Toast }
@@ -95,7 +96,7 @@ export function financeReducer(s: FinanceState, a: FinanceAction): FinanceState 
     case "loadStarted":
       return s.data ? { ...s, refreshing: true } : { ...s, status: "loading", error: null };
     case "loaded":
-      return { ...s, status: "ready", data: { ...a.data, categories: withLocalYearly(a.data.categories) }, source: a.source, refreshing: false, error: null };
+      return { ...s, status: "ready", data: { ...a.data, categories: withLocalYearly(a.data.categories), prefs: a.data.prefs && Object.keys(a.data.prefs).length ? a.data.prefs : localPrefs() }, source: a.source, refreshing: false, error: null };
     case "loadFailed":
       return a.keepData && s.data ? { ...s, refreshing: false, status: "ready" } : { ...s, status: "error", refreshing: false, error: a.error };
     case "periodSet":
@@ -135,6 +136,8 @@ export function financeReducer(s: FinanceState, a: FinanceAction): FinanceState 
       return s.data ? { ...s, data: { ...s.data, manualEntries: [...s.data.manualEntries.filter((m) => m.id !== a.entry.id), a.entry] } } : s;
     case "manualRemoved":
       return s.data ? { ...s, data: { ...s.data, manualEntries: s.data.manualEntries.filter((m) => m.id !== a.id) } } : s;
+    case "prefsSet":
+      return s.data ? { ...s, data: { ...s.data, prefs: a.prefs } } : s;
     case "billCadenceSet": {
       if (!s.data) return s;
       const billCadences = { ...(s.data.billCadences ?? {}) };

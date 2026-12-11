@@ -214,3 +214,18 @@ export interface TaxResult {
   yGross: Dkk; pens: Dkk; atp: Dkk; am: Dkk; besk: Dkk; bund: Dkk; kom: Dkk; mellem: Dkk; top: Dkk;
   totalTax: Dkk; net: Dkk; netMonthly: Dkk; marginal: number;
 }
+
+/** En gruppe af budgetposter, der vises samlet under Budget (fx "Mad i alt"). */
+export interface CategoryGroup { id: string; name: string; categoryIds: string[] }
+/** Personlige indstillinger, der følger brugeren på alle enheder (tabellen `user_prefs`, migration 023). */
+export interface UserPrefs {
+  /** Egne butiksnavne: nøgle = `groupKey` af den rå tekst → visningsnavn. */
+  merchantNames?: Record<string, string>;
+  /** Kategorier, der er skjult i lister og vælgere. */
+  hiddenCats?: string[];
+  catGroups?: CategoryGroup[];
+  /** Forsidens opsætning (se `features/dashboard-layout.ts`). */
+  dashLayout?: unknown;
+  /** Måneder ("2026-11"), hvor månedens tjek er gennemført eller sprunget over. */
+  monthChecks?: string[];
+}

@@ -1,4 +1,5 @@
 /** Fremhævede budgetposter gemt på enheden – kun brugt, indtil databaseopdatering 021 er kørt. */
+import type { UserPrefs } from "@/types/finance";
 import { privateKey } from "@/lib/demo-mode";
 
 const KEY = "bb-pinned";
@@ -22,3 +23,8 @@ export function withLocalYearly<T extends { id: string; budget_year?: boolean }>
   const y = localYearly();
   return y.size ? cats.map((c) => (y.has(c.id) && !c.budget_year ? { ...c, budget_year: true } : c)) : cats;
 }
+
+/** Kopi af de personlige indstillinger på enheden (bruges, indtil databaseopdatering 023 er kørt, og offline). */
+const PREFS_KEY = "bb-prefs";
+export function localPrefs(): UserPrefs { try { return JSON.parse(localStorage.getItem(privateKey(PREFS_KEY)) || "{}") as UserPrefs; } catch { return {}; } }
+export function saveLocalPrefs(p: UserPrefs) { try { localStorage.setItem(privateKey(PREFS_KEY), JSON.stringify(p)); } catch { /* ok */ } }

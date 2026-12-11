@@ -13,6 +13,7 @@ import { getServices, type AuthUser, RepositoryError } from "@/services";
 import { friendly } from "./friendly-error";
 import { extraActions } from "./finance-extra-actions";
 import { setLocalYearly } from "./local-pins";
+import { setMerchantOverrides } from "@/lib/display-name";
 import { useHideAmounts } from "@/lib/privacy";
 import { deriveFinance } from "./finance-selectors";
 import { financeReducer, initialState, type Toast, type TxEditable } from "./finance-state";
@@ -35,6 +36,7 @@ export function FinanceProvider({ children, services, today = isoToday, historyM
   const userRef = useRef<AuthUser | null>(null);
   const stateRef = useRef(state);
   stateRef.current = state;
+  setMerchantOverrides(state.data?.prefs?.merchantNames);   // egne butiksnavne gælder i alle lister
   const toastSeq = useRef(0);
   /** Er der vist data (fra cache eller net)? Sættes med det samme – stateRef opdateres først ved næste render. */
   const hasData = useRef(false);

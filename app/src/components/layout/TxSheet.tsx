@@ -10,6 +10,7 @@ import { useTxSheet } from "@/features/tx-sheet";
 import { recurringKey, shiftMonth } from "@/lib/finance-engine";
 import { merchantName } from "@/lib/merchant-name";
 import { currentMonth } from "@/lib/today";
+import { displayName } from "@/lib/display-name";
 import { TxSheetRow } from "./TxSheetRow";
 
 
@@ -32,7 +33,7 @@ export function TxSheet() {
   const total = -rows.reduce((s, t) => s + t.amount, 0), single = query.categoryIds?.length === 1 ? query.categoryIds[0]! : null;
   const done = () => { setRange(null); setOpenId(null); close(); };
   const c = derived.classifier, cats = state.data?.categories ?? [];
-  const same = (t: (typeof rows)[number]) => rows.filter((x) => !x.manual && !x.splitOf && merchantName(x.counterparty || x.text) === merchantName(t.counterparty || t.text));
+  const same = (t: (typeof rows)[number]) => rows.filter((x) => !x.manual && !x.splitOf && displayName(x) === displayName(t));
   const move = async (t: (typeof rows)[number], categoryId: string, all: boolean) => {
     setOpenId(null);
     if (all) await actions.patchMany(same(t).map((x) => x.id), { category_id: categoryId });

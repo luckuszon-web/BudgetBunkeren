@@ -1,5 +1,6 @@
-/** Rækkefølge og synlighed af kortene på Overblik – gemmes pr. enhed (egen udgave i demotilstand). */
-import { useCallback, useState } from "react";
+/** Rækkefølge, bredde og synlighed af kortene på Overblik – følger med på alle enheder (user_prefs), kopi på enheden. */
+import { useCallback, useMemo } from "react";
+import { useFinance } from "./finance-store";
 import { privateKey } from "@/lib/demo-mode";
 
 /** `size` = standardbredde på computer (1–3 af 3 kolonner). På mobil fylder alle kort hele bredden. */
@@ -54,8 +55,10 @@ export function moveCard(order: readonly DashCardId[], id: DashCardId, to: numbe
 }
 
 export function useDashLayout() {
-  const [layout, set] = useState<DashLayout>(loadLayout);
-  const update = useCallback((l: DashLayout) => { set(l); saveLayout(l); }, []);
+  const { state, actions } = useFinance();
+  const saved = state.data?.prefs?.dashLayout;
+  const layout = useMemo(() => (saved ? normalizeLayout(saved) : loadLayout()), [saved]);
+  const update = useCallback((l: DashLayout) => { saveLayout(l); actions.setPrefs({ dashLayout: l }); }, [actions]);
   return {
     layout,
     move: (id: DashCardId, to: number) => update({ ...layout, order: moveCard(layout.order, id, to) }),

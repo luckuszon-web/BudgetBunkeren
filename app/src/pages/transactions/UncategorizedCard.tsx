@@ -6,6 +6,7 @@ import { ProgressBar } from "@/components/ui/ProgressBar";
 import { useFinance } from "@/features/finance-store";
 import { uncategorizedQueue } from "@/features/uncategorized";
 import { CategorySelect } from "./CategorySelect";
+import { displayName } from "@/lib/display-name";
 
 const LATER = "bb-uncat-later";
 const fmtDate = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("da-DK", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
@@ -21,7 +22,7 @@ export function UncategorizedCard() {
   const total = state.data.transactions.filter((t) => !t.manual).length, done = total - queue.length;
   const cur = queue.find((p) => !skipped.has(p.tx.id)) ?? queue[0]!;
   const t = cur.tx, cats = state.data.categories, name = (id: string) => cats.find((c) => c.id === id);
-  const who = t.counterparty || t.text, group = all && cur.similar > 1 && cur.keyword.length >= 3;
+  const who = displayName(t), group = all && cur.similar > 1 && cur.keyword.length >= 3;
 
   const pick = async (id: string | null) => {
     if (!id) return;
@@ -50,7 +51,7 @@ export function UncategorizedCard() {
           <p className="min-w-0 truncate font-medium" title={t.text}>{who}</p>
           <Money value={t.amount} signed className={`num shrink-0 font-semibold ${t.amount > 0 ? "text-success" : ""}`} />
         </div>
-        <p className="text-xs text-muted-foreground">{fmtDate(t.date)}{t.counterparty && t.text !== t.counterparty ? ` · ${t.text}` : ""}</p>
+        <p className="text-xs text-muted-foreground">{fmtDate(t.date)}{` · ${t.counterparty || t.text}`}</p>
         <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Forslag">
           {cur.suggestions.map((id) => { const c = name(id); return c ? (
             <button key={id} type="button" onClick={() => void pick(id)} className="rounded-full border border-border bg-card px-3 py-1.5 text-sm hover:bg-accent">

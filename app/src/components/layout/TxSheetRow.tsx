@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ArrowRightLeft } from "lucide-react";
 import { Money } from "@/components/ui/Money";
-import { merchantName } from "@/lib/merchant-name";
+import { displayName } from "@/lib/display-name";
 import { CategorySelect } from "@/pages/transactions/CategorySelect";
 import type { Category, Transaction } from "@/types/finance";
 
@@ -16,7 +16,7 @@ export function TxSheetRow({ t, catId, categories, open, onToggle, siblings, onM
   siblings: number; onMove: (categoryId: string, all: boolean) => void;
 }) {
   const [all, setAll] = useState(false);
-  const movable = !t.manual && !t.splitOf, who = merchantName(t.counterparty || t.text), out = t.amount < 0;
+  const movable = !t.manual && !t.splitOf, who = displayName(t), out = t.amount < 0;
   const targets = categories.filter((c) => c.id !== catId && (out ? c.kind === "expense" && c.monthly_budget > 0 : c.kind === "income"))
     .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || a.name.localeCompare(b.name, "da"));
   const cur = categories.find((c) => c.id === catId);

@@ -5,7 +5,7 @@
 import type { Dispatch, MutableRefObject } from "react";
 import type { BillCadence } from "@/types/finance";
 import { friendly } from "./friendly-error";
-import { setLocalPin } from "./local-pins";
+import { saveLocalPrefs, setLocalPin } from "./local-pins";
 import { RepositoryError } from "@/services";
 import type { FinanceAction, FinanceState, Toast, TxEditable } from "./finance-state";
 import type { FinanceActions, FinanceServices } from "./finance-types";
@@ -14,9 +14,20 @@ interface Deps {
   svc: FinanceServices; stateRef: MutableRefObject<FinanceState>; dispatch: Dispatch<FinanceAction>;
   toast: (tone: Toast["tone"], text: string, action?: Toast["action"]) => void; actionsRef: MutableRefObject<FinanceActions | null>;
 }
-type Extra = Pick<FinanceActions, "patchMany" | "addManual" | "deleteManual" | "setBillCadence" | "setPinned">;
+type Extra = Pick<FinanceActions, "patchMany" | "addManual" | "deleteManual" | "setBillCadence" | "setPinned" | "setPrefs">;
 
 export function extraActions({ svc, stateRef, dispatch, toast, actionsRef }: Deps): Extra {
+  // Indstillinger gemmes samlet lidt efter sidste ændring (fx mens man trækker kort rundt på Overblik)
+  let prefsTimer: ReturnType<typeof setTimeout> | undefined, warned = false;
+  const flushPrefs = () => {
+    const p = stateRef.current.data?.prefs; if (!p) return;
+    svc.repo.savePrefs(p).catch((e) => {
+      if (e instanceof RepositoryError && e.code === "missing_migration") {
+        if (!warned) toast("info", "Gemt på denne enhed. Kør databaseopdateringen (opdater.html), så det følger med på alle dine enheder.");
+        warned = true;
+      } else toast("error", friendly(e));
+    });
+  };
   /** Fortryd "Vælg flere": hver postering får sin gamle værdi igen (stille, uden ny besked). */
   const undoMany = async (prev: { id: string; previous: Partial<TxEditable> }[]) => {
     const a = actionsRef.current; if (!a) return;
@@ -27,6 +38,13 @@ export function extraActions({ svc, stateRef, dispatch, toast, actionsRef }: Dep
     toast("info", "Ændringen er fortrudt.");
   };
   return {
+    setPrefs(patch) {
+      const cur = stateRef.current.data?.prefs ?? {}, next = { ...cur, ...patch };
+      dispatch({ type: "prefsSet", prefs: next });
+      stateRef.current = { ...stateRef.current, data: stateRef.current.data ? { ...stateRef.current.data, prefs: next } : null };
+      saveLocalPrefs(next);
+      clearTimeout(prefsTimer); prefsTimer = setTimeout(flushPrefs, 700);
+    },
     async patchMany(ids, patch) {
       const txs = (stateRef.current.data?.transactions ?? []).filter((t) => ids.includes(t.id) && !t.manual);
       if (!txs.length) return false;
