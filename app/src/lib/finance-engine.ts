@@ -287,25 +287,26 @@ export function detectFixedExpenses(txs: readonly Transaction[], baseMonth: Year
 }
 
 /**
- * Kategorier markeret som fast udgift: beløbet = seneste måneds samlede betaling i kategorien (betalinger fra den 25. tæller
- * til næste måned, fx husleje trukket før en weekend). Uafhængigt af tekst – virker også når modtagerteksten skifter.
+ * Kategorier markeret som fast udgift: beløbet = typisk månedsbeløb (median af de seneste 3 hele "betalingsmåneder", hvor
+ * betalinger fra den 25. tæller til næste måned, fx husleje trukket før en weekend). Uafhængigt af tekst og af små
+ * ekstra køb/indbetalinger sidst på måneden.
  */
 export function categoryFixed(txs: readonly Transaction[], baseMonth: YearMonth, c: Classifier, catIds: readonly string[]): FixedExpenseItem[] {
   const payMonth = (t: Transaction) => (+t.date.slice(8, 10) >= 25 ? shiftMonth(monthOf(t.date), 1) : monthOf(t.date));
-  const from = shiftMonth(baseMonth, -4);
+  const months = [3, 2, 1].map((i) => shiftMonth(baseMonth, -i));   // ældst → nyest, alle afsluttede
   return catIds.flatMap((id) => {
-    const list = txs.filter((t) => c.isExp(t) && String(c.effCat(t)) === id && payMonth(t) >= from && monthOf(t.date) < baseMonth);
-    if (!list.length) return [];
-    const byM = new Map<string, Transaction[]>();
-    for (const t of list) (byM.get(payMonth(t)) ?? byM.set(payMonth(t), []).get(payMonth(t))!).push(t);
-    const ms = [...byM.keys()].sort().reverse();
-    const sumOf = (m?: string) => (m ? -sum(byM.get(m)!.map((t) => t.amount)) : null);
-    const latest = byM.get(ms[0]!)!, last = latest.reduce((d, t) => (t.date > d ? t.date : d), "");
-    const l = sumOf(ms[0]), prev = sumOf(ms[1]);
-    if (!l || l <= 0) return [];
-    return [{ key: catFixedKey(id), name: c.catById(id)?.name ?? "Fast udgift", amount: l, cadence: "monthly" as const, category_id: id, last_date: last,
-      day: median(latest.map((t) => +t.date.slice(8, 10))), occurrences: ms.length, last: l, prev, priceChange: prev != null ? round2(l - prev) : 0,
-      byCategory: true, ...(+last.slice(8, 10) >= 25 ? { early: true } : {}) }];
+    const all = txs.filter((t) => c.isExp(t) && String(c.effCat(t)) === id);
+    const sums = months.map((m) => -sum(all.filter((t) => payMonth(t) === m).map((t) => t.amount)));
+    const amount = median(sums) > 0 ? median(sums) : Math.max(...sums);
+    if (!(amount > 0)) return [];
+    // Dato: den største betaling i hver måned (fx huslejen, ikke småkøb)
+    const big = months.map((m) => all.filter((t) => payMonth(t) === m && t.amount < 0).sort((a, b) => a.amount - b.amount)[0]).filter((t): t is Transaction => !!t);
+    const last = all.filter((t) => t.amount < 0).reduce((d, t) => (t.date > d ? t.date : d), "") || `${months[2]}-01`;
+    const day = big.length ? median(big.map((t) => +t.date.slice(8, 10))) : +last.slice(8, 10);
+    const l = sums[2]!, prev = sums[1]!;
+    return [{ key: catFixedKey(id), name: c.catById(id)?.name ?? "Fast udgift", amount: round2(amount), cadence: "monthly" as const, category_id: id, last_date: last,
+      day: day >= 25 ? 1 : day, occurrences: sums.filter((x) => x > 0).length, last: l, prev, priceChange: round2(l - prev),
+      byCategory: true, ...(big.some((t) => +t.date.slice(8, 10) >= 25) ? { early: true } : {}) }];
   });
 }
 

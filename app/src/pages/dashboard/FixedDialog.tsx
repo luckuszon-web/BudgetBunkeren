@@ -23,18 +23,21 @@ export function FixedDialog({ onClose }: { onClose: () => void }) {
   const toggle = (list: Set<string>, id: string) => { const n = new Set(list); if (n.has(id)) n.delete(id); else n.add(id); return [...n]; };
   const prevTxs = derived?.monthTxs(shiftMonth(monthOf(todayIso()), -1)) ?? [];
   const lastMonth = (id: string) => (derived ? sumOut(prevTxs.filter((t) => String(derived.classifier.effCat(t)) === id), derived.classifier) : 0);
+  const counted = (id: string) => derived?.fixedExpenses.find((f) => f.key === `kat:${id}`)?.amount ?? null;
   const total = derived?.fixedExpenses.filter((f) => f.amount > 0).reduce((s, f) => s + monthlyEquivalent(f), 0) ?? 0;
   return (
     <Modal open title="Tilpas faste udgifter" onClose={onClose} footer={<Button variant="primary" onClick={onClose}>Færdig</Button>}>
       <p className="mb-3 text-sm">Faste udgifter i alt: <Money value={total} className="font-semibold" />/md.</p>
       <h3 className="text-sm font-semibold">Kategorier, der altid er faste</h3>
-      <p className="mb-2 text-xs text-muted-foreground">Sæt flueben ved fx Husleje – så tæller alt i kategorien med som fast udgift (seneste måneds beløb), også hvis teksten fra banken skifter.</p>
+      <p className="mb-2 text-xs text-muted-foreground">Sæt flueben ved fx Husleje – så tæller alt i kategorien med som fast udgift (det typiske beløb pr. måned), også hvis teksten fra banken skifter.</p>
       <ul className="mb-4 grid gap-1 sm:grid-cols-2">
         {expense.map((c) => (
           <li key={c.id}><label className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-muted">
             <input type="checkbox" className={box} checked={cats.has(c.id)} onChange={() => actions.setPrefs({ fixedCats: toggle(cats, c.id) })} />
             <span className="min-w-0 flex-1 truncate">{c.icon ? `${c.icon} ` : ""}{c.name}</span>
-            {lastMonth(c.id) > 0 && <Money value={lastMonth(c.id)} className="shrink-0 text-xs text-muted-foreground" />}
+            {cats.has(c.id) ? (counted(c.id) != null ? <span className="shrink-0 text-xs font-medium text-success">tæller <Money value={counted(c.id)!} />/md.</span>
+              : <span className="shrink-0 text-xs text-warning">ingen betalinger de sidste 3 mdr.</span>)
+              : lastMonth(c.id) > 0 && <Money value={lastMonth(c.id)} className="shrink-0 text-xs text-muted-foreground" />}
           </label></li>
         ))}
       </ul>

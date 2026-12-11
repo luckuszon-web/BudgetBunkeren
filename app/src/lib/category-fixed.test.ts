@@ -30,3 +30,21 @@ describe("faste udgifter – egne valg", () => {
     expect(detectFixedExpenses(txs, "2026-11", c, { off: ["netflix com"] }).some((f) => f.key === "netflix com")).toBe(false);
   });
 });
+
+describe("faste udgifter – kategori med småkøb og fremleje", () => {
+  it("et lille køb eller en indbetaling sidst på måneden fjerner ikke huslejen", () => {
+    const cats2 = [{ id: "5", name: "Bolig", kind: "expense", monthly_budget: 0 }] as Category[];
+    const c2 = makeClassifier(cats2, []);
+    const list = [
+      tx("r8", "2026-08-01", -9800, "Husleje", "5"), tx("r9", "2026-09-01", -9800, "Leje sep", "5"), tx("r10", "2026-10-01", -9800, "Leje", "5"),
+      tx("i1", "2026-10-12", -400, "IKEA", "5"), tx("f1", "2026-10-28", 2000, "Fremleje", "5"), tx("k1", "2026-10-29", -250, "Bauhaus", "5"),
+      tx("r11", "2026-11-01", -9800, "Leje nov", "5"),
+    ];
+    const r = detectFixedExpenses(list, "2026-12", c2, { cats: ["5"] }).find((f) => f.key === "kat:5")!;
+    expect(r).toBeTruthy();
+    expect(r.amount).toBeGreaterThanOrEqual(9800);
+    expect(r.day).toBe(1);
+    expect(upcomingFixed([r], "2026-12", []).length).toBe(1);
+    expect(upcomingFixed([r], "2026-12", [tx("x", "2026-12-01", -9800, "Leje dec", "5")]).length).toBe(0);
+  });
+});
