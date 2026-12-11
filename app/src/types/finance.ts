@@ -205,7 +205,11 @@ export interface TaxRates {
   am: number; bund: number; kommune: number; kirke: number; personfradrag: number;
   besk: number; beskMax: number; mellem: number; mellemGr: number; top: number; topGr: number; atp: number;
 }
-export interface TaxInput { grossMonthly: Dkk; pensionPct: number; church: boolean; rates?: Partial<TaxRates> }
+export interface TaxInput {
+  grossMonthly: Dkk; pensionPct: number; church: boolean; rates?: Partial<TaxRates>;
+  /** Ligningsmæssige fradrag pr. år (fx befordring, fagforening, a-kasse, renter) – trækkes fra grundlaget for kommune- og kirkeskat. */
+  deductions?: Dkk;
+}
 export interface TaxResult {
   yGross: Dkk; pens: Dkk; atp: Dkk; am: Dkk; besk: Dkk; bund: Dkk; kom: Dkk; mellem: Dkk; top: Dkk;
   totalTax: Dkk; net: Dkk; netMonthly: Dkk; marginal: number;

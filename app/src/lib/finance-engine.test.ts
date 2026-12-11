@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Category, CategoryRule, PotItem, PotMember, SharedPot, Transaction } from "@/types/finance";
 import {
-  available, avg, budgetTone, calcTax, cumulative, dailyResults, daysInMonth, detectFixedExpenses, detectPeriodic, detectRecurring,
+  available, avg, budgetTone, calcTax, DEFAULT_TAX_RATES, netFromTaxCard, cumulative, dailyResults, daysInMonth, detectFixedExpenses, detectPeriodic, detectRecurring,
   elapsedFraction, expandSplits, expectedMonth, forecastNextMonth, monthlyEquivalent, monthsBetween, formatKr, formatSignedKr, goalSaved, groupKey, healthScore, makeClassifier, manualToTransactions, matchesRule,
   median, mondayOf, monthBudget, monthsToPayoff, nextCharge, potBalance, priceIncreases, recurringKey, shiftMonth, spendByCategory,
   sumOut, summarizeMonth, totals, translit, upcomingFixed,
@@ -320,6 +320,18 @@ describe("dansk skat", () => {
   it("AM-bidrag er 8 % af løn minus pension og ATP", () => {
     const r = calcTax({ grossMonthly: 40000, pensionPct: 5, church: false });
     expect(r.am).toBeCloseTo((480000 - 24000 - 1188) * 0.08, 2);
+  });
+  it("fradrag sænker kommune- og kirkeskatten", () => {
+    const a = calcTax({ grossMonthly: 40000, pensionPct: 5, church: true });
+    const b = calcTax({ grossMonthly: 40000, pensionPct: 5, church: true, deductions: 20000 });
+    expect(a.kom - b.kom).toBeCloseTo(20000 * ((DEFAULT_TAX_RATES.kommune + DEFAULT_TAX_RATES.kirke) / 100), 2);
+    expect(b.bund).toBe(a.bund);
+  });
+  it("skattekort: trækprocent af (løn − pension − ATP − AM) minus månedsfradrag", () => {
+    const r = netFromTaxCard({ grossMonthly: 40000, pensionPct: 0, trækPct: 37, monthDeduction: 5000, atp: 99 });
+    const am = (40000 - 99) * 0.08;
+    expect(r.aTax).toBeCloseTo((40000 - 99 - am - 5000) * 0.37, 2);
+    expect(r.netMonthly).toBeCloseTo(40000 - 99 - am - r.aTax, 2);
   });
   it("ingen skat ud over AM-bidrag under personfradraget", () => {
     const r = calcTax({ grossMonthly: 4000, pensionPct: 0, church: false });

@@ -538,7 +538,7 @@ export function calcTax(input: TaxInput): TaxResult {
     const pi = amBase - am;
     const besk = Math.min((amBase * R.besk) / 100, R.beskMax);
     const bund = (Math.max(0, pi - R.personfradrag) * R.bund) / 100;
-    const kom = (Math.max(0, pi - besk - R.personfradrag) * (R.kommune + (input.church ? R.kirke : 0))) / 100;
+    const kom = (Math.max(0, pi - besk - Math.max(0, input.deductions ?? 0) - R.personfradrag) * (R.kommune + (input.church ? R.kirke : 0))) / 100;
     const mellem = (Math.max(0, pi + pens - R.mellemGr) * R.mellem) / 100;
     const top = (Math.max(0, pi + pens - R.topGr) * R.top) / 100;
     const totalTax = am + bund + kom + mellem + top;
@@ -547,6 +547,17 @@ export function calcTax(input: TaxInput): TaxResult {
   const r = one(input.grossMonthly);
   const marginal = (one(input.grossMonthly + 100 / 12).totalTax - r.totalTax) / 100;   // skat af de næste 100 kr.
   return { ...r, netMonthly: r.net / 12, marginal };
+}
+
+/**
+ * Udbetalt løn ud fra skattekortet (TastSelv → Skattekort): trækprocent og fradrag pr. måned.
+ * Sådan regner arbejdsgiveren selv – mest præcist, når man kender sit skattekort.
+ */
+export function netFromTaxCard(x: { grossMonthly: Dkk; pensionPct: number; trækPct: number; monthDeduction: Dkk; atp?: Dkk }): { am: Dkk; aTax: Dkk; pens: Dkk; atp: Dkk; netMonthly: Dkk } {
+  const pens = (x.grossMonthly * x.pensionPct) / 100, atp = x.atp ?? DEFAULT_TAX_RATES.atp;
+  const amBase = x.grossMonthly - pens - atp, am = (amBase * DEFAULT_TAX_RATES.am) / 100;
+  const aTax = (Math.max(0, amBase - am - x.monthDeduction) * x.trækPct) / 100;
+  return { am, aTax, pens, atp, netMonthly: amBase - am - aTax };
 }
 
 // ======================================================================

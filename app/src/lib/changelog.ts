@@ -1,5 +1,9 @@
 /** "Nyt i appen" – nyeste først. `id` stiger (dato + løbenummer); nye punkter vises én gang efter en opdatering. */
 export const CHANGELOG: { id: string; date: string; title: string; items: string[] }[] = [
+  { id: "2026-12-12-3", date: "2026-12-12", title: "Løn efter skat med dine fradrag", items: [
+    "Skriv dine fradrag (kørsel, fagforening, renter …) i Løn efter skat – så kan du se, hvor meget de giver om måneden.",
+    "Eller vælg \"Fra mit skattekort\" og skriv trækprocent og fradrag pr. måned – så regner appen som din arbejdsgiver.",
+  ] },
   { id: "2026-12-12-2", date: "2026-12-12", title: "Flyt posteringer mellem budgetposter", items: [
     "Under Budget: tryk på en post, tryk på en postering, og vælg hvilken budgetpost den skal flyttes til. Sæt flueben for at flytte alle fra samme sted.",
     "Blyanten retter nu hele kategorien: navn, ikon, budget (måned/uge/år) – eller slet den.",
