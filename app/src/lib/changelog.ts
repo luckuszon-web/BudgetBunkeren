@@ -1,5 +1,13 @@
 /** "Nyt i appen" – nyeste først. `id` stiger (dato + løbenummer); nye punkter vises én gang efter en opdatering. */
 export const CHANGELOG: { id: string; date: string; title: string; items: string[] }[] = [
+  { id: "2026-12-13-1", date: "2026-12-13", title: "Nemmere at holde styr på det hele", items: [
+    "Posteringer: stryg til venstre for at vælge kategori, til højre for engangskøb. Butiksnavne er gjort pænere – og kan rettes i detaljerne.",
+    "Budget: forslag til beløb ud fra dit forbrug, \"Foreslå budgetter\" for alle på én gang, overfør det du ikke brugte til næste måned, samt skjul og slå kategorier sammen.",
+    "Budgetgrupper: saml fx Mad, Café og Takeaway under \"Mad i alt\" (knappen Grupper under Budget).",
+    "Kommende regninger: se hvad der trækkes de næste 30 dage – på Overblik og under Budget.",
+    "Månedens tjek: i starten af hver måned guider appen dig igennem sidste måned på et minut.",
+    "Dine indstillinger (forside, navne, grupper) følger nu med på alle dine enheder.",
+  ] },
   { id: "2026-12-12-3", date: "2026-12-12", title: "Løn efter skat med dine fradrag", items: [
     "Skriv dine fradrag (kørsel, fagforening, renter …) i Løn efter skat – så kan du se, hvor meget de giver om måneden.",
     "Eller vælg \"Fra mit skattekort\" og skriv trækprocent og fradrag pr. måned – så regner appen som din arbejdsgiver.",

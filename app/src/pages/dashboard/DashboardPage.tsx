@@ -26,6 +26,7 @@ import { PaceCard } from "./PaceCard";
 import { PaydayCard } from "./PaydayCard";
 import { UpcomingBillsCard } from "./UpcomingBillsCard";
 import { ReportCard } from "./ReportCard";
+import { MonthCheckCard } from "./MonthCheckCard";
 import { SyncStatus } from "./SyncStatus";
 
 export function DashboardPage() {
@@ -66,7 +67,7 @@ export function DashboardPage() {
           </button>
           <PeriodPicker />
         </div>} />
-      {!editing && <><GettingStartedCard /><AlertBar /><ReportCard /></>}
+      {!editing && <><MonthCheckCard /><GettingStartedCard /><AlertBar /><ReportCard /></>}
       <DashGrid dash={dash} cards={cards} editing={editing} />
       {editing ? <>
         <div className="h-24" />
