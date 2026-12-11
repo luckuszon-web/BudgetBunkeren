@@ -1,5 +1,9 @@
 /** "Nyt i appen" – nyeste først. `id` stiger (dato + løbenummer); nye punkter vises én gang efter en opdatering. */
 export const CHANGELOG: { id: string; date: string; title: string; items: string[] }[] = [
+  { id: "2026-12-11-2", date: "2026-12-11", title: "Indret din forside", items: [
+    "Tryk på gitter-knappen øverst på Overblik (eller \"Tilpas forsiden\" nederst) og træk kortene i den rækkefølge, du vil have dem.",
+    "Skjul de kort, du ikke bruger, med øjet. Huslejen tæller nu også med under faste udgifter, når den trækkes før den 1.",
+  ] },
   { id: "2026-12-11-1", date: "2026-12-11", title: "Se posteringerne bag tallene", items: [
     "Tryk på en kategori i Nøgletal, Udgifter pr. kategori, Budget, Advarsler eller Mod danskerne for at se posteringerne bag tallet.",
     "Indtægter og udgifter kan nu vises for 6 eller 12 måneder, i år, sidste år eller det hele.",
