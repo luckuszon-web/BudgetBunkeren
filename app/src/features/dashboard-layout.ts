@@ -11,6 +11,7 @@ export const DASH_CARDS = [
   { id: "incomeExpense", label: "Indtægter og udgifter", size: 3 },
   { id: "insights", label: "Advarsler og indsigter", size: 2 },
   { id: "payday", label: "Frem til lønningsdag", size: 1 },
+  { id: "upcoming", label: "Kommende regninger", size: 1 },
   { id: "pace", label: "Forbrug gennem perioden", size: 2 },
   { id: "forecast", label: "Prognose for næste måned", size: 1 },
   { id: "donut", label: "Udgifter pr. kategori", size: 1 },

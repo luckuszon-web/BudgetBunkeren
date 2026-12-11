@@ -34,3 +34,18 @@ describe("Foreslå budgetter", () => {
     else expect(within(dlg).getByText(/ikke nok historik/)).toBeTruthy();
   });
 });
+
+describe("Budgetgrupper", () => {
+  it("to poster samles i en gruppe med ét tal", async () => {
+    const { repo } = setup("/budget");
+    fireEvent.click(await screen.findByRole("button", { name: "Grupper" }));
+    const dlg = screen.getByRole("dialog");
+    fireEvent.change(within(dlg).getByLabelText("Navn"), { target: { value: "Mad i alt" } });
+    within(dlg).getAllByRole("checkbox").slice(0, 2).forEach((c) => fireEvent.click(c));
+    fireEvent.click(within(dlg).getByRole("button", { name: "Gem gruppe" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Færdig" }));
+    const group = await screen.findByRole("button", { name: /Mad i alt/ });
+    expect(group.getAttribute("aria-expanded")).toBe("false");
+    await waitFor(() => expect(repo.savePrefs).toHaveBeenCalledWith(expect.objectContaining({ catGroups: [expect.objectContaining({ name: "Mad i alt" })] })), { timeout: 2000 });
+  });
+});

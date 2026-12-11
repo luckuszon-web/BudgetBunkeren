@@ -24,6 +24,7 @@ import { AlertBar } from "./AlertBar";
 import { DonutCard } from "./DonutCard";
 import { PaceCard } from "./PaceCard";
 import { PaydayCard } from "./PaydayCard";
+import { UpcomingBillsCard } from "./UpcomingBillsCard";
 import { ReportCard } from "./ReportCard";
 import { SyncStatus } from "./SyncStatus";
 
@@ -49,6 +50,7 @@ export function DashboardPage() {
     incomeExpense: <IncomeExpenseCard />,
     insights: <InsightsCard insights={derived.insights} />,
     payday: <PaydayCard />,
+    upcoming: <UpcomingBillsCard />,
     pace: <PaceCard />,
     forecast: <ForecastCard f={derived.forecast} month={shiftMonth(currentMonth(), 1)} />,
     donut: <DonutCard />,

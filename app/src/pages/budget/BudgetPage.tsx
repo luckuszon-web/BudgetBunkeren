@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
-import { Lightbulb, Plus, Star } from "lucide-react";
+import { Layers, Lightbulb, Plus, Star } from "lucide-react";
+import { BudgetGroupRow } from "./BudgetGroupRow";
+import { GroupDialog } from "./GroupDialog";
 import { SuggestAllDialog } from "./SuggestAllDialog";
 import { CategoryIcon } from "@/components/ui/CategoryIcon";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -17,11 +19,12 @@ import { CategoryDialog } from "@/pages/settings/CategoryDialog";
 import { BudgetRow } from "./BudgetRow";
 import { isPinned, localPins } from "@/features/local-pins";
 import { SpreadBillsCard } from "./SpreadBillsCard";
+import { UpcomingBillsCard } from "@/pages/dashboard/UpcomingBillsCard";
 import { SubscriptionsCard } from "./SubscriptionsCard";
 
 export function BudgetPage() {
   const { state, derived, actions } = useFinance();
-  const [edit, setEdit] = useState<{ category: Category | null } | null>(null), [suggestAll, setSuggestAll] = useState(false);
+  const [edit, setEdit] = useState<{ category: Category | null } | null>(null), [suggestAll, setSuggestAll] = useState(false), [groupsOpen, setGroupsOpen] = useState(false);
   const range = periodRange(state.period);
   const elapsed = state.period.gran === "month" ? elapsedFraction(state.period.key, todayIso()) : periodElapsed(state.period, todayIso());
 
@@ -38,7 +41,10 @@ export function BudgetPage() {
   const total = derived.budgets.filter((b) => !b.year).reduce((s, b) => ({ spent: s.spent + b.spent, budget: s.budget + b.budget }), { spent: 0, budget: 0 });
   const ratio = total.budget ? total.spent / total.budget : 0;
   // Fremhævede poster øverst (i databasen eller på enheden, hvis opdatering 021 ikke er kørt)
-  const local = localPins(), pinnedB = derived.budgets.filter((b) => isPinned(b.category, local)), rest = derived.budgets.filter((b) => !isPinned(b.category, local));
+  // Grupper (fx "Mad i alt") samler månedsposter under ét tal; posterne i en gruppe vises kun inde i gruppen
+  const groups = (state.data?.prefs?.catGroups ?? []).map((g) => ({ g, items: derived.budgets.filter((b) => !b.year && g.categoryIds.includes(b.category.id)) })).filter((x) => x.items.length);
+  const grouped = new Set(groups.flatMap((x) => x.items.map((b) => b.category.id))), loose = derived.budgets.filter((b) => !grouped.has(b.category.id));
+  const local = localPins(), pinnedB = loose.filter((b) => isPinned(b.category, local)), rest = loose.filter((b) => !isPinned(b.category, local));
   const restB = rest.filter((b) => !b.year), yearB = rest.filter((b) => b.year);
   const row = (b: (typeof derived.budgets)[number]) => <BudgetRow key={b.category.id} b={b} elapsed={elapsed} onEdit={() => setEdit({ category: b.category })}
     pinned={isPinned(b.category, local)} onPin={() => void actions.setPinned(b.category.id, !isPinned(b.category, local))} />;
@@ -58,13 +64,16 @@ export function BudgetPage() {
             ) : <p className="text-sm text-muted-foreground">Du har ingen budgetter endnu. Sæt et budget på en kategori nedenfor.</p>}
           </Card>
           {derived.budgets.length > 0 && (
-            <Card title="Kategorier med budget">
+            <Card title="Kategorier med budget" action={<Button variant="ghost" icon={<Layers size={14} />} className="min-h-8 px-2.5 text-xs" onClick={() => setGroupsOpen(true)}>Grupper</Button>}>
               {pinnedB.length > 0 && <>
                 <p className="mb-1 flex items-center gap-1 text-xs font-medium text-muted-foreground"><Star size={12} className="text-warning" fill="currentColor" /> Fremhævet</p>
                 <ul className="divide-y divide-border">{pinnedB.map(row)}</ul>
-                {restB.length > 0 && <p className="mb-1 mt-4 border-t border-border pt-3 text-xs font-medium text-muted-foreground">Øvrige</p>}
+                {(restB.length > 0 || groups.length > 0) && <p className="mb-1 mt-4 border-t border-border pt-3 text-xs font-medium text-muted-foreground">Øvrige</p>}
               </>}
-              <ul className="divide-y divide-border">{restB.map(row)}</ul>
+              <ul className="divide-y divide-border">
+                {groups.map(({ g, items }) => <BudgetGroupRow key={g.id} name={g.name} items={items} elapsed={elapsed}>{items.map(row)}</BudgetGroupRow>)}
+                {restB.map(row)}
+              </ul>
               {yearB.length > 0 && <>
                 <p className="mb-1 mt-4 border-t border-border pt-3 text-xs font-medium text-muted-foreground">Årsbudgetter {yearB[0]!.year} – hele året under ét</p>
                 <ul className="divide-y divide-border">{yearB.map(row)}</ul>
@@ -90,7 +99,8 @@ export function BudgetPage() {
           )}
         </Card>
       </div>
-      <div className="mt-4 grid gap-4 lg:grid-cols-2"><SpreadBillsCard /><SubscriptionsCard /></div>
+      <div className="mt-4 grid gap-4 lg:grid-cols-2"><UpcomingBillsCard /><SpreadBillsCard /><SubscriptionsCard /></div>
+      <GroupDialog open={groupsOpen} categories={derived.budgets.filter((b) => !b.year).map((b) => b.category)} onClose={() => setGroupsOpen(false)} />
       <SuggestAllDialog open={suggestAll} categories={without.map((w) => w.c)} onClose={() => setSuggestAll(false)} />
       <CategoryDialog open={!!edit} category={edit?.category ?? null} onClose={() => setEdit(null)} />
     </>
