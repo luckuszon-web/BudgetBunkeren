@@ -13,7 +13,7 @@ import { getServices, type AuthUser, RepositoryError } from "@/services";
 import { friendly } from "./friendly-error";
 import { extraActions } from "./finance-extra-actions";
 import { setLocalYearly } from "./local-pins";
-import { setMerchantOverrides } from "@/lib/display-name";
+import { setHiddenCats, setMerchantOverrides } from "@/lib/display-name";
 import { useHideAmounts } from "@/lib/privacy";
 import { deriveFinance } from "./finance-selectors";
 import { financeReducer, initialState, type Toast, type TxEditable } from "./finance-state";
@@ -37,6 +37,7 @@ export function FinanceProvider({ children, services, today = isoToday, historyM
   const stateRef = useRef(state);
   stateRef.current = state;
   setMerchantOverrides(state.data?.prefs?.merchantNames);   // egne butiksnavne gælder i alle lister
+  setHiddenCats(state.data?.prefs?.hiddenCats);
   const toastSeq = useRef(0);
   /** Er der vist data (fra cache eller net)? Sættes med det samme – stateRef opdateres først ved næste render. */
   const hasData = useRef(false);
@@ -149,6 +150,7 @@ export function FinanceProvider({ children, services, today = isoToday, historyM
           ...(draft.monthly_budget !== undefined ? { monthly_budget: draft.monthly_budget } : {}),
           ...(draft.budget_week !== undefined ? { budget_week: draft.budget_week } : {}),
           ...(draft.budget_year !== undefined ? { budget_year: draft.budget_year } : {}),
+          ...(draft.rollover_from !== undefined ? { rollover_from: draft.rollover_from } : {}),
           ...(draft.icon ? { icon: draft.icon } : {}) };
         dispatch({ type: "categoryUpserted", category: optimistic });
         try { const saved = await save(); dispatch({ type: "categoryUpserted", category: saved }); return saved; }

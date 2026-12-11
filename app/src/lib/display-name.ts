@@ -18,3 +18,8 @@ export function displayName(t: Pick<Transaction, "text" | "counterparty">): stri
   const own = overrides[nameKey(t)];
   return own || merchantName(t.counterparty || t.text) || t.text;
 }
+
+/** Skjulte kategorier (vises ikke i vælgere og lister, men posteringerne beholder dem). Sættes fra FinanceStore. */
+let hiddenCats = new Set<string>();
+export const setHiddenCats = (ids: readonly string[] | undefined) => { hiddenCats = new Set(ids ?? []); };
+export const isHiddenCat = (id: string) => hiddenCats.has(id);

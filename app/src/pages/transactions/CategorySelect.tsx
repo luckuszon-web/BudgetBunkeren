@@ -1,5 +1,6 @@
 import type { SelectHTMLAttributes } from "react";
 import type { Category, CategoryKind } from "@/types/finance";
+import { isHiddenCat } from "@/lib/display-name";
 
 const GROUPS: { kind: CategoryKind; label: string }[] = [
   { kind: "expense", label: "Udgifter" },
@@ -18,7 +19,7 @@ export function CategorySelect({ categories, value, onChange, emptyLabel = "Uden
       className={`min-w-0 rounded-lg border border-border bg-card px-2 py-1.5 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-ring/30 ${rest.className ?? ""}`}>
       <option value="">{emptyLabel}</option>
       {GROUPS.map((g) => {
-        const list = categories.filter((c) => c.kind === g.kind).sort((a, b) => a.name.localeCompare(b.name, "da"));
+        const list = categories.filter((c) => c.kind === g.kind && (!isHiddenCat(c.id) || c.id === value)).sort((a, b) => a.name.localeCompare(b.name, "da"));
         return list.length ? (
           <optgroup key={g.kind} label={g.label}>
             {list.map((c) => <option key={c.id} value={c.id}>{c.icon ? `${c.icon} ` : ""}{c.name}</option>)}

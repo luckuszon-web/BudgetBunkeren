@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Plus, Star } from "lucide-react";
+import { Lightbulb, Plus, Star } from "lucide-react";
+import { SuggestAllDialog } from "./SuggestAllDialog";
 import { CategoryIcon } from "@/components/ui/CategoryIcon";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { PeriodPicker } from "@/components/layout/PeriodPicker";
@@ -20,7 +21,7 @@ import { SubscriptionsCard } from "./SubscriptionsCard";
 
 export function BudgetPage() {
   const { state, derived, actions } = useFinance();
-  const [edit, setEdit] = useState<{ category: Category | null } | null>(null);
+  const [edit, setEdit] = useState<{ category: Category | null } | null>(null), [suggestAll, setSuggestAll] = useState(false);
   const range = periodRange(state.period);
   const elapsed = state.period.gran === "month" ? elapsedFraction(state.period.key, todayIso()) : periodElapsed(state.period, todayIso());
 
@@ -28,7 +29,7 @@ export function BudgetPage() {
   const without = useMemo(() => {
     if (!derived || !state.data) return [];
     const spent = spendByCategory(derived.calcTxs.filter((t) => t.date >= range.from && t.date <= range.to), derived.classifier);
-    return state.data.categories.filter((c) => c.kind === "expense" && !(c.monthly_budget > 0))
+    return state.data.categories.filter((c) => c.kind === "expense" && !(c.monthly_budget > 0) && !(state.data!.prefs?.hiddenCats ?? []).includes(c.id))
       .map((c) => ({ c, spent: spent.get(c.id) ?? 0 })).sort((a, b) => b.spent - a.spent || a.c.name.localeCompare(b.c.name, "da"));
   }, [derived, state.data, range.from, range.to]);
 
@@ -75,7 +76,7 @@ export function BudgetPage() {
             </Card>
           )}
         </div>
-        <Card title="Uden budget">
+        <Card title="Uden budget" action={without.length > 0 ? <Button variant="soft" icon={<Lightbulb size={14} />} className="min-h-8 px-2.5 text-xs" onClick={() => setSuggestAll(true)}>Foreslå budgetter</Button> : undefined}>
           {!without.length ? <p className="text-sm text-muted-foreground">Alle udgiftskategorier har et budget.</p> : (
             <ul className="divide-y divide-border">
               {without.map(({ c, spent }) => (
@@ -90,6 +91,7 @@ export function BudgetPage() {
         </Card>
       </div>
       <div className="mt-4 grid gap-4 lg:grid-cols-2"><SpreadBillsCard /><SubscriptionsCard /></div>
+      <SuggestAllDialog open={suggestAll} categories={without.map((w) => w.c)} onClose={() => setSuggestAll(false)} />
       <CategoryDialog open={!!edit} category={edit?.category ?? null} onClose={() => setEdit(null)} />
     </>
   );

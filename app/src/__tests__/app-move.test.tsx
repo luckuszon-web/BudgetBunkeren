@@ -20,6 +20,17 @@ describe("Flyt posteringer fra Budget", () => {
     fireEvent.click((await screen.findAllByRole("button", { name: /^Ret budget for / }))[0]!);
     const dlg = screen.getByRole("dialog");
     expect(within(dlg).getByLabelText("Navn")).toBeTruthy();
-    expect(within(dlg).getByRole("button", { name: "Slet" })).toBeTruthy();
+    expect(within(dlg).getByRole("button", { name: "Slet / slå sammen" })).toBeTruthy();
+  });
+});
+
+describe("Foreslå budgetter", () => {
+  it("opretter budgetter for kategorier uden budget", async () => {
+    const { repo } = setup("/budget");
+    fireEvent.click(await screen.findByRole("button", { name: "Foreslå budgetter" }));
+    const dlg = screen.getByRole("dialog");
+    const btn = within(dlg).getAllByRole("button").find((b) => /^Opret \d+ budgetter$/.test(b.textContent ?? ""));
+    if (btn) { fireEvent.click(btn); await waitFor(() => expect(repo.saveCategory).toHaveBeenCalled()); }
+    else expect(within(dlg).getByText(/ikke nok historik/)).toBeTruthy();
   });
 });

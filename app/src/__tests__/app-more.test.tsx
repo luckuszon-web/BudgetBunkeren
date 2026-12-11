@@ -57,9 +57,9 @@ describe("Ny app – resten", () => {
     const { settings } = setup("/indstillinger/kategorier");
     fireEvent.click(await screen.findByRole("button", { name: /^Restaurant/ }));
     const dlg = screen.getByRole("dialog");
-    fireEvent.click(within(dlg).getByRole("button", { name: "Slet" }));
+    fireEvent.click(within(dlg).getByRole("button", { name: "Slet / slå sammen" }));
     fireEvent.change(within(dlg).getByLabelText("Flyt til"), { target: { value: "1" } });
-    await act(async () => { fireEvent.click(within(dlg).getByRole("button", { name: "Slet kategorien" })); });
+    await act(async () => { fireEvent.click(within(dlg).getByRole("button", { name: "Slå sammen" })); });
     expect(settings.deleteCategory).toHaveBeenCalledWith("me", "2", "1");
   });
 
