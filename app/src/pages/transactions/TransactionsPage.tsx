@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Check, ListChecks, Pencil, Plus } from "lucide-react";
+import { Check, CheckSquare, ListChecks, Pencil, Plus } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { PeriodPicker } from "@/components/layout/PeriodPicker";
 import { Button } from "@/components/ui/Button";
@@ -77,7 +77,17 @@ export function TransactionsPage() {
             <Button icon={<Plus size={16} />} onClick={() => setManual(true)}>Kontant</Button>
           </div>
         </div>
-        {editing && <p className="mb-2 rounded-lg bg-accent px-3 py-2 text-xs text-accent-foreground">Redigering er slået til – vælg kategori, del op eller slet. Tryk <b>Færdig</b>, når du er færdig.</p>}
+        {editing && (
+          <div className="mb-2 flex flex-wrap items-center gap-2 rounded-lg bg-accent px-3 py-2 text-xs text-accent-foreground">
+            <p className="min-w-0 flex-1">Redigering er slået til – vælg kategori, del op eller slet. Tryk <b>Færdig</b>, når du er færdig.</p>
+            {selectable.length > 0 && (
+              <button type="button" className="inline-flex items-center gap-1 rounded-lg bg-card px-2.5 py-1.5 text-sm font-medium text-primary"
+                onClick={() => { setSelectMode(true); setSel(sel.size === selectable.length ? new Set() : new Set(selectable.map((t) => t.id))); }}>
+                <CheckSquare size={14} />{selectMode && sel.size === selectable.length ? "Fravælg alle" : `Vælg alle ${selectable.length}`}
+              </button>
+            )}
+          </div>
+        )}
         {!list.length ? <p className="py-6 text-center text-sm text-muted-foreground">Ingen posteringer matcher.</p> : (
           <ul className="divide-y divide-border">
             {list.slice(0, limit).map((t) => (

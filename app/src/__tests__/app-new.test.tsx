@@ -51,6 +51,13 @@ describe("Nye funktioner", () => {
     expect(repo.saveTransaction).toHaveBeenLastCalledWith({ id: expect.any(String), category_id: before });
     expect(screen.queryByRole("button", { name: "Fortryd" })).toBeNull();
   });
+  it("Rediger → Vælg alle vælger alle posteringer på listen", async () => {
+    setup("/posteringer");
+    fireEvent.click(await screen.findByRole("button", { name: "Rediger" }));
+    fireEvent.click(screen.getAllByRole("button", { name: /^Vælg alle \d+$/ })[0]!);
+    const bar = screen.getByRole("region", { name: "Valgte posteringer" });
+    expect(bar.textContent).toMatch(/Fravælg alle/);
+  });
   it("Træk ned for at opdatere på Overblik henter tallene igen", async () => {
     const { repo } = setup("/");
     await screen.findByText("Til rådighed resten af måneden");
