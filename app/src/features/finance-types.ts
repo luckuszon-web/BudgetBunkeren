@@ -20,6 +20,8 @@ export interface FinanceActions {
   setNote(txId: string, note: string): Promise<boolean>;
   splitTransaction(txId: string, parts: { category_id: string; amount: number }[]): Promise<boolean>;
   saveCategory(draft: CategoryDraft): Promise<Category | null>;
+  /** Fremhæv/fjern fremhævning af en budgetpost. */
+  setPinned(categoryId: string, pinned: boolean): Promise<boolean>;
   createRule(keyword: string, categoryId: string): Promise<boolean>;
   /** Vælg flere: samme kategori/engangskøb på mange posteringer (optimistisk). */
   patchMany(ids: string[], patch: { category_id?: string | null; one_off?: boolean }): Promise<boolean>;

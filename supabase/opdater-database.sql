@@ -1,4 +1,4 @@
--- ALLE DATABASEOPDATERINGER I ÉN FIL (002–020).
+-- ALLE DATABASEOPDATERINGER I ÉN FIL (002–021).
 -- Kør hele filen i Supabase → SQL Editor. Den kan køres flere gange uden problemer.
 
 -- ===== 002_budget =====
@@ -792,3 +792,7 @@ begin
 exception when undefined_table or invalid_schema_name then
   raise notice 'pg_cron findes ikke – forbrugsoversigten kl. 12 er ikke sat op.';
 end $$;
+
+-- ===== 021_category_pinned =====
+-- Fremhævede budgetposter (vises øverst under Budget). Kan køres flere gange.
+alter table public.categories add column if not exists pinned boolean not null default false;

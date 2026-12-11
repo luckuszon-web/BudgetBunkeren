@@ -5,6 +5,8 @@
 import type { Dispatch, MutableRefObject } from "react";
 import type { BillCadence } from "@/types/finance";
 import { friendly } from "./friendly-error";
+import { setLocalPin } from "./local-pins";
+import { RepositoryError } from "@/services";
 import type { FinanceAction, FinanceState, Toast, TxEditable } from "./finance-state";
 import type { FinanceActions, FinanceServices } from "./finance-types";
 
@@ -12,7 +14,7 @@ interface Deps {
   svc: FinanceServices; stateRef: MutableRefObject<FinanceState>; dispatch: Dispatch<FinanceAction>;
   toast: (tone: Toast["tone"], text: string, action?: Toast["action"]) => void; actionsRef: MutableRefObject<FinanceActions | null>;
 }
-type Extra = Pick<FinanceActions, "patchMany" | "addManual" | "deleteManual" | "setBillCadence">;
+type Extra = Pick<FinanceActions, "patchMany" | "addManual" | "deleteManual" | "setBillCadence" | "setPinned">;
 
 export function extraActions({ svc, stateRef, dispatch, toast, actionsRef }: Deps): Extra {
   /** Fortryd "Vælg flere": hver postering får sin gamle værdi igen (stille, uden ny besked). */
@@ -49,6 +51,21 @@ export function extraActions({ svc, stateRef, dispatch, toast, actionsRef }: Dep
         return true;
       }
       catch (e) { dispatch({ type: "manualAdded", entry: old }); toast("error", friendly(e)); return false; }
+    },
+    /** Fremhæv en budgetpost (øverst under Budget). Mangler databaseopdatering 021, huskes det på enheden. */
+    async setPinned(id: string, pinned: boolean) {
+      const cat = stateRef.current.data?.categories.find((c) => c.id === id);
+      if (!cat) return false;
+      dispatch({ type: "categoryUpserted", category: { ...cat, pinned } });
+      try { await svc.repo.saveCategory({ id, name: cat.name, kind: cat.kind, pinned }); setLocalPin(id, false); return true; }
+      catch (e) {
+        if (e instanceof RepositoryError && e.code === "missing_migration") {
+          setLocalPin(id, pinned);
+          toast("info", "Fremhævningen huskes på denne enhed. Kør databaseopdateringen (opdater.html), så den gælder på alle dine enheder.");
+          return true;
+        }
+        dispatch({ type: "categoryUpserted", category: cat }); toast("error", friendly(e)); return false;
+      }
     },
     async setBillCadence(key: string, cadence: BillCadence | null) {
       const prev = stateRef.current.data?.billCadences?.[key] ?? null;

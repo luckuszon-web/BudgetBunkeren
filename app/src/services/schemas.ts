@@ -28,10 +28,10 @@ const CATEGORY_KINDS = ["expense", "income", "transfer", "oneoff", "ignore"] as 
 // ---------- Rækker fra databasen → domæne ----------
 export const CategoryRow = z.object({
   id, user_id: z.string().optional(), name: z.string(), kind: z.enum(CATEGORY_KINDS),
-  icon: z.string().nullish(), monthly_budget: money.nullish(), budget_week: z.boolean().nullish(), rollover_from: yearMonth.nullish(),
+  icon: z.string().nullish(), monthly_budget: money.nullish(), budget_week: z.boolean().nullish(), rollover_from: yearMonth.nullish(), pinned: z.boolean().nullish(),
 }).transform((r): Category => ({
   id: r.id, ...(r.user_id ? { user_id: r.user_id } : {}), name: r.name, kind: r.kind, ...(r.icon ? { icon: r.icon } : {}),
-  monthly_budget: r.monthly_budget ?? 0, budget_week: !!r.budget_week, rollover_from: r.rollover_from ?? null,
+  monthly_budget: r.monthly_budget ?? 0, budget_week: !!r.budget_week, rollover_from: r.rollover_from ?? null, pinned: !!r.pinned,
 }));
 
 export const RuleRow = z.object({ id, pattern: z.string(), category_id: id, priority: z.number().int() })
@@ -113,6 +113,7 @@ export const CategoryInput = z.object({
   monthly_budget: z.number().finite().min(0, "Budget kan ikke være negativt").max(10_000_000).optional(),
   budget_week: z.boolean().optional(),
   rollover_from: yearMonth.nullable().optional(),
+  pinned: z.boolean().optional(),
 }).strict();
 export type CategoryDraft = z.input<typeof CategoryInput>;
 

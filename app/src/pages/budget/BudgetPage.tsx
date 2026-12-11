@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Plus } from "lucide-react";
+import { Plus, Star } from "lucide-react";
 import { CategoryIcon } from "@/components/ui/CategoryIcon";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { PeriodPicker } from "@/components/layout/PeriodPicker";
@@ -14,11 +14,12 @@ import { todayIso } from "@/lib/today";
 import type { Category } from "@/types/finance";
 import { BudgetEditor } from "./BudgetEditor";
 import { BudgetRow } from "./BudgetRow";
+import { isPinned, localPins } from "@/features/local-pins";
 import { SpreadBillsCard } from "./SpreadBillsCard";
 import { SubscriptionsCard } from "./SubscriptionsCard";
 
 export function BudgetPage() {
-  const { state, derived } = useFinance();
+  const { state, derived, actions } = useFinance();
   const [edit, setEdit] = useState<{ category: Category | null } | null>(null);
   const range = periodRange(state.period);
   const elapsed = state.period.gran === "month" ? elapsedFraction(state.period.key, todayIso()) : periodElapsed(state.period, todayIso());
@@ -34,6 +35,10 @@ export function BudgetPage() {
   if (!derived) return null;
   const total = derived.budgets.reduce((s, b) => ({ spent: s.spent + b.spent, budget: s.budget + b.budget }), { spent: 0, budget: 0 });
   const ratio = total.budget ? total.spent / total.budget : 0;
+  // Fremhævede poster øverst (i databasen eller på enheden, hvis opdatering 021 ikke er kørt)
+  const local = localPins(), pinnedB = derived.budgets.filter((b) => isPinned(b.category, local)), restB = derived.budgets.filter((b) => !isPinned(b.category, local));
+  const row = (b: (typeof derived.budgets)[number]) => <BudgetRow key={b.category.id} b={b} elapsed={elapsed} onEdit={() => setEdit({ category: b.category })}
+    pinned={isPinned(b.category, local)} onPin={() => void actions.setPinned(b.category.id, !isPinned(b.category, local))} />;
 
   return (
     <>
@@ -51,9 +56,13 @@ export function BudgetPage() {
           </Card>
           {derived.budgets.length > 0 && (
             <Card title="Kategorier med budget">
-              <ul className="divide-y divide-border">
-                {derived.budgets.map((b) => <BudgetRow key={b.category.id} b={b} elapsed={elapsed} onEdit={() => setEdit({ category: b.category })} />)}
-              </ul>
+              {pinnedB.length > 0 && <>
+                <p className="mb-1 flex items-center gap-1 text-xs font-medium text-muted-foreground"><Star size={12} className="text-warning" fill="currentColor" /> Fremhævet</p>
+                <ul className="divide-y divide-border">{pinnedB.map(row)}</ul>
+                {restB.length > 0 && <p className="mb-1 mt-4 border-t border-border pt-3 text-xs font-medium text-muted-foreground">Øvrige</p>}
+              </>}
+              <ul className="divide-y divide-border">{restB.map(row)}</ul>
+              {!pinnedB.length && <p className="mt-3 text-xs text-muted-foreground">Tryk på ☆ for at fremhæve de vigtigste poster øverst.</p>}
             </Card>
           )}
         </div>

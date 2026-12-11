@@ -40,6 +40,8 @@ export interface Category {
   sort_order?: number;
   /** Budgettet gælder pr. uge (mandag–søndag) i stedet for pr. måned. */
   budget_week?: boolean;
+  /** Fremhævet: vises øverst under Budget. */
+  pinned?: boolean;
   /** Ubrugt budget overføres til næste måned fra og med denne måned. */
   rollover_from?: YearMonth | null;
 }
