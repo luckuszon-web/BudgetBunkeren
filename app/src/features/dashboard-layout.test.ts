@@ -11,6 +11,7 @@ describe("opsætning af Overblik", () => {
     expect(l.order.slice(0, 4)).toEqual(["donut", "heatmap", "hero", "score"]);   // heatmap følger donut
     expect(l.order).toHaveLength(DEFAULT_LAYOUT.order.length);
     expect(l.hidden).toEqual(["pace"]);
+    expect(normalizeLayout({ sizes: { hero: 3, score: 7, gammel: 2 } }).sizes).toEqual({ hero: 3 });
   });
   it("flytter et kort", () => {
     expect(moveCard(["hero", "score", "figures"], "figures", 0)).toEqual(["figures", "hero", "score"]);

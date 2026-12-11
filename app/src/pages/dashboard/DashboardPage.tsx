@@ -1,9 +1,10 @@
 import { PageHeader } from "@/components/layout/PageHeader";
 import { PeriodPicker } from "@/components/layout/PeriodPicker";
 import { useMemo, useState, type ReactNode } from "react";
-import { LayoutGrid } from "lucide-react";
+import { LayoutGrid, RotateCcw } from "lucide-react";
 import { useDashLayout, type DashCardId } from "@/features/dashboard-layout";
-import { DashboardEditor } from "./DashboardEditor";
+import { DashGrid } from "./DashGrid";
+import { Button } from "@/components/ui/Button";
 import { useFinance } from "@/features/finance-store";
 import { keyFigures } from "@/features/key-figures";
 import { planFigures } from "@/features/plan-figures";
@@ -41,18 +42,17 @@ export function DashboardPage() {
   const dash = useDashLayout();
   const [editing, setEditing] = useState(false);
   if (!derived || !extra) return null;
-  // Bredde på computer (3 kolonner); på mobil fylder alle kort hele bredden.
-  const cards: Record<DashCardId, [string, ReactNode]> = {
-    hero: ["lg:col-span-2", <HeroCard d={derived} />],
-    score: ["", <ScoreCard score={extra.score} />],
-    figures: ["lg:col-span-3", <KeyFiguresCard figures={extra.figures} />],
-    incomeExpense: ["lg:col-span-3", <IncomeExpenseCard />],
-    insights: ["lg:col-span-2", <InsightsCard insights={derived.insights} />],
-    payday: ["", <PaydayCard />],
-    pace: ["lg:col-span-2", <PaceCard />],
-    forecast: ["", <ForecastCard f={derived.forecast} month={shiftMonth(currentMonth(), 1)} />],
-    donut: ["", <DonutCard />],
-    heatmap: ["", <SpendHeatmapCard />],
+  const cards: Record<DashCardId, ReactNode> = {
+    hero: <HeroCard d={derived} />,
+    score: <ScoreCard score={extra.score} />,
+    figures: <KeyFiguresCard figures={extra.figures} />,
+    incomeExpense: <IncomeExpenseCard />,
+    insights: <InsightsCard insights={derived.insights} />,
+    payday: <PaydayCard />,
+    pace: <PaceCard />,
+    forecast: <ForecastCard f={derived.forecast} month={shiftMonth(currentMonth(), 1)} />,
+    donut: <DonutCard />,
+    heatmap: <SpendHeatmapCard />,
   };
   return (
     <>
@@ -64,19 +64,22 @@ export function DashboardPage() {
           </button>
           <PeriodPicker />
         </div>} />
-      {editing ? <DashboardEditor dash={dash} onDone={() => { setEditing(false); window.scrollTo({ top: 0 }); }} /> : <>
-        <GettingStartedCard />
-        <AlertBar />
-        <ReportCard />
-        <div className="grid gap-4 lg:grid-flow-dense lg:grid-cols-3">
-          {dash.layout.order.filter((id) => !dash.layout.hidden.includes(id)).map((id) => (
-            <div key={id} className={`min-w-0 empty:hidden ${cards[id][0]}`}>{cards[id][1]}</div>
-          ))}
+      {!editing && <><GettingStartedCard /><AlertBar /><ReportCard /></>}
+      <DashGrid dash={dash} cards={cards} editing={editing} />
+      {editing ? <>
+        <div className="h-24" />
+        <div role="region" aria-label="Tilpas forsiden" className="fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-30 px-3 md:bottom-4 md:left-60">
+          <div className="mx-auto flex max-w-xl items-center gap-2 rounded-2xl border border-border bg-card/95 p-2 pl-4 shadow-lg backdrop-blur">
+            <p className="min-w-0 flex-1 text-xs text-muted-foreground">Træk i bjælken over et kort for at flytte det. Øjet skjuler.</p>
+            <Button icon={<RotateCcw size={14} />} onClick={dash.reset} aria-label="Standardopsætning">Standard</Button>
+            <Button variant="primary" onClick={() => setEditing(false)}>Færdig</Button>
+          </div>
         </div>
+      </> : (
         <div className="mt-6 text-center">
           <button type="button" className="text-sm text-muted-foreground underline-offset-4 hover:underline" onClick={() => { setEditing(true); window.scrollTo({ top: 0 }); }}>Tilpas forsiden</button>
         </div>
-      </>}
+      )}
     </>
   );
 }

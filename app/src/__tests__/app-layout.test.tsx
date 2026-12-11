@@ -11,7 +11,7 @@ describe("Tilpas Overblik", () => {
     expect(await screen.findByRole("heading", { name: "Nøgletal" })).toBeTruthy();
     fireEvent.click(screen.getAllByRole("button", { name: "Tilpas forsiden" })[0]!);
     fireEvent.click(screen.getByRole("button", { name: "Skjul Nøgletal" }));
-    fireEvent.click(screen.getByRole("button", { name: "Flyt Forbrugskalender tidligere" }));
+    fireEvent.keyDown(screen.getByRole("button", { name: "Træk for at flytte Forbrugskalender" }), { key: "ArrowUp" });
     fireEvent.click(screen.getByRole("button", { name: "Færdig" }));
     expect(screen.queryByRole("heading", { name: "Nøgletal" })).toBeNull();
     const saved = JSON.parse(localStorage.getItem("bb-dash-layout")!);
