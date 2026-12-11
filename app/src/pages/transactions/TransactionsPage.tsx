@@ -15,6 +15,7 @@ import { TransactionFilters } from "./TransactionFilters";
 import { TransactionRow, type RowHandlers } from "./TransactionRow";
 import { TxDialog } from "./TxDialog";
 import { RuleSuggestions } from "./RuleSuggestions";
+import { UncategorizedCard } from "./UncategorizedCard";
 
 const PAGE = 150;
 
@@ -60,6 +61,7 @@ export function TransactionsPage() {
     <>
       <PageHeader title="Posteringer" action={!f.dateFrom && !f.dateTo && !f.search.trim() ? <PeriodPicker /> : undefined}
         subtitle={derived.uncategorizedCount ? `${derived.uncategorizedCount} uden kategori i perioden` : undefined} />
+      <UncategorizedCard />
       <RuleSuggestions />
       <Card className="mb-4"><TransactionFilters /></Card>
       <Card>

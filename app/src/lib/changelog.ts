@@ -1,5 +1,9 @@
 /** "Nyt i appen" – nyeste først. `id` stiger (dato + løbenummer); nye punkter vises én gang efter en opdatering. */
 export const CHANGELOG: { id: string; date: string; title: string; items: string[] }[] = [
+  { id: "2026-12-12-1", date: "2026-12-12", title: "Få styr på kategorierne", items: [
+    "Øverst under Posteringer vises de posteringer, der mangler kategori – én ad gangen med forslag. Ét tryk, så er den sorteret.",
+    "Sæt flueben, så får lignende posteringer (og nye fremover) samme kategori.",
+  ] },
   { id: "2026-12-11-2", date: "2026-12-11", title: "Indret din forside", items: [
     "Tryk på gitter-knappen øverst på Overblik (eller \"Tilpas forsiden\" nederst) og træk kortene i den rækkefølge, du vil have dem.",
     "Skjul de kort, du ikke bruger, med øjet. Huslejen tæller nu også med under faste udgifter, når den trækkes før den 1.",
