@@ -12,6 +12,7 @@ import { daysInMonth, matchesRule, shiftMonth } from "@/lib/finance-engine";
 import { getServices, type AuthUser, RepositoryError } from "@/services";
 import { friendly } from "./friendly-error";
 import { extraActions } from "./finance-extra-actions";
+import { setLocalYearly } from "./local-pins";
 import { useHideAmounts } from "@/lib/privacy";
 import { deriveFinance } from "./finance-selectors";
 import { financeReducer, initialState, type Toast, type TxEditable } from "./finance-state";
@@ -130,17 +131,29 @@ export function FinanceProvider({ children, services, today = isoToday, historyM
 
     async saveCategory(draft) {
       const existing = draft.id ? stateRef.current.data?.categories.find((c) => c.id === draft.id) : undefined;
+      // Uden databaseopdatering 022 gemmes resten, og årsbudgettet huskes på enheden
+      const save = async (): Promise<Category> => {
+        try { const saved = await svc.repo.saveCategory(draft); if (draft.budget_year !== undefined) setLocalYearly(saved.id, false); return saved; }
+        catch (e) {
+          if (!(e instanceof RepositoryError && e.code === "missing_migration" && draft.budget_year !== undefined)) throw e;
+          const { budget_year: year, ...rest } = draft;
+          const saved = await svc.repo.saveCategory(rest); setLocalYearly(saved.id, !!year);
+          if (year) toast("info", "Årsbudgettet huskes på denne enhed. Kør databaseopdateringen (opdater.html), så det gælder på alle dine enheder.");
+          return { ...saved, budget_year: !!year };
+        }
+      };
       if (existing) {
         const optimistic: Category = { ...existing, name: draft.name.trim(), kind: draft.kind,
           ...(draft.monthly_budget !== undefined ? { monthly_budget: draft.monthly_budget } : {}),
           ...(draft.budget_week !== undefined ? { budget_week: draft.budget_week } : {}),
+          ...(draft.budget_year !== undefined ? { budget_year: draft.budget_year } : {}),
           ...(draft.icon ? { icon: draft.icon } : {}) };
         dispatch({ type: "categoryUpserted", category: optimistic });
-        try { const saved = await svc.repo.saveCategory(draft); dispatch({ type: "categoryUpserted", category: saved }); return saved; }
+        try { const saved = await save(); dispatch({ type: "categoryUpserted", category: saved }); return saved; }
         catch (e) { dispatch({ type: "categoryUpserted", category: existing }); toast("error", friendly(e)); return null; }
       }
       // Ny kategori: vent på databasens id (den kan ikke bruges, før den findes)
-      try { const saved = await svc.repo.saveCategory(draft); dispatch({ type: "categoryUpserted", category: saved }); toast("success", `Kategorien "${saved.name}" er oprettet.`); return saved; }
+      try { const saved = await save(); dispatch({ type: "categoryUpserted", category: saved }); toast("success", `Kategorien "${saved.name}" er oprettet.`); return saved; }
       catch (e) { toast("error", friendly(e).replace(" Ændringen er fortrudt.", "")); return null; }
     },
 

@@ -18,12 +18,13 @@ export function TxSheet() {
   const { query, close } = useTxSheet();
   const { state, derived, actions } = useFinance();
   const go = useNavigate();
-  const [range, setRange] = useState<"period" | "12m" | null>(null);
+  const [range, setRange] = useState<"period" | "12m" | "year" | null>(null);
   const r = range ?? query?.range ?? "period";
   const rows = useMemo(() => {
     if (!query || !derived) return [];
     const c = derived.classifier, cats = query.categoryIds ? new Set(query.categoryIds) : null, keys = query.keys ? new Set(query.keys) : null;
-    const { from, to } = r === "12m" ? { from: `${shiftMonth(currentMonth(), -11)}-01`, to: "9999" } : periodRange(state.period);
+    const { from, to } = r === "12m" ? { from: `${shiftMonth(currentMonth(), -11)}-01`, to: "9999" }
+      : r === "year" && query.year ? { from: `${query.year}-01-01`, to: `${query.year}-12-31` } : periodRange(state.period);
     return derived.calcTxs.filter((t) => t.date >= from && t.date <= to && (!cats || cats.has(String(c.effCat(t) ?? "none"))) && (!keys || keys.has(recurringKey(t))))
       .sort((a, b) => b.date.localeCompare(a.date));
   }, [query, derived, state.period, r]);
@@ -32,7 +33,8 @@ export function TxSheet() {
   const done = () => { setRange(null); close(); };
   const openAll = () => {
     actions.setFilters({ search: query.keys?.length === 1 ? merchantName(rows[0]?.counterparty || rows[0]?.text || "") : "", kind: "all", categoryId: single,
-      ...(r === "12m" ? { dateFrom: `${shiftMonth(currentMonth(), -11)}-01`, dateTo: null } : { dateFrom: null, dateTo: null }) });
+      ...(r === "12m" ? { dateFrom: `${shiftMonth(currentMonth(), -11)}-01`, dateTo: null }
+        : r === "year" && query.year ? { dateFrom: `${query.year}-01-01`, dateTo: `${query.year}-12-31` } : { dateFrom: null, dateTo: null }) });
     done(); void go({ to: "/posteringer" });
   };
   return (
@@ -42,7 +44,7 @@ export function TxSheet() {
       <div className="mb-3 flex items-center justify-between gap-2">
         <div><p className="text-2xl font-semibold num"><Money value={total} /></p><p className="text-xs text-muted-foreground">{rows.length} {rows.length === 1 ? "postering" : "posteringer"}</p></div>
         <div className="flex rounded-lg bg-muted/60 p-0.5 text-xs" role="tablist" aria-label="Periode">
-          {([["period", periodLabel(state.period)], ["12m", "12 mdr."]] as const).map(([k, l]) => (
+          {(query.year ? [["year", String(query.year)], ["12m", "12 mdr."]] as const : [["period", periodLabel(state.period)], ["12m", "12 mdr."]] as const).map(([k, l]) => (
             <button key={k} type="button" role="tab" aria-selected={r === k} onClick={() => setRange(k)} className={`rounded-md px-2 py-1 ${r === k ? "bg-card font-medium shadow-sm" : "text-muted-foreground"}`}>{l}</button>
           ))}
         </div>

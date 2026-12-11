@@ -2,7 +2,7 @@
 import type { Asset, Category, FixedExpenseItem, HealthScoreResult, IsoDate, Transaction, YearMonth } from "@/types/finance";
 import { planFigures } from "./plan-figures";
 import { withTips } from "./score-tips";
-import { avg, elapsedFraction, healthScore, monthBudget, monthOf, recurringKey, spendByCategory, sumOut, totals, upcomingFixed, type Classifier } from "@/lib/finance-engine";
+import { avg, elapsedFraction, healthScore, monthBudget, monthOf, recurringKey, shiftMonth, spendByCategory, sumOut, totals, upcomingFixed, type Classifier } from "@/lib/finance-engine";
 
 export interface ScoreCtx {
   c: Classifier; categories: readonly Category[]; monthTxs: (m: YearMonth) => readonly Transaction[];
@@ -28,7 +28,10 @@ export function scoreFor(m: YearMonth, x: ScoreCtx): HealthScoreResult & { budge
   const avgOut = avg(prev.map((q) => totals(x.monthTxs(q), c).out));
   const budgeted = x.categories.filter((k) => k.kind === "expense" && k.monthly_budget > 0);
   const spent = (cat: Category) => (x.budgetSpent ? x.budgetSpent(cat, m) : sumOut(tx.filter((t) => String(c.effCat(t)) === cat.id), c));
-  const budgetsOk = budgeted.filter((cat) => spent(cat) <= monthBudget(cat, m) * Math.min(1, f * 1.1)).length;
+  // Årsbudget: holder, så længe årets forbrug indtil nu er under årsbeløbet
+  const ytd = (cat: Category) => { let sum = 0; for (let q = `${m.slice(0, 4)}-01`; q <= m; q = shiftMonth(q, 1)) sum += x.budgetSpent ? x.budgetSpent(cat, q) : sumOut(x.monthTxs(q).filter((t) => String(c.effCat(t)) === cat.id), c); return sum; };
+  const within = (cat: Category, pace: boolean) => (cat.budget_year ? ytd(cat) <= cat.monthly_budget : spent(cat) <= monthBudget(cat, m) * (pace ? Math.min(1, f * 1.1) : 1));
+  const budgetsOk = budgeted.filter((cat) => within(cat, true)).length;
   const pf = planFigures(x.assets), cash = x.cash ?? pf?.cash ?? null;
   const avgInc = avg(prev.map((q) => totals(x.monthTxs(q), c).inc)) || expInc;
   const sc = healthScore({
@@ -38,7 +41,7 @@ export function scoreFor(m: YearMonth, x: ScoreCtx): HealthScoreResult & { budge
     netWorthMonths: pf && avgOut ? pf.netWorth / avgOut : null,
   });
   // Til forklaringer: budgetter der ikke holder og kategorien med størst stigning mod snittet
-  const offBudget = budgeted.filter((cat) => spent(cat) > monthBudget(cat, m) * Math.min(1, f * 1.1)).map((cat) => cat.name);
+  const offBudget = budgeted.filter((cat) => !within(cat, true)).map((cat) => cat.name);
   const cur = spendByCategory(tx, c), prevBy = prev.map((q) => spendByCategory(x.monthTxs(q), c));
   let rising: { name: string; diff: number } | null = null;
   for (const [id, v] of cur) {
@@ -46,5 +49,5 @@ export function scoreFor(m: YearMonth, x: ScoreCtx): HealthScoreResult & { budge
     if (diff > 0 && (!rising || diff > rising.diff)) rising = { name: x.categories.find((k) => k.id === id)?.name ?? "Uden kategori", diff };
   }
   sc.parts = withTips(sc.parts, { inc: expInc, out: outProj, avgInc, avgOut, cash, plan: pf, offBudget, rising });
-  return { ...sc, budgetsOk: budgeted.filter((cat) => spent(cat) <= monthBudget(cat, m)).length, budgetsTotal: budgeted.length };
+  return { ...sc, budgetsOk: budgeted.filter((cat) => within(cat, false)).length, budgetsTotal: budgeted.length };
 }

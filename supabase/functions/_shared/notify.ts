@@ -41,7 +41,7 @@ export async function notifyUser(db: SupabaseClient, userId: string): Promise<{ 
   if (!count || !state.last_run) { await save(); return { skipped: count ? "første kørsel" : "ingen enheder" }; }
 
   const [{ data: cats }, { data: fresh }] = await Promise.all([
-    db.from("categories").select("id, name, kind, monthly_budget").eq("user_id", userId),
+    db.from("categories").select("*").eq("user_id", userId),   // * – så det virker, uanset hvilke databaseopdateringer der er kørt
     db.from("transactions").select("id, booking_date, amount, description, counterparty, category_id").eq("user_id", userId).gt("created_at", state.last_run).limit(500),
   ]);
   const catById = new Map((cats ?? []).map((c) => [String(c.id), c]));
@@ -53,17 +53,21 @@ export async function notifyUser(db: SupabaseClient, userId: string): Promise<{ 
     if (prefs.unknown !== false && amt <= -1000 && !cat) msgs.push({ title: "Ny ukendt trækning", body: `${kr(-amt)} – ${who}. Tryk for at give den en kategori.`, tag: `unknown-${t.id}` });
   }
 
-  // Budgetter passeret i denne måned (én besked pr. kategori pr. måned)
-  const sent: Record<string, string[]> = { [month]: [...((state.budget_sent ?? {})[month] ?? [])] };
-  const budgeted = (cats ?? []).filter((c) => c.kind === "expense" && Number(c.monthly_budget) > 0 && !sent[month]!.includes(String(c.id)));
+  // Budgetter passeret (én besked pr. kategori pr. måned – årsbudgetter én gang pr. år). Ugebudget = månedens andel.
+  const year = month.slice(0, 4), prevSent = state.budget_sent ?? {};
+  const sent: Record<string, string[]> = { [month]: [...(prevSent[month] ?? [])], [year]: [...(prevSent[year] ?? [])] };
+  const budgeted = (cats ?? []).filter((c) => c.kind === "expense" && Number(c.monthly_budget) > 0 && !sent[c.budget_year ? year : month]!.includes(String(c.id)));
   if (prefs.budget !== false && budgeted.length && (fresh ?? []).some((t) => t.booking_date.startsWith(month))) {
-    const { data: rows } = await db.from("transactions").select("amount, category_id").eq("user_id", userId)
-      .gte("booking_date", `${month}-01`).in("category_id", budgeted.map((c) => c.id));
+    const from = budgeted.some((c) => c.budget_year) ? `${year}-01-01` : `${month}-01`;
+    const { data: rows } = await db.from("transactions").select("amount, category_id, booking_date").eq("user_id", userId)
+      .gte("booking_date", from).in("category_id", budgeted.map((c) => c.id));
+    const days = new Date(+year, +month.slice(5, 7), 0).getDate();
     for (const c of budgeted) {
-      const spent = -(rows ?? []).filter((r) => String(r.category_id) === String(c.id)).reduce((s, r) => s + Number(r.amount), 0);
-      if (spent > Number(c.monthly_budget)) {
-        msgs.push({ title: `${c.name} har passeret budgettet`, body: `${kr(spent)} af ${kr(Number(c.monthly_budget))} brugt i denne måned.`, tag: `budget-${c.id}-${month}` });
-        sent[month]!.push(String(c.id));
+      const yearly = !!c.budget_year, b = Number(c.monthly_budget), limit = yearly ? b : c.budget_week ? (b * days) / 7 : b;
+      const spent = -(rows ?? []).filter((r) => String(r.category_id) === String(c.id) && (yearly || r.booking_date.startsWith(month))).reduce((s, r) => s + Number(r.amount), 0);
+      if (spent > limit) {
+        msgs.push({ title: `${c.name} har passeret ${yearly ? "årsbudgettet" : "budgettet"}`, body: `${kr(spent)} af ${kr(limit)} brugt i ${yearly ? year : "denne måned"}.`, tag: `budget-${c.id}-${yearly ? year : month}` });
+        sent[yearly ? year : month]!.push(String(c.id));
       }
     }
   }

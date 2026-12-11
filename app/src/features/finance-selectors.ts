@@ -6,7 +6,7 @@ import type { Category, FixedExpenseItem, HealthScoreResult, IsoDate, Transactio
 import type { UserData } from "@/services";
 import {
   available, detectFixedExpenses, expandSplits, forecastNextMonth, makeClassifier, manualToTransactions,
-  monthBudget, monthOf, shiftMonth, sumOut, totals, type AvailableResult,
+  elapsedFraction, monthBudget, monthOf, shiftMonth, sumOut, totals, type AvailableResult,
   type Classifier, type ForecastResult,
 } from "@/lib/finance-engine";
 import { periodRange, type Filters, type PeriodSelection } from "./finance-state";
@@ -14,7 +14,11 @@ import { buildInsights, type Insight } from "./insights";
 import { scoreFor, type ScoreCtx } from "./score";
 import { spreadBills, type SpreadBill } from "./bill-spread";
 
-export interface BudgetStatus { category: Category; spent: number; budget: number; ratio: number }
+export interface BudgetStatus {
+  category: Category; spent: number; budget: number; ratio: number;
+  /** Årsbudget: hele kalenderåret (januar → periodens slutning), `elapsed` = hvor langt året er gået. */
+  year?: number; elapsed?: number;
+}
 export interface FinanceDerived {
   classifier: Classifier;
   salaryCategoryId: string | null;
@@ -104,6 +108,14 @@ export function deriveFinance(data: UserData, period: PeriodSelection, filters: 
   const spentIn = (cat: Category, months: YearMonth[]) =>
     sumOut(months.flatMap(monthTxs).filter((t) => String(c.effCat(t)) === cat.id && !spread.isSpread(t)), c) + months.reduce((s, m) => s + spread.share(cat.id, m), 0);
   const budgets: BudgetStatus[] = data.categories.filter((x) => x.kind === "expense" && x.monthly_budget > 0).map((cat) => {
+    if (cat.budget_year) {
+      const y = +range.to.slice(0, 4), end = [range.to.slice(0, 7), thisMonth].sort()[0]!;
+      const months: YearMonth[] = []; for (let m = `${y}-01`; m <= end; m = shiftMonth(m, 1)) months.push(m);
+      const spent = spentIn(cat, months), budget = cat.monthly_budget;
+      const cy = +thisMonth.slice(0, 4);
+      const elapsed = y < cy ? 1 : y > cy ? 0 : end < thisMonth ? months.length / 12 : (months.length - 1 + elapsedFraction(thisMonth, today)) / 12;
+      return { category: cat, spent, budget, ratio: spent / budget, year: y, elapsed };
+    }
     const budget = range.months.reduce((s, m) => s + monthBudget(cat, m, (q2) => spentIn(cat, [q2])), 0);
     const spent = spentIn(cat, range.months);
     return { category: cat, spent, budget, ratio: budget ? spent / budget : 0 };

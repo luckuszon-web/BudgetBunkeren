@@ -29,9 +29,9 @@ export function buildInsights(i: {
   // 1) Budgetter
   for (const b of i.budgets) {
     if (b.spent > b.budget) out.push({ id: `over-${b.category.id}`, categoryId: b.category.id, label: b.category.name, tone: "bad", kind: "over-budget", weight: 100 + b.ratio,
-      text: `${b.category.name} er ${formatKr(b.spent - b.budget)} over budget (${Math.round(b.ratio * 100)} %).` });
+      text: `${b.category.name} er ${formatKr(b.spent - b.budget)} over ${b.year ? `årsbudgettet for ${b.year}` : "budget"} (${Math.round(b.ratio * 100)} %).` });
     else if (b.ratio >= 0.8) out.push({ id: `near-${b.category.id}`, categoryId: b.category.id, label: b.category.name, tone: "warn", kind: "near-budget", weight: 80 + b.ratio,
-      text: `${b.category.name}: ${Math.round(b.ratio * 100)} % af budgettet er brugt.` });
+      text: `${b.category.name}: ${Math.round(b.ratio * 100)} % af ${b.year ? `årsbudgettet for ${b.year}` : "budgettet"} er brugt.` });
   }
 
   // 2) Afvigelser mod forrige måned – på samme tidspunkt i måneden for den igangværende måned

@@ -8,7 +8,9 @@ export interface TxSheetQuery {
   /** Faste udgifter (modtagernøgle fra recurringKey). */
   keys?: string[];
   /** Standard: den valgte periode øverst i appen. */
-  range?: "period" | "12m";
+  range?: "period" | "12m" | "year";
+  /** Årsbudget: kalenderåret, der vises under fanen "year". */
+  year?: number;
 }
 const Ctx = createContext<{ query: TxSheetQuery | null; open: (q: TxSheetQuery) => void; close: () => void } | null>(null);
 

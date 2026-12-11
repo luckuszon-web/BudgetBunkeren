@@ -28,7 +28,7 @@ export function buildAdvisorContext(d: FinanceDerived, categories: readonly Cate
     største_udgifter_denne_måned: d.monthTxs(now).filter((t) => t.amount < 0 && c.counts(t)).sort((a, b) => a.amount - b.amount).slice(0, 10)
       .map((t) => ({ dato: t.date, tekst: t.counterparty || t.text, beløb: t.amount, kategori: name(c.effCat(t)) })),
     faste_udgifter: d.fixedExpenses.map((f) => ({ navn: f.name, kategori: name(f.category_id ?? null), beløb: r(f.amount), hyppighed: f.cadence, trækdag: f.day })),
-    budgetter: categories.filter((x) => x.monthly_budget > 0).map((x) => ({ kategori: x.name, budget: x.monthly_budget, pr_uge: !!x.budget_week, budget_denne_måned: r(monthBudget(x, now)) })),
+    budgetter: categories.filter((x) => x.monthly_budget > 0).map((x) => ({ kategori: x.name, budget: x.monthly_budget, pr_uge: !!x.budget_week, pr_år: !!x.budget_year, budget_denne_måned: r(monthBudget(x, now)) })),
     opsparingsmål: (plan?.goals ?? []).map((g) => ({ navn: g.name, mål: g.target_amount, sparet: r(goalSaved(g, d.calcTxs, c)), pr_måned: g.monthly_amount, dato: g.target_date })),
     aktiver: (plan?.assets ?? []).filter((a) => !DEBT_KINDS.has(a.kind)).map((a) => ({ navn: a.name, type: a.kind, værdi: a.value, afkast_pct: a.rate, indskudt: a.invested })),
     gæld: (plan?.assets ?? []).filter((a) => DEBT_KINDS.has(a.kind)).map((a) => ({ navn: a.name, type: a.kind, restgæld: a.value, rente_pct: a.rate, ydelse: a.monthly_payment })),

@@ -1,4 +1,4 @@
--- ALLE DATABASEOPDATERINGER I ÉN FIL (002–021).
+-- ALLE DATABASEOPDATERINGER I ÉN FIL (002–022).
 -- Kør hele filen i Supabase → SQL Editor. Den kan køres flere gange uden problemer.
 
 -- ===== 002_budget =====
@@ -796,3 +796,7 @@ end $$;
 -- ===== 021_category_pinned =====
 -- Fremhævede budgetposter (vises øverst under Budget). Kan køres flere gange.
 alter table public.categories add column if not exists pinned boolean not null default false;
+
+-- ===== 022_budget_year =====
+-- Årsbudget: budgettet på kategorien gælder for hele kalenderåret (fx rejser, gaver) i stedet for pr. måned. Kan køres flere gange.
+alter table public.categories add column if not exists budget_year boolean not null default false;

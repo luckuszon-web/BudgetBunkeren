@@ -212,6 +212,7 @@ describe("disponibelt beløb", () => {
 
 describe("budgetter", () => {
   it("ugebudget omregnes til måned", () => expect(monthBudget(cat(1, "Mad", "expense", { monthly_budget: 700, budget_week: true }), "2026-11")).toBe(3000));
+  it("årsbudget giver en tolvtedel pr. måned (til score og prognoser)", () => expect(monthBudget(cat(1, "Rejser", "expense", { monthly_budget: 12000, budget_year: true }), "2026-11")).toBe(1000));
   it("overfører ubrugt budget (og trækker overforbrug fra)", () => {
     const c = cat(2, "Restaurant", "expense", { monthly_budget: 1000, rollover_from: "2026-09" });
     const spent: Record<string, number> = { "2026-09": 600, "2026-10": 1300 };

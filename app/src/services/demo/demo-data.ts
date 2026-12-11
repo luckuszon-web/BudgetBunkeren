@@ -12,7 +12,7 @@ function rng(seed: number) {
 const CATS: [number, string, string, number?][] = [
   [1, "Dagligvarer", "expense", 4500], [2, "Restaurant & takeaway", "expense", 1200], [3, "Transport", "expense"], [4, "Bil & opladning", "expense"],
   [5, "Bolig", "expense"], [6, "Forsyning", "expense"], [7, "Abonnementer", "expense", 1200], [8, "Forsikring", "expense"], [9, "Shopping", "expense", 1500],
-  [10, "Personlig pleje & apotek", "expense"], [11, "Fritid & oplevelser", "expense", 800], [12, "Rejser", "expense"], [13, "Gaver", "expense"], [14, "Andet", "expense"],
+  [10, "Personlig pleje & apotek", "expense"], [11, "Fritid & oplevelser", "expense", 800], [12, "Rejser", "expense", 15000], [13, "Gaver", "expense"], [14, "Andet", "expense"],
   [15, "Løn", "income"], [16, "Anden indkomst", "income"], [17, "Overførsel mellem egne konti", "transfer"], [18, "Opsparing & investering", "transfer"],
   [19, "Store køb & investeringer", "oneoff"],
 ];
@@ -68,7 +68,7 @@ export function demoTables(today: string): Record<string, Row[]> {
     [4, "Pension", "pension", 312000, 5, null, null], [5, "Bil", "vehicle", 95000, null, null, null], [6, "Billån", "loan", 68000, 6.9, 2350, null], [7, "Kreditkort", "credit", 4200, 22, 1000, null],
   ];
   return {
-    categories: CATS.map(([id, name, kind, budget]) => ({ id, name, kind, monthly_budget: budget ?? null, icon: null, rollover_from: null })),
+    categories: CATS.map(([id, name, kind, budget]) => ({ id, name, kind, monthly_budget: budget ?? null, budget_year: id === 12, icon: null, rollover_from: null })),
     rules: [["netto", 1], ["rema", 1], ["wolt", 2], ["netflix", 7], ["spotify", 7], ["tryg", 8], ["norlys", 6], ["acme", 15]].map(([p, c], i) => ({ id: i + 1, pattern: p, category_id: c, priority: 100 })),
     transactions: tx,
     accounts: [

@@ -5,6 +5,7 @@ import { Modal } from "@/components/ui/Modal";
 import { useFinance } from "@/features/finance-store";
 import { useAction, useServices } from "@/features/services-context";
 import type { Category, CategoryKind } from "@/types/finance";
+import { BudgetPeriodField, PERIOD_UNIT, periodOf, type BudgetPeriod } from "@/components/ui/BudgetPeriodField";
 import { CategorySelect } from "@/pages/transactions/CategorySelect";
 import { krInput, parseKr } from "@/pages/plan/plan-labels";
 
@@ -17,19 +18,20 @@ export function CategoryDialog({ open, category, onClose }: { open: boolean; cat
   const { state, user, actions } = useFinance();
   const { settings } = useServices();
   const act = useAction();
-  const [f, setF] = useState({ name: "", icon: "", kind: "expense" as CategoryKind, budget: "", week: false });
+  const [f, setF] = useState({ name: "", icon: "", kind: "expense" as CategoryKind, budget: "", period: "month" as BudgetPeriod });
   const [moveTo, setMoveTo] = useState<string | null>(null), [deleting, setDeleting] = useState(false);
   useEffect(() => {
     if (!open) return;
     act.setError(null); setDeleting(false); setMoveTo(null);
-    setF({ name: category?.name ?? "", icon: category?.icon ?? "", kind: category?.kind ?? "expense", budget: category?.monthly_budget ? krInput(category.monthly_budget) : "", week: !!category?.budget_week });
+    setF({ name: category?.name ?? "", icon: category?.icon ?? "", kind: category?.kind ?? "expense", budget: category?.monthly_budget ? krInput(category.monthly_budget) : "", period: periodOf(category) });
   }, [open, category]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function save() {
     const budget = f.budget.trim() ? parseKr(f.budget) : 0;
     if (!(budget >= 0)) return act.setError("Tjek budgettet.");
     const saved = await actions.saveCategory({ ...(category ? { id: category.id } : {}), name: f.name, kind: f.kind, icon: f.icon.trim() || null,
-      monthly_budget: f.kind === "expense" ? budget : 0, budget_week: f.kind === "expense" && f.week });
+      monthly_budget: f.kind === "expense" ? budget : 0, budget_week: f.kind === "expense" && f.period === "week",
+      ...(f.period === "year" || category?.budget_year ? { budget_year: f.kind === "expense" && f.period === "year" } : {}) });
     if (saved) onClose();
   }
   async function remove() {
@@ -67,8 +69,8 @@ export function CategoryDialog({ open, category, onClose }: { open: boolean; cat
           </Label>
           {f.kind === "expense" && (
             <>
-              <Label text={f.week ? "Budget pr. uge (kr.)" : "Budget pr. måned (kr.)"}><Input inputMode="decimal" value={f.budget} onChange={(e) => setF({ ...f, budget: e.target.value })} placeholder="Intet budget" /></Label>
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.week} onChange={(e) => setF({ ...f, week: e.target.checked })} className="h-4 w-4" /> Budget pr. uge</label>
+              <BudgetPeriodField value={f.period} onChange={(period) => setF({ ...f, period })} />
+              <Label text={`Budget ${PERIOD_UNIT[f.period]} (kr.)`}><Input inputMode="decimal" value={f.budget} onChange={(e) => setF({ ...f, budget: e.target.value })} placeholder="Intet budget" /></Label>
             </>
           )}
           <button type="submit" hidden />

@@ -28,7 +28,7 @@ export function setup(path = "/", { signedIn = true, mfa = false, boot, sessions
     loadCached: vi.fn(async () => null),
     saveTransaction: vi.fn(async () => {}),
     saveSplits: vi.fn(async (id: string, parts: { category_id: string; amount: number }[]) => parts.map((p, i) => ({ id: `s${i}`, transaction_id: id, ...p }))),
-    saveCategory: vi.fn(async (d: { id?: string; name: string; kind: "expense"; monthly_budget?: number }) => ({ id: d.id ?? "77", name: d.name, kind: d.kind, monthly_budget: d.monthly_budget ?? 0 })),
+    saveCategory: vi.fn(async (d: { id?: string; name: string; kind: "expense"; monthly_budget?: number }) => ({ ...d, id: d.id ?? "77", monthly_budget: d.monthly_budget ?? 0 })),
     createRuleAndReclassify: vi.fn(async (_u: string, kw: string, cat: string) => ({ rule: { id: "r9", pattern: kw, category_id: cat, priority: 200 }, updated: 1 })),
     saveTransactionsBulk: vi.fn(async (ids: string[]) => ids.length),
     saveManualEntry: vi.fn(async (e: { pay_date: string; amount: number; direction: "in" | "out" }) => ({ id: "m1", category_id: null, note: null, ...e })),

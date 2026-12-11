@@ -353,6 +353,7 @@ export function available(i: AvailableInput): AvailableResult {
 export function monthBudget(cat: Category, month: YearMonth, spentIn: (m: YearMonth) => Dkk = () => 0): Dkk {
   const b = Number(cat.monthly_budget) || 0;
   if (!b) return 0;
+  if (cat.budget_year) return b / 12;   // årsbudget: månedens andel (til score og prognoser – Budget viser hele året)
   if (cat.budget_week) return (b * daysInMonth(month)) / 7;
   let carry = 0;
   if (cat.rollover_from && month > cat.rollover_from) for (let q = cat.rollover_from; q < month; q = shiftMonth(q, 1)) carry += b - spentIn(q);

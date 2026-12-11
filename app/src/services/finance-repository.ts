@@ -178,6 +178,7 @@ export function createFinanceRepository(sb: SupabaseClient, cache?: OfflineCache
       if (c.icon !== undefined) row.icon = c.icon || null;
       if (c.monthly_budget !== undefined) row.monthly_budget = c.monthly_budget || null;
       if (c.budget_week !== undefined) row.budget_week = c.budget_week;
+      if (c.budget_year !== undefined) row.budget_year = c.budget_year;
       if (c.rollover_from !== undefined) row.rollover_from = c.rollover_from;
       if (c.pinned !== undefined) row.pinned = c.pinned;
       const res = c.id ? await sb.from("categories").update(row).eq("id", Number(c.id)).select("*").single() : await sb.from("categories").insert(row).select("*").single();

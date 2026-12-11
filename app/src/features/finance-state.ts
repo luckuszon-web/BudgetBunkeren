@@ -6,6 +6,7 @@
  */
 import type { BillCadence, Category, CategoryRule, ManualEntry, Transaction, TxSplit, YearMonth } from "@/types/finance";
 import type { UserData } from "@/services";
+import { withLocalYearly } from "./local-pins";
 
 export type Granularity = "month" | "quarter" | "half" | "year";
 /** key: "YYYY-MM" (måned), "YYYY-Q1".."Q4" (kvartal), "YYYY-H1"/"H2" (halvår) eller "YYYY" (år). */
@@ -94,7 +95,7 @@ export function financeReducer(s: FinanceState, a: FinanceAction): FinanceState 
     case "loadStarted":
       return s.data ? { ...s, refreshing: true } : { ...s, status: "loading", error: null };
     case "loaded":
-      return { ...s, status: "ready", data: a.data, source: a.source, refreshing: false, error: null };
+      return { ...s, status: "ready", data: { ...a.data, categories: withLocalYearly(a.data.categories) }, source: a.source, refreshing: false, error: null };
     case "loadFailed":
       return a.keepData && s.data ? { ...s, refreshing: false, status: "ready" } : { ...s, status: "error", refreshing: false, error: a.error };
     case "periodSet":

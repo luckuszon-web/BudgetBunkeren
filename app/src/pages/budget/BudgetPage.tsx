@@ -33,10 +33,12 @@ export function BudgetPage() {
   }, [derived, state.data, range.from, range.to]);
 
   if (!derived) return null;
-  const total = derived.budgets.reduce((s, b) => ({ spent: s.spent + b.spent, budget: s.budget + b.budget }), { spent: 0, budget: 0 });
+  // Årsbudgetter tæller ikke med i periodens samlede budget (de vises for hele året)
+  const total = derived.budgets.filter((b) => !b.year).reduce((s, b) => ({ spent: s.spent + b.spent, budget: s.budget + b.budget }), { spent: 0, budget: 0 });
   const ratio = total.budget ? total.spent / total.budget : 0;
   // Fremhævede poster øverst (i databasen eller på enheden, hvis opdatering 021 ikke er kørt)
-  const local = localPins(), pinnedB = derived.budgets.filter((b) => isPinned(b.category, local)), restB = derived.budgets.filter((b) => !isPinned(b.category, local));
+  const local = localPins(), pinnedB = derived.budgets.filter((b) => isPinned(b.category, local)), rest = derived.budgets.filter((b) => !isPinned(b.category, local));
+  const restB = rest.filter((b) => !b.year), yearB = rest.filter((b) => b.year);
   const row = (b: (typeof derived.budgets)[number]) => <BudgetRow key={b.category.id} b={b} elapsed={elapsed} onEdit={() => setEdit({ category: b.category })}
     pinned={isPinned(b.category, local)} onPin={() => void actions.setPinned(b.category.id, !isPinned(b.category, local))} />;
 
@@ -62,7 +64,14 @@ export function BudgetPage() {
                 {restB.length > 0 && <p className="mb-1 mt-4 border-t border-border pt-3 text-xs font-medium text-muted-foreground">Øvrige</p>}
               </>}
               <ul className="divide-y divide-border">{restB.map(row)}</ul>
-              {!pinnedB.length && <p className="mt-3 text-xs text-muted-foreground">Tryk på ☆ for at fremhæve de vigtigste poster øverst.</p>}
+              {yearB.length > 0 && <>
+                <p className="mb-1 mt-4 border-t border-border pt-3 text-xs font-medium text-muted-foreground">Årsbudgetter {yearB[0]!.year} – hele året under ét</p>
+                <ul className="divide-y divide-border">{yearB.map(row)}</ul>
+              </>}
+              <p className="mt-3 text-xs text-muted-foreground">
+                {!pinnedB.length && "Tryk på ☆ for at fremhæve de vigtigste poster øverst. "}
+                {!derived.budgets.some((b) => b.year) && "Svinger en post meget (fx rejser)? Tryk på blyanten og vælg år."}
+              </p>
             </Card>
           )}
         </div>

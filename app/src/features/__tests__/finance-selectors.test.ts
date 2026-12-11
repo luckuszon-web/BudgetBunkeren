@@ -42,3 +42,17 @@ describe("beregnede værdier", () => {
     expect(r.budgets.find((b) => b.category.id === "1")!.spent).toBe(1000);
   });
 });
+
+describe("årsbudget", () => {
+  it("viser hele årets forbrug mod årsbeløbet og tæller ikke med i månedens tempo", () => {
+    const data = sampleData();
+    data.categories = data.categories.map((c) => (c.id === "2" ? { ...c, monthly_budget: 6000, budget_year: true } : c));
+    const d = deriveFinance(data, { gran: "month", key: "2026-11" }, filters, NOW);
+    const b = d.budgets.find((x) => x.category.id === "2")!;
+    expect(b.year).toBe(2026);
+    expect(b.budget).toBe(6000);
+    const monthOnly = deriveFinance(sampleData(), { gran: "month", key: "2026-11" }, filters, NOW).budgets.find((x) => x.category.id === "2")!;
+    expect(b.spent).toBeGreaterThanOrEqual(monthOnly.spent);   // januar → november
+    expect(b.elapsed).toBeCloseTo((10 + 16 / 30) / 12, 5);
+  });
+});

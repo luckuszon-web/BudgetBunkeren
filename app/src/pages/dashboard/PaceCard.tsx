@@ -27,7 +27,7 @@ export function PaceCard() {
     const average = prevs.length ? keys.map((_, i) => avg(prevs.map((v) => v[Math.min(i, v.length - 1)]!))) : null;
     // Budget minus faste poster i de kategorier, der har budget
     const months = periodRange(p).months;
-    const budgeted = state.data.categories.filter((x) => x.kind === "expense" && x.monthly_budget > 0);
+    const budgeted = state.data.categories.filter((x) => x.kind === "expense" && x.monthly_budget > 0 && !x.budget_year);   // årsbudgetter følger ikke månedens tempo
     const fixedInBudget = sumOut(derived.calcTxs.filter((t) => months.includes(t.date.slice(0, 7)) && fixed.has(recurringKey(t)) && budgeted.some((b) => b.id === String(c.effCat(t)))), c);
     const budget = budgeted.reduce((s, b) => s + months.reduce((a, m) => a + monthBudget(b, m), 0), 0) - fixedInBudget;
     const fmtLabel = (k: string) => (year ? new Date(`${k}-01T00:00:00Z`).toLocaleDateString("da-DK", { month: "short", timeZone: "UTC" }) : `${+k.slice(8)}.`);
