@@ -1,5 +1,9 @@
 /** "Nyt i appen" – nyeste først. `id` stiger (dato + løbenummer); nye punkter vises én gang efter en opdatering. */
 export const CHANGELOG: { id: string; date: string; title: string; items: string[] }[] = [
+  { id: "2026-12-11-1", date: "2026-12-11", title: "Se posteringerne bag tallene", items: [
+    "Tryk på en kategori i Nøgletal, Udgifter pr. kategori, Budget, Advarsler eller Mod danskerne for at se posteringerne bag tallet.",
+    "Indtægter og udgifter kan nu vises for 6 eller 12 måneder, i år, sidste år eller det hele.",
+  ] },
   { id: "2026-11-18-5", date: "2026-11-18", title: "Lås op med Face ID", items: [
     "Slå Face ID (eller Touch ID/fingeraftryk) til under Indstillinger → Login og sikkerhed – så åbner appen, når du kigger på telefonen.",
     "Koden virker stadig som reserve.",

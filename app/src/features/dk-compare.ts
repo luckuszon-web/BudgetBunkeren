@@ -21,7 +21,7 @@ export const DK_GROUPS: Group[] = [
 
 export const groupFor = (categoryName: string) => DK_GROUPS.find((g) => g.match.test(categoryName)) ?? null;
 
-export interface DkRow { id: string; label: string; mine: number; dk: number; categories: string[] }
+export interface DkRow { id: string; label: string; mine: number; dk: number; categories: string[]; categoryIds: string[] }
 export interface DkCompare { rows: DkRow[]; months: number; unmatched: string[]; totalMine: number; totalDk: number }
 
 /** Månedligt snit (dine hele måneder) mod Danmarks Statistiks årstal / 12 for den valgte husstandstype. */
@@ -34,8 +34,8 @@ export function dkCompare(x: { c: Classifier; categories: readonly Category[]; m
     const g = groupFor(cat.name), v = (per.get(cat.id) ?? 0) / n;
     if (!g) { if (v >= 1) unmatched.push(cat.name); continue; }
     const yearly = g.codes.reduce((s, c) => s + (dst[c] ?? 0), 0) - (g.minus ?? []).reduce((s, c) => s + (dst[c] ?? 0), 0);
-    const r = rows.get(g.id) ?? { id: g.id, label: g.label, mine: 0, dk: yearly / 12, categories: [] };
-    r.mine += v; r.categories.push(cat.name); rows.set(g.id, r);
+    const r = rows.get(g.id) ?? { id: g.id, label: g.label, mine: 0, dk: yearly / 12, categories: [], categoryIds: [] };
+    r.mine += v; r.categories.push(cat.name); r.categoryIds.push(cat.id); rows.set(g.id, r);
   }
   const list = DK_GROUPS.map((g) => rows.get(g.id)).filter((r): r is DkRow => !!r);
   return { rows: list, months: x.months.length, unmatched, totalMine: list.reduce((s, r) => s + r.mine, 0), totalDk: list.reduce((s, r) => s + r.dk, 0) };

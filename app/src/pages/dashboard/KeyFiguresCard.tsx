@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/Card";
 import { ExplainBox } from "@/components/ui/ExplainBox";
 import { Money } from "@/components/ui/Money";
 import type { KeyFigure, KeyTone } from "@/features/key-figures";
+import { KeyFigureDrill } from "./KeyFigureDrill";
 
 const ICON = { good: ArrowUpRight, warn: ArrowRight, bad: ArrowDownRight } as const;
 const COLOR: Record<KeyTone, string> = { good: "text-success", warn: "text-warning", bad: "text-destructive" };
@@ -39,6 +40,7 @@ export function KeyFiguresCard({ figures }: { figures: KeyFigure[] }) {
               {isOpen && (
                 <ExplainBox id={`kpi-forklaring-${f.id}`} title={f.label} explain={f.explain} tip={f.tip} optimal={f.optimal} onClose={() => setOpen(null)} className="col-span-2 lg:col-span-4">
                   {f.value == null && f.missing?.includes("Planlæg") && <Link to="/planlaeg" className="mt-2 inline-block text-primary underline-offset-2 hover:underline">Gå til Planlæg</Link>}
+                  <KeyFigureDrill id={f.id} />
                 </ExplainBox>
               )}
             </Fragment>

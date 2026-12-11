@@ -12,6 +12,8 @@ import { DemoBar } from "./DemoBar";
 import { UpdateBar } from "./UpdateBar";
 import { NewsSheet } from "./NewsSheet";
 import { PullToRefresh } from "./PullToRefresh";
+import { TxSheet } from "./TxSheet";
+import { TxSheetProvider } from "@/features/tx-sheet";
 import { WelcomeSheet } from "./WelcomeSheet";
 
 type To = "/" | "/posteringer" | "/budget" | "/planlaeg" | "/faelles" | "/vaerktoejer" | "/raadgiver" | "/indstillinger" | "/mere";
@@ -54,6 +56,7 @@ function MoreLink() {
 /** Appens ramme: fast sidebar (w-60) på computer; sløret topbar + fast bundmenu (4 ikoner, safe-area) på mobil. */
 export function AppShell({ bank = null }: { onSignOut?: () => void; bank?: BootParams["bank"] }) {
   return (
+    <TxSheetProvider>
     <div className="min-h-screen bg-background">
       {/* Desktop/tablet: sidebar */}
       <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-sidebar-border bg-sidebar p-4 md:flex">
@@ -101,6 +104,8 @@ export function AppShell({ bank = null }: { onSignOut?: () => void; bank?: BootP
       <WelcomeSheet />
       <NewsSheet />
       <PullToRefresh />
+      <TxSheet />
     </div>
+    </TxSheetProvider>
   );
 }

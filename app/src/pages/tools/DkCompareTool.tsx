@@ -4,6 +4,7 @@ import { Money } from "@/components/ui/Money";
 import { dkCompare } from "@/features/dk-compare";
 import { DST_HOUSEHOLDS, DST_SOURCE } from "@/features/dst-consumption";
 import { useFinance } from "@/features/finance-store";
+import { useTxSheet } from "@/features/tx-sheet";
 import { privateKey } from "@/lib/demo-mode";
 import { currentMonth } from "@/lib/today";
 
@@ -13,7 +14,7 @@ const read = () => { try { return localStorage.getItem(privateKey(KEY)) ?? "Genn
 /** Dit månedlige forbrug pr. område mod danske husstande af samme type. */
 export function DkCompareTool() {
   const { state, derived } = useFinance();
-  const [hh, setHh] = useState(read);
+  const [hh, setHh] = useState(read), sheet = useTxSheet();
   const r = useMemo(() => (derived && state.data ? dkCompare({ c: derived.classifier, categories: state.data.categories, monthTxs: derived.monthTxs,
     months: derived.prevMonths(currentMonth(), 12) }, hh) : null), [derived, state.data, hh]);
   const pick = (v: string) => { setHh(v); try { localStorage.setItem(privateKey(KEY), v); } catch { /* ok */ } };
@@ -39,7 +40,7 @@ export function DkCompareTool() {
               const pct = x.dk ? Math.round(((x.mine - x.dk) / x.dk) * 100) : 0;
               return (
                 <li key={x.id} title={`Dine kategorier: ${x.categories.join(", ")}`}>
-                  <div className="flex justify-between gap-2 text-sm"><span className="truncate">{x.label}</span>
+                  <div className="flex justify-between gap-2 text-sm"><button type="button" onClick={() => sheet.open({ title: x.label, categoryIds: x.categoryIds, range: "12m" })} className="truncate text-left text-primary underline-offset-2 hover:underline">{x.label}</button>
                     <span className={`shrink-0 num ${pct > 15 ? "text-warning" : pct < -15 ? "text-success" : "text-muted-foreground"}`}>{pct > 0 ? "+" : ""}{pct} %</span></div>
                   <div className="mt-1 space-y-0.5">
                     <Bar v={x.mine} max={max} color="var(--color-chart-1)" label="Dig" />
