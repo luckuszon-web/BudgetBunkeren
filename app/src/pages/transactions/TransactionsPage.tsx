@@ -16,6 +16,8 @@ import { TransactionRow, type RowHandlers } from "./TransactionRow";
 import { TxDialog } from "./TxDialog";
 import { RuleSuggestions } from "./RuleSuggestions";
 import { UncategorizedCard } from "./UncategorizedCard";
+import { QuickCategorySheet } from "./QuickCategorySheet";
+import { SwipeHint } from "./SwipeHint";
 
 const PAGE = 150;
 
@@ -24,7 +26,7 @@ export function TransactionsPage() {
   const { pots } = useServices();
   const pot = useResource((s) => s.pots.fetchPot().catch(() => null));
   const [limit, setLimit] = useState(PAGE), [splitTx, setSplitTx] = useState<Transaction | null>(null), [openTx, setOpenTx] = useState<Transaction | null>(null);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(false), [quickTx, setQuickTx] = useState<Transaction | null>(null);
   const [manual, setManual] = useState(false), [selectMode, setSelectMode] = useState(false), [sel, setSel] = useState<Set<string>>(new Set());
   const splitCount = useMemo(() => {
     const m = new Map<string, number>();
@@ -37,6 +39,8 @@ export function TransactionsPage() {
     onOpen: setOpenTx,
     onToggle: (t) => setSel((s) => { const n = new Set(s); if (n.has(t.id)) n.delete(t.id); else n.add(t.id); return n; }),
     onDeleteManual: (t) => { if (confirm(`Slet "${t.text}"?`)) void actions.deleteManual(t.id.replace(/^manual-/, "")); },
+    onQuickCategory: setQuickTx,
+    onOneOff: (t) => void actions.setOneOff(t.id, !t.one_off),
   }), [actions]);
   if (!derived || !state.data) return null;
 
@@ -88,6 +92,7 @@ export function TransactionsPage() {
             )}
           </div>
         )}
+        <SwipeHint />
         {!list.length ? <p className="py-6 text-center text-sm text-muted-foreground">Ingen posteringer matcher.</p> : (
           <ul className="divide-y divide-border">
             {list.slice(0, limit).map((t) => (
@@ -112,6 +117,7 @@ export function TransactionsPage() {
       <TxDialog tx={openTx} onClose={() => setOpenTx(null)} onSplit={h.onSplit} />
       <SplitDialog tx={splitTx} onClose={() => setSplitTx(null)} />
       <ManualDialog open={manual} onClose={() => setManual(false)} />
+      <QuickCategorySheet tx={quickTx} onClose={() => setQuickTx(null)} />
     </>
   );
 }

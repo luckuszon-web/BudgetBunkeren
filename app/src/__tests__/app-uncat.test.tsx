@@ -22,3 +22,14 @@ describe("Posteringer uden kategori øverst", () => {
     expect(screen.queryByRole("region", { name: "Mangler kategori" })).toBeNull();
   });
 });
+
+describe("Hurtigt valg af kategori", () => {
+  it("tryk på kategorien i en postering → vælg ny", async () => {
+    const { repo } = setup("/posteringer");
+    fireEvent.click((await screen.findAllByRole("button", { name: /^Skift kategori for / }))[0]!);
+    const dlg = screen.getByRole("dialog");
+    fireEvent.click(within(dlg).getAllByRole("button").find((b) => b.className.includes("rounded-full"))!);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(repo.saveTransaction.mock.calls.length + repo.createRuleAndReclassify.mock.calls.length).toBeGreaterThan(0);
+  });
+});

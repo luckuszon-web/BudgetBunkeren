@@ -1,5 +1,6 @@
 import { memo } from "react";
-import { Loader2, Scissors, StickyNote, Trash2 } from "lucide-react";
+import { Loader2, Scissors, Sparkles, StickyNote, Tags, Trash2 } from "lucide-react";
+import { SwipeRow } from "@/components/ui/SwipeRow";
 import { Money } from "@/components/ui/Money";
 import type { Classifier } from "@/lib/finance-engine";
 import type { Category, Transaction } from "@/types/finance";
@@ -15,6 +16,10 @@ export interface RowHandlers {
   onOpen: (t: Transaction) => void;
   onToggle: (t: Transaction) => void;
   onDeleteManual: (t: Transaction) => void;
+  /** Strøg til venstre: hurtigt valg af kategori. */
+  onQuickCategory: (t: Transaction) => void;
+  /** Strøg til højre: engangskøb til/fra. */
+  onOneOff: (t: Transaction) => void;
 }
 
 /** Én postering: tryk på teksten for detaljer, hurtig kategorisering, opdeling – eller afkrydsning i "Vælg flere". */
@@ -28,7 +33,10 @@ export const TransactionRow = memo(function TransactionRow({ t, categories, clas
     <button type="button" onClick={() => h.onSplit(t)} aria-label={`Del ${t.text} op`} title="Del op i flere kategorier" className={cls}><Scissors size={16} /></button>
   );
   return (
-    <li className={`grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5 py-3 sm:grid-cols-[4.5rem_1fr_13rem_7rem_2.5rem] sm:items-center ${selected ? "-mx-2 rounded-xl bg-accent px-2" : ""}`}>
+    <SwipeRow disabled={t.manual || selectMode}
+      left={{ label: "Kategori", icon: <Tags size={16} />, tone: "bg-primary text-primary-foreground", run: () => h.onQuickCategory(t) }}
+      right={{ label: t.one_off ? "Ikke engangskøb" : "Engangskøb", icon: <Sparkles size={16} />, tone: "bg-accent text-accent-foreground", run: () => h.onOneOff(t) }}
+      innerClass={`grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5 py-3 sm:grid-cols-[4.5rem_1fr_13rem_7rem_2.5rem] sm:items-center ${selected ? "rounded-xl bg-accent px-2" : ""}`}>
       <span className="hidden text-sm text-muted-foreground sm:block">{fmtDate(t.date)}</span>
       <div className="flex min-w-0 items-start gap-2">
         {selectMode && !t.manual && (
@@ -49,10 +57,11 @@ export const TransactionRow = memo(function TransactionRow({ t, categories, clas
       <Money value={t.amount} signed className={`text-right text-sm font-medium sm:col-start-4 sm:row-start-1 ${t.amount > 0 ? "text-success" : ""}`} />
       <div className="col-span-2 flex items-center gap-2 sm:col-span-1 sm:col-start-3 sm:row-start-1">
         {!editing || t.manual ? (
-          <span className={`flex min-w-0 flex-1 items-center gap-1.5 text-sm ${cat ? "text-muted-foreground" : "text-warning"}`}>
+          <button type="button" disabled={t.manual || selectMode} onClick={() => h.onQuickCategory(t)} aria-label={`Skift kategori for ${t.text}`}
+            className={`flex min-w-0 flex-1 items-center gap-1.5 rounded-lg text-left text-sm disabled:cursor-default ${cat ? "text-muted-foreground" : "text-warning"}`}>
             {cat && <CategoryIcon category={classifier.catById(cat) ?? { id: cat }} />}
             <span className="truncate">{classifier.catById(cat)?.name ?? "Uden kategori"}</span>
-          </span>
+          </button>
         ) : (
           <CategorySelect categories={categories} value={cat} onChange={(id) => h.onCategory(t, id)} aria-label={`Kategori for ${t.text}`}
             className={`flex-1 ${!cat ? "border-warning" : ""}`} />
@@ -64,6 +73,6 @@ export const TransactionRow = memo(function TransactionRow({ t, categories, clas
       {!editing ? <span className="hidden sm:col-start-5 sm:row-start-1 sm:block" /> : t.manual
         ? <button type="button" onClick={() => h.onDeleteManual(t)} aria-label={`Slet ${t.text}`} className="hidden justify-self-end rounded-lg p-1.5 text-muted-foreground hover:text-destructive sm:col-start-5 sm:row-start-1 sm:block"><Trash2 size={16} /></button>
         : splitBtn("hidden justify-self-end rounded-lg p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground sm:col-start-5 sm:row-start-1 sm:block")}
-    </li>
+    </SwipeRow>
   );
 });
