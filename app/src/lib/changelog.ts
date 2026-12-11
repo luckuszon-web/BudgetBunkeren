@@ -1,5 +1,9 @@
 /** "Nyt i appen" – nyeste først. `id` stiger (dato + løbenummer); nye punkter vises én gang efter en opdatering. */
 export const CHANGELOG: { id: string; date: string; title: string; items: string[] }[] = [
+  { id: "2026-12-12-2", date: "2026-12-12", title: "Flyt posteringer mellem budgetposter", items: [
+    "Under Budget: tryk på en post, tryk på en postering, og vælg hvilken budgetpost den skal flyttes til. Sæt flueben for at flytte alle fra samme sted.",
+    "Blyanten retter nu hele kategorien: navn, ikon, budget (måned/uge/år) – eller slet den.",
+  ] },
   { id: "2026-12-12-1", date: "2026-12-12", title: "Få styr på kategorierne", items: [
     "Øverst under Posteringer vises de posteringer, der mangler kategori – én ad gangen med forslag. Ét tryk, så er den sorteret.",
     "Sæt flueben, så får lignende posteringer (og nye fremover) samme kategori.",

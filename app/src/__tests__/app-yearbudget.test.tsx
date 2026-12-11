@@ -12,8 +12,8 @@ describe("Budget pr. år", () => {
     fireEvent.click(screen.getAllByRole("button", { name: /^Ret budget for / })[0]!);
     const dlg = screen.getByRole("dialog");
     fireEvent.click(within(dlg).getByRole("radio", { name: "År" }));
-    expect(within(dlg).getByText("Budget pr. år (kr.)")).toBeTruthy();
-    fireEvent.change(within(dlg).getByRole("textbox"), { target: { value: "12000" } });
+    
+    fireEvent.change(within(dlg).getByLabelText("Budget pr. år (kr.)"), { target: { value: "12000" } });
     fireEvent.click(within(dlg).getByRole("button", { name: "Gem" }));
     expect(repo.saveCategory).toHaveBeenCalledWith(expect.objectContaining({ monthly_budget: 12000, budget_year: true, budget_week: false }));
     expect(await screen.findByText(/Årsbudgetter 2026/)).toBeTruthy();

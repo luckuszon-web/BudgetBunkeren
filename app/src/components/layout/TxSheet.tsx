@@ -10,15 +10,15 @@ import { useTxSheet } from "@/features/tx-sheet";
 import { recurringKey, shiftMonth } from "@/lib/finance-engine";
 import { merchantName } from "@/lib/merchant-name";
 import { currentMonth } from "@/lib/today";
+import { TxSheetRow } from "./TxSheetRow";
 
-const day = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("da-DK", { day: "numeric", month: "short", timeZone: "UTC" });
 
 /** Bundark med posteringerne bag en kategori eller fast udgift: total, antal, liste og genvej til Posteringer. */
 export function TxSheet() {
   const { query, close } = useTxSheet();
   const { state, derived, actions } = useFinance();
   const go = useNavigate();
-  const [range, setRange] = useState<"period" | "12m" | "year" | null>(null);
+  const [range, setRange] = useState<"period" | "12m" | "year" | null>(null), [openId, setOpenId] = useState<string | null>(null);
   const r = range ?? query?.range ?? "period";
   const rows = useMemo(() => {
     if (!query || !derived) return [];
@@ -28,9 +28,16 @@ export function TxSheet() {
     return derived.calcTxs.filter((t) => t.date >= from && t.date <= to && (!cats || cats.has(String(c.effCat(t) ?? "none"))) && (!keys || keys.has(recurringKey(t))))
       .sort((a, b) => b.date.localeCompare(a.date));
   }, [query, derived, state.period, r]);
-  if (!query) return null;
+  if (!query || !derived) return null;
   const total = -rows.reduce((s, t) => s + t.amount, 0), single = query.categoryIds?.length === 1 ? query.categoryIds[0]! : null;
-  const done = () => { setRange(null); close(); };
+  const done = () => { setRange(null); setOpenId(null); close(); };
+  const c = derived.classifier, cats = state.data?.categories ?? [];
+  const same = (t: (typeof rows)[number]) => rows.filter((x) => !x.manual && !x.splitOf && merchantName(x.counterparty || x.text) === merchantName(t.counterparty || t.text));
+  const move = async (t: (typeof rows)[number], categoryId: string, all: boolean) => {
+    setOpenId(null);
+    if (all) await actions.patchMany(same(t).map((x) => x.id), { category_id: categoryId });
+    else await actions.setCategory(t.id, categoryId);
+  };
   const openAll = () => {
     actions.setFilters({ search: query.keys?.length === 1 ? merchantName(rows[0]?.counterparty || rows[0]?.text || "") : "", kind: "all", categoryId: single,
       ...(r === "12m" ? { dateFrom: `${shiftMonth(currentMonth(), -11)}-01`, dateTo: null }
@@ -42,7 +49,7 @@ export function TxSheet() {
       {(single || query.keys?.length === 1) && <Button icon={<ListChecks size={16} />} onClick={openAll}>Åbn i Posteringer</Button>}
       <Button variant="primary" onClick={done}>Færdig</Button></>}>
       <div className="mb-3 flex items-center justify-between gap-2">
-        <div><p className="text-2xl font-semibold num"><Money value={total} /></p><p className="text-xs text-muted-foreground">{rows.length} {rows.length === 1 ? "postering" : "posteringer"}</p></div>
+        <div><p className="text-2xl font-semibold num"><Money value={total} /></p><p className="text-xs text-muted-foreground">{rows.length} {rows.length === 1 ? "postering" : "posteringer"} · tryk for at flytte</p></div>
         <div className="flex rounded-lg bg-muted/60 p-0.5 text-xs" role="tablist" aria-label="Periode">
           {(query.year ? [["year", String(query.year)], ["12m", "12 mdr."]] as const : [["period", periodLabel(state.period)], ["12m", "12 mdr."]] as const).map(([k, l]) => (
             <button key={k} type="button" role="tab" aria-selected={r === k} onClick={() => setRange(k)} className={`rounded-md px-2 py-1 ${r === k ? "bg-card font-medium shadow-sm" : "text-muted-foreground"}`}>{l}</button>
@@ -52,10 +59,8 @@ export function TxSheet() {
       {!rows.length ? <p className="py-6 text-center text-sm text-muted-foreground">Ingen posteringer i perioden.</p> : (
         <ul className="divide-y divide-border">
           {rows.slice(0, 150).map((t) => (
-            <li key={t.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-              <span className="min-w-0"><span className="block truncate">{merchantName(t.counterparty || t.text)}</span><span className="text-xs text-muted-foreground">{day(t.date)}{t.notes ? ` · ${t.notes}` : ""}</span></span>
-              <Money value={t.amount} signed className={t.amount > 0 ? "text-success" : ""} />
-            </li>
+            <TxSheetRow key={t.id} t={t} catId={c.effCat(t) ? String(c.effCat(t)) : null} categories={cats} open={openId === t.id}
+              onToggle={() => setOpenId(openId === t.id ? null : t.id)} siblings={openId === t.id ? same(t).length : 0} onMove={(id, all) => void move(t, id, all)} />
           ))}
           {rows.length > 150 && <li className="py-2 text-center text-xs text-muted-foreground">+{rows.length - 150} flere – åbn i Posteringer for at se alle</li>}
         </ul>

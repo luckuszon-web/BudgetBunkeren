@@ -12,7 +12,7 @@ import { periodElapsed, periodRange } from "@/features/finance-state";
 import { budgetTone, elapsedFraction, spendByCategory } from "@/lib/finance-engine";
 import { todayIso } from "@/lib/today";
 import type { Category } from "@/types/finance";
-import { BudgetEditor } from "./BudgetEditor";
+import { CategoryDialog } from "@/pages/settings/CategoryDialog";
 import { BudgetRow } from "./BudgetRow";
 import { isPinned, localPins } from "@/features/local-pins";
 import { SpreadBillsCard } from "./SpreadBillsCard";
@@ -69,7 +69,7 @@ export function BudgetPage() {
                 <ul className="divide-y divide-border">{yearB.map(row)}</ul>
               </>}
               <p className="mt-3 text-xs text-muted-foreground">
-                {!pinnedB.length && "Tryk på ☆ for at fremhæve de vigtigste poster øverst. "}
+                Tryk på en post for at se og flytte dens posteringer – blyanten retter navn, ikon og budget. {!pinnedB.length && "Tryk på ☆ for at fremhæve de vigtigste poster øverst. "}
                 {!derived.budgets.some((b) => b.year) && "Svinger en post meget (fx rejser)? Tryk på blyanten og vælg år."}
               </p>
             </Card>
@@ -90,7 +90,7 @@ export function BudgetPage() {
         </Card>
       </div>
       <div className="mt-4 grid gap-4 lg:grid-cols-2"><SpreadBillsCard /><SubscriptionsCard /></div>
-      <BudgetEditor open={!!edit} category={edit?.category ?? null} onClose={() => setEdit(null)} />
+      <CategoryDialog open={!!edit} category={edit?.category ?? null} onClose={() => setEdit(null)} />
     </>
   );
 }
