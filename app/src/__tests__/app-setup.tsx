@@ -55,6 +55,8 @@ export function setup(path = "/", { signedIn = true, mfa = false, boot, sessions
     credentialsStatus: vi.fn(async () => ({ available: true, owner: true, own: false, app_id: null, since: null })), saveCredentials: vi.fn(),
     removeCredentials: vi.fn(), listInvites: vi.fn(async () => ({ owner: true, invites: [] })), createInvite: vi.fn(async () => "ABCDE-FGHJK"),
     advisor: vi.fn(async () => "Du har brugt **mere** på restaurant.\n- Spar på Wolt"), syncNow: vi.fn(async () => ({})), finishBank: vi.fn(async () => 2), register: vi.fn(async () => ({})), recategorize: vi.fn(async () => ({ result: { updated: 3 } })), advisorPing: vi.fn(),
+    explainMacro: vi.fn(async () => "Renten er **2,1 %**, fordi ECB har hævet."),
+    aiNames: vi.fn(async (items: { key: string; nu: string }[]) => Object.fromEntries(items.slice(0, 2).map((i) => [i.key, `AI ${i.nu}`]))),
     pushKey: vi.fn(async () => "BPUBKEY"), pushTest: vi.fn(async () => 1), deleteAccount: vi.fn(async () => ({ ok: true })),
   };
   const settings = { subMarks: vi.fn(async () => ({})), markSub: vi.fn(async () => {}), sessions: vi.fn(async () => sessions), renameAccount: vi.fn(), setAccountHidden: vi.fn(), deleteCategory: vi.fn(async () => 2), deleteRule: vi.fn(),

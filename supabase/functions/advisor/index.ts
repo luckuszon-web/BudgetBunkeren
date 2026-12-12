@@ -1,11 +1,13 @@
 // AI-økonomisk rådgiver.
 // Grundinstruktion: prompt.ts. Satser/pejlemærker/formler: knowledge.ts.
-// Siden sender spørgsmålet + et sammendrag af din økonomi (tal pr. måned og kategori, faste udgifter, mål, formue).
+// Siden sender spørgsmålet + et sammendrag af din økonomi (tal pr. måned og kategori, faste udgifter, mål, formue)
+// og de nyeste samfundstal. Desuden to små opgaver (tasks.ts): mode "macro" (forklar samfundstallene) og "names" (butiksnavne).
 // Kun indloggede brugere kan kalde funktionen. API-nøglen ligger kun her (Supabase → Edge Functions → Secrets).
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { cors, json, userFromRequest } from "../_shared/common.ts";
 import { SYSTEM } from "./prompt.ts";
 import { knowledgeFor } from "./knowledge.ts";
+import { MACRO_SYSTEM, NAMES_SYSTEM, parseNames } from "./tasks.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -20,6 +22,37 @@ Deno.serve(async (req) => {
     if (!Deno.env.get("ANTHROPIC_API_KEY")) {
       return json({ error: "AI-rådgiveren er ikke slået til. Tilføj ANTHROPIC_API_KEY under Supabase → Edge Functions → Secrets." }, 400);
     }
+    const client = new Anthropic();   // læser ANTHROPIC_API_KEY
+    const model = Deno.env.get("ADVISOR_MODEL") ?? "claude-opus-5-5";
+    const text = (r: Anthropic.Beta.BetaMessage) => r.content.filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === "text").map((b) => b.text).join("\n").trim();
+
+    // "Forklar mig det" på Samfundsøkonomi: kun offentlige tal.
+    if (body.mode === "macro") {
+      const snap = JSON.stringify(body.snapshot ?? {});
+      if (snap.length > 30_000) return json({ error: "For mange tal." }, 413);
+      const r = await client.beta.messages.create({
+        model, max_tokens: 4000, output_config: { effort: "medium" }, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
+        system: [{ type: "text", text: MACRO_SYSTEM }],
+        messages: [{ role: "user", content: "Tallene (JSON):\n" + snap + "\n\nForklar sammenhængene lige nu." }],
+      });
+      return json({ answer: r.stop_reason === "refusal" ? "" : text(r) });
+    }
+    // Pænere butiksnavne: kun butikstekster (ingen beløb eller datoer).
+    if (body.mode === "names") {
+      const items = (Array.isArray(body.items) ? body.items : []).slice(0, 150)
+        .filter((x: { key?: unknown }) => typeof x?.key === "string")
+        .map((x: { key: string; eksempler?: unknown; nu?: unknown }) => ({
+          key: x.key.slice(0, 200), eksempler: (Array.isArray(x.eksempler) ? x.eksempler : []).slice(0, 3).map((e) => String(e).slice(0, 120)), nu: String(x.nu ?? "").slice(0, 60),
+        }));
+      if (!items.length) return json({ names: {} });
+      const r = await client.beta.messages.create({
+        model, max_tokens: 16000, output_config: { effort: "low" }, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
+        system: [{ type: "text", text: NAMES_SYSTEM }],
+        messages: [{ role: "user", content: JSON.stringify(items) }],
+      });
+      return json({ names: parseNames(text(r), new Set(items.map((i: { key: string }) => i.key))) });
+    }
+
     const history: { role: "user" | "assistant"; content: string }[] = (Array.isArray(body.messages) ? body.messages : [])
       .filter((m: { role?: string; content?: unknown }) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
       .slice(-12)
@@ -28,9 +61,8 @@ Deno.serve(async (req) => {
 
     // Kun relevante videnmoduler (skat, pejlemærker, formler) ud fra de seneste spørgsmål.
     const knowledge = knowledgeFor(history.filter((m) => m.role === "user").slice(-3).map((m) => m.content));
-    const client = new Anthropic();   // læser ANTHROPIC_API_KEY
     const response = await client.beta.messages.create({
-      model: Deno.env.get("ADVISOR_MODEL") ?? "claude-opus-5-5",
+      model,
       max_tokens: 8000,
       output_config: { effort: "medium" },
       betas: ["server-side-fallback-2026-07-01"],
@@ -46,9 +78,7 @@ Deno.serve(async (req) => {
     if (response.stop_reason === "refusal") {
       return json({ answer: "Det spørgsmål kan jeg desværre ikke svare på. Prøv at formulere det anderledes." });
     }
-    const answer = response.content
-      .filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === "text")
-      .map((b) => b.text).join("\n").trim();
+    const answer = text(response);
     return json({ answer: answer || "Jeg fik ikke noget svar. Prøv igen.", truncated: response.stop_reason === "max_tokens" });
   } catch (e) {
     console.error(e);

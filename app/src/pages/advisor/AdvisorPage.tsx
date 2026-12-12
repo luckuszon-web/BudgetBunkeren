@@ -5,6 +5,9 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { buildAdvisorContext } from "@/features/advisor-context";
+import { macroLines } from "@/features/macro";
+import { macroSnapshot } from "@/features/macro-advisor";
+import { macroSummary } from "@/features/macro-summary";
 import { useFinance } from "@/features/finance-store";
 import { useResource, useServices } from "@/features/services-context";
 import { todayIso } from "@/lib/today";
@@ -14,14 +17,19 @@ import { privateKey } from "@/lib/demo-mode";
 interface Msg { role: "user" | "assistant"; content: string; error?: boolean }
 const KEY = "advisorChat";
 const SUGGESTIONS = ["Hvorfor har jeg brugt mere denne måned?", "Hvor kan jeg spare 1.000 kr. om måneden?", "Hvordan når jeg mine opsparingsmål hurtigere?",
-  "Hvilke abonnementer og faste udgifter bør jeg se på?", "Er min økonomi sund? Giv mig de tre vigtigste råd."];
+  "Hvilke abonnementer og faste udgifter bør jeg se på?", "Er min økonomi sund? Giv mig de tre vigtigste råd.",
+  "Skal jeg binde renten på mit boliglån?", "Hvad betyder renten og inflationen for min opsparing?"];
 const load = (): Msg[] => { try { return JSON.parse(localStorage.getItem(privateKey(KEY)) || "[]") as Msg[]; } catch { return []; } };
+
+const macroSnap = (d: Parameters<typeof macroLines>[0] | null) => { if (!d) return null; const l = macroLines(d); return macroSnapshot(l, macroSummary(l)); };
 
 /** Spørg om din økonomi. Rådgiveren (AI på serveren) ser et sammendrag af tallene – ikke de enkelte posteringer. */
 export function AdvisorPage() {
   const { state, derived, user } = useFinance();
   const { server } = useServices();
   const plan = useResource((s) => s.plan.fetchPlan(user?.id ?? "").catch(() => null), [user?.id]);
+  // De nyeste samfundstal (gemt på enheden i 6 timer) – så rådgiveren kan koble renter og inflation til dine tal
+  const macro = useResource((s) => s.macro.load().catch(() => s.macro.cached()));
   const search = useSearch({ from: "/raadgiver" });
   const [msgs, setMsgs] = useState<Msg[]>(load), [input, setInput] = useState(search.q ?? ""), [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
@@ -34,7 +42,7 @@ export function AdvisorPage() {
     setMsgs(next); setInput(""); setBusy(true);
     try {
       const answer = await server.advisor(next.filter((m) => !m.error).map(({ role, content }) => ({ role, content })),
-        buildAdvisorContext(derived, state.data.categories, plan.data ?? null, todayIso()));
+        buildAdvisorContext(derived, state.data.categories, plan.data ?? null, todayIso(), macroSnap(macro.data ?? null)));
       setMsgs([...next, { role: "assistant", content: answer || "(Intet svar.)" }]);
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
@@ -46,7 +54,7 @@ export function AdvisorPage() {
     <>
       <PageHeader title="Rådgiver" subtitle="Spørg om din økonomi" action={msgs.length ? <Button onClick={() => setMsgs([])}>Ny samtale</Button> : undefined} />
       <Card>
-        <p className="mb-3 text-xs text-muted-foreground">Rådgiveren ser et sammendrag af dine tal (pr. måned og kategori, faste udgifter, budgetter, mål og formue) – ikke de enkelte posteringer. Svarene er vejledende og kan indeholde fejl.</p>
+        <p className="mb-3 text-xs text-muted-foreground">Rådgiveren ser et sammendrag af dine tal (pr. måned og kategori, faste udgifter, budgetter, mål og formue) og de nyeste samfundstal (renter, inflation, boligpriser) – ikke de enkelte posteringer. Svarene er vejledende og kan indeholde fejl.</p>
         <div className="grid gap-2.5" aria-live="polite">
           {msgs.map((m, i) => (
             <div key={i} className={`max-w-[92%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${m.role === "user" ? "justify-self-end rounded-br-md bg-accent" : `justify-self-start rounded-bl-md border ${m.error ? "border-destructive/40 text-destructive" : "border-border bg-background"}`}`}>

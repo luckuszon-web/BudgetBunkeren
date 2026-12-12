@@ -65,6 +65,11 @@ export function createServerApi(sb: SupabaseClient) {
     pushTest: async () => (await bank<{ sent?: number }>("push-test")).sent ?? 0,
     /** Offentlige markedstal fra FRED (USA og aktieindeks) – hentes via serveren, da FRED ikke tillader kald fra browseren. Valideres i macro-repository. */
     markets: () => call<unknown>("markets"),
+    /** AI forklarer sammenhængene i samfundstallene (kun offentlige tal sendes). */
+    explainMacro: async (snapshot: unknown) => (await call<{ answer?: string }>("advisor", { mode: "macro", snapshot })).answer ?? "",
+    /** AI foreslår pænere butiksnavne. Kun butikstekster sendes – ingen beløb eller datoer. Svar: nøgle → navn. */
+    aiNames: async (items: { key: string; eksempler: string[]; nu: string }[]) =>
+      z.record(z.string(), z.string().trim().min(1).max(60)).catch({}).parse((await call<{ names?: unknown }>("advisor", { mode: "names", items: items.slice(0, 150) })).names ?? {}),
     /** Er AI-nøglen sat op på serveren? */
     advisorPing: async () => !!(await call<{ hasKey?: boolean }>("advisor", { ping: true })).hasKey,
   };

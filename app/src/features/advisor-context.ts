@@ -1,6 +1,6 @@
 /**
  * Sammendraget, rådgiveren (AI) får med: tal pr. måned og kategori, faste udgifter, budgetter, mål og formue –
- * aldrig de enkelte posteringer ud over månedens 10 største udgifter (tekst, beløb, kategori).
+ * aldrig de enkelte posteringer ud over månedens 10 største udgifter (tekst, beløb, kategori). Plus de nyeste offentlige samfundstal.
  */
 import type { Category, IsoDate } from "@/types/finance";
 import { DEBT_KINDS } from "@/types/finance";
@@ -9,9 +9,10 @@ import { daysInMonth, goalSaved, monthBudget, monthOf, shiftMonth, totals } from
 import type { FinanceDerived } from "./finance-selectors";
 import { keyFigures } from "./key-figures";
 import { planFigures } from "./plan-figures";
+import type { MacroSnapshot } from "./macro-advisor";
 import { scoreFor } from "./score";
 
-export function buildAdvisorContext(d: FinanceDerived, categories: readonly Category[], plan: PlanData | null, today: IsoDate) {
+export function buildAdvisorContext(d: FinanceDerived, categories: readonly Category[], plan: PlanData | null, today: IsoDate, macro: MacroSnapshot | null = null) {
   const c = d.classifier, now = monthOf(today);
   const name = (id: string | null) => (id == null ? "Uden kategori" : c.catById(id)?.name ?? "?");
   const months = Array.from({ length: 7 }, (_, i) => shiftMonth(now, -6 + i)).filter((m) => d.monthTxs(m).length);
@@ -36,6 +37,7 @@ export function buildAdvisorContext(d: FinanceDerived, categories: readonly Cate
     score: { point: sc.score, vurdering: sc.word, dele: sc.parts.map((p) => ({ navn: p.name, point: r(p.pts), max: p.max, tal: p.txt })) },
     nøgletal_snit_3_mdr: keyFigures(d.scoreCtx, planFigures(assets)).map((k) => ({ navn: k.label, værdi: k.value == null ? null : k.unit === "pct" ? r(k.value * 100) + " %" : k.unit === "months" ? k.value.toFixed(1) + " mdr." : r(k.value) + " kr.", vurdering: k.tone, pejlemærke: k.target })),
     bemærk: "Indbetalinger med en udgiftskategori (fx fremleje under Bolig) er modregnet i kategorien og tæller ikke som indtægt.",
+    ...(macro ? { samfundsøkonomi: macro } : {}),
     prognose_næste_måned: d.forecast && {
       forventet_til_overs: r(d.forecast.expected), svag_måned: r(d.forecast.low), god_måned: r(d.forecast.high),
       løn_skøn: r(d.forecast.salary.expected), faste_udgifter: r(d.forecast.fixedSum), variabelt_forbrug_snit: r(d.forecast.variable.avg),

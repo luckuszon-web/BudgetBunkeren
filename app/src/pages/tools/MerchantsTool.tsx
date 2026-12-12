@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { Card } from "@/components/ui/Card";
+import { AiNamesButton } from "./AiNamesDialog";
 import { Money } from "@/components/ui/Money";
 import { useFinance } from "@/features/finance-store";
 import { merchantSummaries } from "@/features/merchants";
@@ -19,7 +20,7 @@ export function MerchantsTool() {
   const list = useMemo(() => (derived ? merchantSummaries(derived.calcTxs, derived.classifier, months, new Set(derived.fixedExpenses.map((f) => f.key))) : []), [derived, months]);
   const shown = all ? list : list.slice(0, 15);
   return (
-    <Card title="Butikker" action={<span className="text-xs text-muted-foreground">Seneste 12 mdr. · uden faste regninger</span>}>
+    <Card title="Butikker" action={<span className="flex flex-col items-end gap-0.5"><span className="text-xs text-muted-foreground">Seneste 12 mdr. · uden faste regninger</span><AiNamesButton /></span>}>
       {!list.length ? <p className="text-sm text-muted-foreground">Ingen udgifter endnu.</p> : (
         <>
           <ul className="divide-y divide-border">
