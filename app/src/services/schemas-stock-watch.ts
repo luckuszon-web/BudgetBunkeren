@@ -2,7 +2,8 @@
 import { z } from "zod";
 import { validRule, type Rule } from "../../../supabase/functions/_shared/stock-alerts.ts";
 
-export const WATCH_STATUS = ["interessant", "afventer", "ejer"] as const;
+/** interessant/afventer = Watchlist, ejer = Ejede aktier, stjerne = kun stjernemarkeret (prioriteret i overblikket, ingen watchlist). */
+export const WATCH_STATUS = ["interessant", "afventer", "ejer", "stjerne"] as const;
 export const PRIORITIES = ["hoej", "normal", "lav"] as const;
 export const ALERT_KINDS = ["price", "technical", "analysis", "news", "combined"] as const;
 export type WatchStatus = (typeof WATCH_STATUS)[number];
@@ -26,13 +27,21 @@ export const LastAnalysisSchema = z.object({
   suggestions: z.array(z.unknown()).catch([]).optional(),
 }).nullish().catch(null).transform((v) => v ?? null);
 
+/** Ugentlig AI-rapport for en ejet aktie (serveren, migration 027). level: ok | obs | kritisk. */
+export const ReportSchema = z.object({
+  date: z.string(), level: z.enum(["ok", "obs", "kritisk"]).catch("ok"), headline: z.string().max(200).catch(""), text: z.string().max(1200).catch(""),
+  points: z.array(z.string().max(300)).max(6).catch([]),
+}).nullish().catch(null).transform((v) => v ?? null);
+export type StockReport = NonNullable<z.infer<typeof ReportSchema>>;
+
 export const WatchSchema = z.object({
   symbol: SymbolSchema, name: str, currency: str, status: z.enum(WATCH_STATUS).catch("interessant"), note: str,
   buy_price: num, target_price: num, stop_loss: num, active: z.boolean().catch(true),
   last_analysis: LastAnalysisSchema, signal: SignalSchema, created_at: z.string().catch(""),
+  starred: z.boolean().nullish().catch(false).transform((v) => !!v), report_muted: z.boolean().nullish().catch(false).transform((v) => !!v), report: ReportSchema,
 });
 export type WatchItem = z.infer<typeof WatchSchema>;
-export type WatchDraft = Partial<Omit<WatchItem, "symbol" | "signal" | "created_at">> & { symbol: string };
+export type WatchDraft = Partial<Omit<WatchItem, "symbol" | "signal" | "created_at" | "report">> & { symbol: string };
 
 export const AlertSchema = z.object({
   id: z.union([z.string(), z.number()]).transform(String), symbol: SymbolSchema, title: str, kind: z.enum(ALERT_KINDS).catch("price"),

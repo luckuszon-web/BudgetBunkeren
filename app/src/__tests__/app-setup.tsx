@@ -104,6 +104,7 @@ export function setup(path = "/", { signedIn = true, mfa = false, boot, sessions
     technical: "Nedtrend.", fundamental: "Solid.", shortTerm: "Usikkert.", longTerm: "Moderat.", risks: ["Konkurrence", "Priser", "Regulering"],
     buyZone: { low: 300, high: 320, text: "Ved tidligere støtte." }, confidence: { score: 6, text: "Rimelige data." },
     news: [{ title: "Novo cuts outlook", impact: "negativ", horizon: "lang", kind: "fakta" }], missing: ["Ordrebeholdning"],
+    company: { about: "Dansk medicinalvirksomhed inden for diabetes og fedme.", strengths: ["Stærk forskning"], usp: ["Førende inden for GLP-1"], competitors: ["Eli Lilly", "Sanofi"] },
   }; }), localStorage);
   render(<App services={{ auth, repo, plan, pots, server, settings, receipts, receiptScans, macro, stocks, stockAnalysis, stockWatch, stockScan } as never} history={history} today={() => "2026-11-16"} boot={boot} />);
   return { auth: authAll, repo, plan, pots, server, settings, receipts, receiptScans, macro, stocks, stockAnalysis, stockWatch, stockScan };

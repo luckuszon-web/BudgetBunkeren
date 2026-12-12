@@ -11,6 +11,7 @@ import { STOCK_GROUPS, STOCK_INDEXES, STOCK_UNIVERSE } from "@/features/stock-un
 import { listScores, rankByScore } from "@/features/stock-ranking";
 import { fmtPct, toneOf, viewOf, watchList } from "@/features/stock-view";
 import { useStockWatch } from "@/features/stock-watch";
+import { markRank } from "@/features/stock-marks";
 import { StockDialog } from "./StockDialog";
 import { StockRow } from "./StockRow";
 import { SavedAnalyses } from "./SavedAnalyses";
@@ -36,7 +37,7 @@ export function StocksPage() {
   const filtered = onlyNew ? list.filter((v) => v.fresh <= 3) : list, shown = sort === "score" ? rankByScore(filtered, scores) : filtered;
   const toggle = (sym: string) => { const c = views.get(sym)?.chart; return wl.toggle(sym, c && { name: c.name, currency: c.currency }).catch((e) => actions.notify("error", e instanceof Error ? e.message : String(e))); };
   const refresh = async () => { setBusy(true); try { res.setData(await stocks.load(symbols, true)); } catch { /* beholder de gemte */ } finally { setBusy(false); } };
-  const row = (sym: string, showSignals = true) => { const v = views.get(sym); return v ? <StockRow key={sym} v={v} watched={watch.includes(sym)} onOpen={() => setOpen(sym)} showSignals={showSignals} score={scores.get(sym)} /> : null; };
+  const row = (sym: string, showSignals = true) => { const v = views.get(sym); return v ? <StockRow key={sym} v={v} mark={wl.mark(sym)} onOpen={() => setOpen(sym)} showSignals={showSignals} score={scores.get(sym)} /> : null; };
   const cur = open ? views.get(open) : null;
 
   return (
@@ -58,13 +59,13 @@ export function StocksPage() {
             </Link>
             <Link to="/aktier/watchlist" className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-3.5 transition-colors hover:bg-accent/40">
               <span className="grid size-9 place-items-center rounded-xl bg-primary/15 text-primary"><Bell size={17} /></span>
-              <span><span className="block text-sm font-semibold">Watchlist</span><span className="block text-xs text-muted-foreground">{watch.length ? `${watch.length} aktier · ${wl.alerts.filter((a) => a.active).length} alarmer` : "Følg aktier og få alarmer"}</span></span>
+              <span><span className="block text-sm font-semibold">Mine aktier</span><span className="block text-xs text-muted-foreground">{watch.length ? `${watch.length} aktier · ${wl.alerts.filter((a) => a.active).length} alarmer` : "Ejede, watchlist og stjerne"}</span></span>
             </Link>
           </div>
           <h2 className={h2}>Dine aktier <Link to="/aktier/watchlist" className="ml-1 text-sm font-medium text-primary">Alarmer</Link></h2>
           <Card className="p-0">
             <StockSearch have={watch} onAdd={(s) => { void toggle(s); actions.notify("success", "Tilføjet til din watchlist – kurserne hentes nu."); }} />
-            {!!watch.length && <ul className="divide-y divide-border border-t border-border">{byScore(watch).map((s) => row(s))}</ul>}
+            {!!watch.length && <ul className="divide-y divide-border border-t border-border">{[...byScore(watch)].sort((a, b) => markRank(wl.mark(a)) - markRank(wl.mark(b))).map((s) => row(s))}</ul>}
           </Card>
           <SavedAnalyses />
 
@@ -97,7 +98,7 @@ export function StocksPage() {
           <button type="button" onClick={() => void refresh()} disabled={busy} className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-primary"><RefreshCw size={14} className={busy ? "animate-spin" : ""} />Hent nyeste kurser</button>
         </>
       )}
-      {cur && <StockDialog v={cur} watched={watch.includes(cur.chart.symbol)} onToggle={() => void toggle(cur.chart.symbol)} onClose={() => setOpen(null)} />}
+      {cur && <StockDialog v={cur} mark={wl.mark(cur.chart.symbol)} onMark={(k, on) => { const c = cur.chart; void wl.setMark(c.symbol, k, on, { name: c.name, currency: c.currency }).catch((e) => actions.notify("error", e instanceof Error ? e.message : String(e))); }} onClose={() => setOpen(null)} />}
     </>
   );
 }

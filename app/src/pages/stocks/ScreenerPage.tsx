@@ -13,6 +13,7 @@ import { viewOf, type StockView } from "@/features/stock-view";
 import { todayIso } from "@/lib/today";
 import type { ScanRow } from "@/services/stock-scan-repository";
 import { useStockWatch } from "@/features/stock-watch";
+import type { MarkKind } from "@/features/stock-marks";
 import type { StockChart } from "@/services/stocks-repository";
 import { StockDialog } from "./StockDialog";
 import { ScreenerResults } from "./ScreenerResults";
@@ -36,7 +37,7 @@ export function ScreenerPage() {
   const act = useAction();
   const items = useMemo(() => (found ? rankItems([itemsFromScan(found.scan, stockAnalysis.list()), itemsFromCharts(found.charts, stockAnalysis.list())]) : []), [found, stockAnalysis]);
   const toggleSource = (id: string) => setSources(sources.includes(id) ? sources.filter((x) => x !== id) : [...sources, id]);
-  const toggleWatch = (sym: string) => { const it = items.find((x) => x.symbol === sym); void wl.toggle(sym, it && { name: it.name, currency: it.currency }).catch((e) => actions.notify("error", e instanceof Error ? e.message : String(e))); };
+  const markIt = (sym: string, k: MarkKind, on: boolean) => { const it = items.find((x) => x.symbol === sym); void wl.setMark(sym, k, on, it && { name: it.name, currency: it.currency }).catch((e) => actions.notify("error", e instanceof Error ? e.message : String(e))); };
 
   // Faste lister tages fra nattens scanning (hvis den findes); resten – og Yahoos skiftende lister – hentes nu.
   // "Søg igen" henter friske kurser for det, der hentes nu (ellers bruges de gemte fra de seneste 6 timer).
@@ -80,12 +81,12 @@ export function ScreenerPage() {
       {found && !act.busy && (
         <>
           {found.scanDate && <p className="mt-4 text-xs text-muted-foreground">{found.scan.length} aktier fra nattens scanning (lukkekurser {found.scanDate}){found.charts.length ? ` + ${found.charts.length} hentet nu` : ""}.</p>}
-          <ScreenerResults key={items.length + found.sources.join()} all={items} scanned={items.length} watch={watch} onOpen={(sym) => void openItem(sym)} />
+          <ScreenerResults key={items.length + found.sources.join()} all={items} scanned={items.length} watch={watch} markOf={wl.mark} onOpen={(sym) => void openItem(sym)} />
           <p className="mt-2 text-xs text-muted-foreground">Tryk på en aktie og vælg "Fuld analyse" for også at få regnskab, nyheder og en samlet vurdering.</p>
         </>
       )}
       <p className="mt-4 text-xs text-muted-foreground">En høj score betyder "værd at kigge nærmere på" – ikke et køb. Scoren bygger på kursens mønstre og siger intet sikkert om fremtiden.</p>
-      {cur && <StockDialog v={cur} watched={watch.includes(cur.chart.symbol)} onToggle={() => toggleWatch(cur.chart.symbol)} onClose={() => setOpen(null)} />}
+      {cur && <StockDialog v={cur} mark={wl.mark(cur.chart.symbol)} onMark={(k, on) => markIt(cur.chart.symbol, k, on)} onClose={() => setOpen(null)} />}
     </>
   );
 }

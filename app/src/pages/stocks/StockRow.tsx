@@ -1,11 +1,13 @@
-import { ChevronRight, Star } from "lucide-react";
+import { ChevronRight } from "lucide-react";
+import type { Mark } from "@/features/stock-marks";
+import { MarkIcons } from "./MarkButtons";
 import { ageText } from "@/features/stock-signals";
 import type { ListScore } from "@/features/stock-ranking";
 import { fmtPct, fmtPrice, shortName, toneOf, type StockView } from "@/features/stock-view";
 import { ScoreBadge } from "./ScoreBadge";
 
 /** Én aktie i en liste: navn, kurs, dagens udvikling og evt. mønstre. */
-export function StockRow({ v, watched, onOpen, showSignals = true, score }: { v: StockView; watched: boolean; onOpen: () => void; showSignals?: boolean; score?: ListScore }) {
+export function StockRow({ v, mark, onOpen, showSignals = true, score }: { v: StockView; mark?: Mark; onOpen: () => void; showSignals?: boolean; score?: ListScore }) {
   const s = v.stats, top = v.signals[0];
   return (
     <li>
@@ -13,7 +15,7 @@ export function StockRow({ v, watched, onOpen, showSignals = true, score }: { v:
         {score && <ScoreBadge s={score} />}
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5 text-sm font-medium"><span className="truncate">{shortName(v.chart)}</span>
-            {watched && <Star size={12} className="shrink-0 fill-current text-warning" aria-label="Følger" />}
+            <MarkIcons m={mark} />
             {showSignals && v.fresh <= 3 && <span className="shrink-0 rounded-full bg-primary px-1.5 py-px text-[10px] font-semibold text-primary-foreground">NY</span>}
           </span>
           {showSignals && top ? (

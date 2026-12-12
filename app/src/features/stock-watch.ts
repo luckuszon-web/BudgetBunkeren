@@ -7,6 +7,7 @@ import { useCallback, useEffect, useSyncExternalStore } from "react";
 import type { StockWatchRepository, WatchData } from "@/services/stock-watch-repository";
 import type { AlertDraft, StockAlert, WatchDraft, WatchItem } from "@/services/schemas-stock-watch";
 import { useServices } from "./services-context";
+import { markOf, markStep, type MarkKind } from "./stock-marks";
 
 interface Store { data: WatchData | null; error: string | null; loading: Promise<void> | null; subs: Set<() => void> }
 const stores = new WeakMap<object, Store>();
@@ -58,8 +59,21 @@ export function useStockWatch(legacy?: { symbols: readonly string[]; clear: () =
     ready: !!snap, error: snap ? null : s.error, local: !!snap?.local, watch, alerts,
     symbols: watch.map((w) => w.symbol), has: (sym: string) => watch.some((w) => w.symbol === sym), item: (sym: string) => watch.find((w) => w.symbol === sym) ?? null,
     alertsFor: (sym: string) => alerts.filter((a) => a.symbol === sym),
-    /** Følg/stop med at følge. Stop sletter også aktiens alarmer. */
-    toggle: async (sym: string, meta?: { name?: string; currency?: string }) => (watch.some((w) => w.symbol === sym) ? removeWatch(sym) : void (await saveWatch({ symbol: sym, ...meta }))),
+    /** Ejet / Watchlist / Stjerne for en aktie. */
+    mark: (sym: string) => markOf(watch.find((w) => w.symbol === sym)),
+    /** Slå én markering til/fra (Ejet og Watchlist udelukker hinanden). Fjernes den sidste, slettes aktien og dens alarmer. */
+    setMark: async (sym: string, kind: MarkKind, on: boolean, meta?: { name?: string; currency?: string }) => {
+      const step = markStep(watch.find((w) => w.symbol === sym) ?? null, kind, on, sym, meta);
+      if (!step) return;
+      if ("remove" in step) return removeWatch(sym);
+      await saveWatch(step.save);
+      if (step.dropAlerts) for (const a of alerts.filter((x) => x.symbol === sym)) await removeAlert(a.id);
+    },
+    /** Hurtig "Følg" (Watchlist) – rører ikke ejede aktier. */
+    toggle: async (sym: string, meta?: { name?: string; currency?: string }) => {
+      const m = markOf(watch.find((w) => w.symbol === sym)), step = m.owned ? null : markStep(watch.find((w) => w.symbol === sym) ?? null, "watch", !m.watch, sym, meta);
+      if (!step) return; if ("remove" in step) return removeWatch(sym); await saveWatch(step.save);
+    },
     saveWatch, removeWatch, saveAlert, removeAlert, reload: () => load(repo, s, true),
   };
 }

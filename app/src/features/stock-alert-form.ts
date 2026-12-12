@@ -53,7 +53,7 @@ export const isBuyAlert = (a: Pick<StockAlert, "rule" | "purpose">) => /køb/i.t
   || a.rule.conds.some((c) => (c.ind === "price" && (c.op === "below" || c.op === "crossDown" || c.op === "between")) || (c.ind === "rsi" && (c.op === "below" || c.op === "crossUp")));
 export const recentlyFired = (a: Pick<StockAlert, "last_fired_at">, today: string, days = 7) => !!a.last_fired_at && Date.parse(today) - Date.parse(a.last_fired_at.slice(0, 10)) <= days * 864e5;
 
-export const WATCH_FILTERS = [["alle", "Alle"], ["koeb", "Købsalarmer"], ["positive", "Positive"], ["negative", "Negative"], ["udloest", "Udløst"], ["afventer", "Afventer"], ["ejer", "Ejer"]] as const;
+export const WATCH_FILTERS = [["alle", "Alle"], ["ejer", "Ejede"], ["watch", "Watchlist"], ["stjerne", "Stjerne"], ["kritisk", "Kritisk"], ["koeb", "Købsalarmer"], ["udloest", "Udløst"], ["positive", "Positive"], ["negative", "Negative"]] as const;
 export type WatchFilter = (typeof WATCH_FILTERS)[number][0];
 /** Er aktien med i filteret? Positive/negative = score ≥ 65 / ≤ 40 eller væsentlig nyhed den seneste uge. */
 export function inFilter(f: WatchFilter, w: WatchItem, alerts: readonly StockAlert[], score: ListScore | undefined, today: string): boolean {
@@ -64,8 +64,11 @@ export function inFilter(f: WatchFilter, w: WatchItem, alerts: readonly StockAle
     case "positive": return (score?.value ?? 0) >= 65 || news.some((n) => n.impact === "positiv");
     case "negative": return (score != null && score.value <= 40) || news.some((n) => n.impact === "negativ");
     case "udloest": return alerts.some((a) => recentlyFired(a, today));
-    case "afventer": case "ejer": return w.status === f;
+    case "ejer": return w.status === "ejer";
+    case "watch": return w.status === "interessant" || w.status === "afventer";
+    case "stjerne": return w.starred || w.status === "stjerne";
+    case "kritisk": return w.status === "ejer" && w.report?.level === "kritisk";
   }
 }
-export const STATUS_LABEL = { interessant: "Interessant", afventer: "Afventer køb", ejer: "Ejer" } as const;
+export const STATUS_LABEL = { interessant: "Watchlist", afventer: "Afventer køb", ejer: "Ejer", stjerne: "Stjerne" } as const;
 export const PRIORITY_LABEL = { hoej: "Høj", normal: "Normal", lav: "Lav" } as const;

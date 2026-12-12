@@ -47,6 +47,11 @@ export const AiStockSchema = z.object({
   confidence: z.object({ score: z.number().catch(5).transform((v) => Math.max(1, Math.min(10, Math.round(v)))), text }),
   news: z.array(z.object({ title: z.string().max(300), impact: z.enum(["positiv", "negativ", "neutral"]).catch("neutral"), horizon: z.enum(["kort", "lang"]).catch("kort"), kind: z.enum(["fakta", "forventning", "spekulation"]).catch("fakta") })).max(12).catch([]),
   missing: z.array(z.string().max(300)).max(10).catch([]),
+  /** Om virksomheden: hvad den laver, styrker, USP'er og konkurrenter (AI'ens generelle viden). Mangler i ældre analyser. */
+  company: z.object({
+    about: z.string().max(1200).catch(""), strengths: z.array(z.string().max(300)).max(6).catch([]),
+    usp: z.array(z.string().max(300)).max(6).catch([]), competitors: z.array(z.string().max(80)).max(8).catch([]),
+  }).nullish().catch(null).transform((v) => (v && (v.about || v.usp.length || v.strengths.length) ? v : null)),
   alerts: list(AiAlert, 6).optional().transform((v) => v ?? []),
   alertChanges: list(AiChange, 20).optional().transform((v) => v ?? []),
 });

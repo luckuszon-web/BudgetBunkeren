@@ -12,7 +12,7 @@ describe("Smart Watchlist", () => {
   it("tom liste viser vej, og gamle 'Dine aktier' flyttes over", async () => {
     const data = { ...sampleData(), prefs: { stockWatch: ["NOVO-B.CO"] } };
     const { stockWatch, repo } = setup("/aktier/watchlist", { data });
-    expect(await screen.findByRole("heading", { name: "Watchlist" }, { timeout: 5000 })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Mine aktier" }, { timeout: 5000 })).toBeTruthy();
     expect(await screen.findByRole("button", { name: /Novo Nordisk/ }, { timeout: 3000 })).toBeTruthy();
     expect((await stockWatch.load()).watch.map((w) => w.symbol)).toEqual(["NOVO-B.CO"]);
     // Lageret er lokalt (testens "manglende databaseopdatering") – så ryddes de gamle prefs ikke
@@ -53,9 +53,26 @@ describe("Smart Watchlist", () => {
     expect((await stockWatch.load()).alerts).toHaveLength(3);
 
     fireEvent.click(within(dlg).getAllByRole("button", { name: "Luk" }).at(-1)!);
-    fireEvent.click(screen.getByRole("radio", { name: "Ejer" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Ejede" }));
     expect(screen.getByText("Ingen aktier passer til filteret.")).toBeTruthy();
     fireEvent.click(screen.getByRole("radio", { name: "Købsalarmer" }));
     expect(screen.getByRole("button", { name: /Novo Nordisk/ })).toBeTruthy();
+  }, 15000);
+
+  it("ejede aktier viser den ugentlige AI-rapport, og den kan slås fra pr. aktie", async () => {
+    const report = { date: "2026-11-14", level: "kritisk", headline: "Profitvarsel", text: "Selskabet har sænket forventningerne.", points: ["Kursen faldt 12 %"] };
+    await createLocalStockWatch("test-watch").saveWatch({ symbol: "NOVO-B.CO", name: "Novo Nordisk A/S", currency: "DKK", status: "ejer", report } as never);
+    const { stockWatch } = setup("/aktier/watchlist");
+    const row = await screen.findByRole("button", { name: /Novo Nordisk.*Kritisk/ }, { timeout: 5000 });
+    fireEvent.click(screen.getByRole("radio", { name: "Kritisk" }));
+    expect(screen.getByRole("button", { name: /Novo Nordisk/ })).toBeTruthy();
+    await act(async () => { fireEvent.click(row); });
+    const dlg = screen.getByRole("dialog", { name: "Novo Nordisk" });
+    expect(within(dlg).getByText("Profitvarsel")).toBeTruthy();
+    expect(within(dlg).getByText("Kursen faldt 12 %")).toBeTruthy();
+    expect(within(dlg).getByRole("button", { name: "Ejer" }).getAttribute("aria-pressed")).toBe("true");
+    await act(async () => { fireEvent.click(within(dlg).getByRole("switch", { name: "Ugentlig AI-rapport for denne aktie" })); });
+    await waitFor(async () => expect((await stockWatch.load()).watch[0]).toMatchObject({ status: "ejer", report_muted: true }));
+    expect(within(dlg).getByText("Slået fra for denne aktie")).toBeTruthy();
   }, 15000);
 });

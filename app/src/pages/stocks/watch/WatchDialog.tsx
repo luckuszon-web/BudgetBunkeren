@@ -5,7 +5,10 @@ import { Button } from "@/components/ui/Button";
 import { Input, Label, Select } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
 import { useFinance } from "@/features/finance-store";
-import { STATUS_LABEL, levelAlerts } from "@/features/stock-alert-form";
+import { levelAlerts } from "@/features/stock-alert-form";
+import { markOf } from "@/features/stock-marks";
+import { MarkButtons } from "../MarkButtons";
+import { OwnedReport } from "./OwnedReport";
 import type { StockWatchApi } from "@/features/stock-watch";
 import { fmtPct, fmtPrice, shortName, toneOf, type StockView } from "@/features/stock-view";
 import type { StockAlert, WatchItem, WatchStatus } from "@/services/schemas-stock-watch";
@@ -23,12 +26,13 @@ export function WatchDialog({ item, view, techScore, api, onClose }: { item: Wat
   const [buy, setBuy] = useState(txt(item.buy_price)), [target, setTarget] = useState(txt(item.target_price)), [stop, setStop] = useState(txt(item.stop_loss));
   const [mkAlerts, setMkAlerts] = useState(true), [busy, setBusy] = useState(false), [edit, setEdit] = useState<StockAlert | "new" | null>(null);
   const alerts = api.alertsFor(item.symbol), news = (item.signal?.news ?? []).filter((n) => n.important).slice(-3).reverse();
+  const mark = markOf(item);
   const fail = (e: unknown) => actions.notify("error", e instanceof Error ? e.message : String(e));
 
   const save = async () => {
     setBusy(true);
     try {
-      const it = await api.saveWatch({ symbol: item.symbol, name: item.name || view?.chart.name || "", currency: cur, status, note: note.slice(0, 1000), buy_price: numOrNull(buy), target_price: numOrNull(target), stop_loss: numOrNull(stop) });
+      const it = await api.saveWatch({ symbol: item.symbol, name: item.name || view?.chart.name || "", currency: cur, ...(mark.watch ? { status } : {}), note: note.slice(0, 1000), buy_price: numOrNull(buy), target_price: numOrNull(target), stop_loss: numOrNull(stop) });
       const drafts = mkAlerts ? levelAlerts(it, alerts) : [];
       for (const d of drafts) await api.saveAlert(d);
       actions.notify("success", drafts.length ? `Gemt – ${drafts.length} ${drafts.length === 1 ? "alarm" : "alarmer"} oprettet.` : "Gemt.");
@@ -40,8 +44,10 @@ export function WatchDialog({ item, view, techScore, api, onClose }: { item: Wat
   return (
     <Modal open onClose={onClose} title={name} footer={<><Button variant="danger" icon={<Trash2 size={16} />} onClick={() => void remove()}>Fjern</Button><Button onClick={onClose}>Luk</Button></>}>
       {view && <p className="mb-3 text-sm text-muted-foreground">{item.symbol} · <b className="text-foreground num">{fmtPrice(view.stats.price, cur)}</b> <span className={`num ${toneOf(view.stats.change1d)}`}>{fmtPct(view.stats.change1d)}</span></p>}
-      <div className="grid grid-cols-2 gap-2">
-        <Label text="Status"><Select value={status} onChange={(e) => setStatus(e.target.value as WatchStatus)}>{Object.entries(STATUS_LABEL).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</Select></Label>
+      <MarkButtons mark={mark} onSet={(k, on) => { const last = !on && [mark.owned, mark.watch, mark.star].filter(Boolean).length === 1; void api.setMark(item.symbol, k, on).then(() => { if (last) onClose(); }).catch(fail); }} className="mb-3" />
+      {mark.owned && <OwnedReport report={item.report} muted={item.report_muted} onMute={(m) => void api.saveWatch({ symbol: item.symbol, report_muted: m }).then(() => actions.notify("success", m ? "Ugentlig rapport slået fra for denne aktie." : "Ugentlig rapport slået til.")).catch(fail)} />}
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        {mark.watch && <Label text="Status"><Select value={status} onChange={(e) => setStatus(e.target.value as WatchStatus)}><option value="interessant">Watchlist</option><option value="afventer">Afventer køb</option></Select></Label>}
         <Label text={`Købspris${cur ? ` (${cur})` : ""}`}><Input inputMode="decimal" value={buy} onChange={(e) => setBuy(e.target.value)} className="num" /></Label>
         <Label text="Kursmål"><Input inputMode="decimal" value={target} onChange={(e) => setTarget(e.target.value)} className="num" /></Label>
         <Label text="Stop-loss"><Input inputMode="decimal" value={stop} onChange={(e) => setStop(e.target.value)} className="num" /></Label>

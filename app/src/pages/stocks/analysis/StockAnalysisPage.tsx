@@ -13,12 +13,14 @@ import { areaScores, conflicts, scoreDiff, totalScore } from "@/features/stock-s
 import { technicalAnalysis } from "@/features/stock-technical";
 import { STOCK_INDEXES } from "@/features/stock-universe";
 import { useStockWatch } from "@/features/stock-watch";
+import type { MarkKind } from "@/features/stock-marks";
 import { fmtPct, fmtPrice, shortName, toneOf } from "@/features/stock-view";
 import { todayIso } from "@/lib/today";
 import type { SavedAnalysis } from "@/services/schemas-stocks";
 import { AlertChanges, changeKey } from "./AlertChanges";
 import { AlertSuggestions, suggestionKey } from "./AlertSuggestions";
 import { AiCallToAction } from "./AiCallToAction";
+import { CompanyCard } from "./CompanyCard";
 import { AnalysisHero } from "./AnalysisHero";
 import { ConclusionPanel } from "./ConclusionPanel";
 import { ScoreChange } from "./ScoreChange";
@@ -39,7 +41,7 @@ export function StockAnalysisPage() {
   const data = useResource((sv) => (chart ? sv.stockAnalysis.data(symbol, shortName(chart), chart.currency).catch(() => null) : Promise.resolve(null)), [chart?.symbol]);
   const macro = useResource((sv) => sv.macro.load().catch(() => sv.macro.cached()));
   const [saved, setSaved] = useState<SavedAnalysis | null>(() => stockAnalysis.list().find((a) => a.symbol === symbol) ?? null);
-  const act = useAction(), wl = useStockWatch(), watched = wl.has(symbol);
+  const act = useAction(), wl = useStockWatch(), mark = wl.mark(symbol);
   const [diff, setDiff] = useState<ReturnType<typeof scoreDiff> | null>(null);
   const [tab, setTab] = useState<AnalysisTab>("overblik"), [skipped, setSkipped] = useState<string[]>([]);
   const tech = useMemo(() => (chart ? technicalAnalysis(chart) : null), [chart]);
@@ -64,7 +66,7 @@ export function StockAnalysisPage() {
   const ideas = useMemo(() => (tech ? (fromAi ? ai!.alerts : alertIdeas(tech, ai)) : []), [tech, ai, fromAi]);
   const done = new Set([...skipped, ...(saved?.handled ?? [])]), mine = wl.alertsFor(symbol);
   const shown = ideas.filter((x) => !done.has(suggestionKey(x)) && !alreadyActive(x, mine));
-  const follow = () => act.run(async () => { if (chart) await wl.toggle(symbol, { name: chart.name, currency: chart.currency }); });
+  const setMark = (k: MarkKind, on: boolean) => act.run(async () => { if (chart) await wl.setMark(symbol, k, on, { name: chart.name, currency: chart.currency }); });
 
   if (!symbol) return <p className="text-sm text-muted-foreground">Vælg en aktie under <Link to="/aktier" className="text-primary">Aktier</Link>.</p>;
   return (
@@ -74,12 +76,13 @@ export function StockAnalysisPage() {
       {charts.error && !chart && <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{charts.error}</p>}
       {!chart || !tech ? (!charts.error && <div className="grid gap-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-32" />)}</div>) : (
         <div className="grid gap-4">
-          <AnalysisHero chart={chart} date={tech.date} watched={watched} canFollow={wl.ready} busy={act.busy} onFollow={() => void follow()} />
+          <AnalysisHero chart={chart} date={tech.date} mark={mark} canFollow={wl.ready} busy={act.busy} onMark={(k, on) => void setMark(k, on)} />
           <AnalysisTabs tab={tab} onTab={setTab} />
           <div className="grid gap-4" hidden={tab !== "overblik"}>
             {ai && areas && saved && !act.busy && <VerdictCard ai={ai} areas={areas} conflicts={conflicts(areas, tech.values.rsi, ai.recommendation)} currency={chart.currency} disabled={data.loading}
               savedText={`Vurderet ${saved.date} ved kurs ${fmtPrice(saved.price, saved.currency)}`} onRun={() => void run()} />}
             <AiCallToAction busy={act.busy} techScore={tech.score} hasAi={!!ai} disabled={data.loading} onRun={() => void run()} />
+            {ai?.company && !act.busy && <CompanyCard c={ai.company} />}
             {act.error && <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{act.error}</p>}
             {diff && <ScoreChange d={diff} />}
             {ai && saved && <AlertChanges list={ai.alertChanges.filter((c) => !saved.handled.includes(changeKey(c)))} currency={chart.currency} wl={wl} onHandled={handle} />}

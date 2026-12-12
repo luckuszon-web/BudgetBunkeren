@@ -1,5 +1,11 @@
 /** "Nyt i appen" – nyeste først. `id` stiger (dato + løbenummer); nye punkter vises én gang efter en opdatering. */
 export const CHANGELOG: { id: string; date: string; title: string; items: string[] }[] = [
+  { id: "2027-01-04-1", date: "2027-01-04", title: "Ejer, Watchlist og Stjerne", items: [
+    "Markér aktier på tre måder: Ejer (dine egne aktier), Watchlist (kursalarmer) og Stjerne (står øverst i dit overblik). Knapperne findes i aktiens vindue og på analysen.",
+    "Ejede aktier får hver lørdag en kort AI-rapport om, hvorvidt noget kritisk er på vej. Er det kritisk, får du besked. Rapporten kan slås fra pr. aktie.",
+    "Aktieanalysen har fået \"Om virksomheden\": hvad de laver, hvad de gør godt, deres USP'er og konkurrenter.",
+    "Watchlist hedder nu \"Mine aktier\" med filtre for Ejede, Watchlist, Stjerne og Kritisk.",
+  ] },
   { id: "2027-01-03-1", date: "2027-01-03", title: "Lettere at finde rundt", items: [
     "Overblik: \"Til rådighed\" står nu næsten øverst. Månedens tjek og Kom godt i gang fylder kun én linje og viser kun dit næste trin. Advarsler, lønningsdag og kommende regninger kommer før graferne.",
     "Periodevælgeren fylder én linje i stedet for to.",

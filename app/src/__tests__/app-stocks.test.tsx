@@ -18,9 +18,16 @@ describe("Aktier – hold øje med", () => {
     const dlg = screen.getByRole("dialog", { name: "Novo Nordisk" });
     expect(within(dlg).getByText("Derfor er den værd at holde øje med")).toBeTruthy();
     expect(within(dlg).getByText(/ikke en anbefaling/i)).toBeTruthy();
-    await act(async () => { fireEvent.click(within(dlg).getByRole("button", { name: "Følg" })); });
+    await act(async () => { fireEvent.click(within(dlg).getByRole("button", { name: "Watchlist" })); });
     await waitFor(async () => expect((await stockWatch.load()).watch.map((w) => w.symbol)).toEqual(["NOVO-B.CO"]), { timeout: 2000 });
     expect((await stockWatch.load()).watch[0]).toMatchObject({ name: "Novo Nordisk A/S", currency: "DKK", status: "interessant" });
+    // Ejer udelukker Watchlist; stjernen kan lægges oveni
+    await act(async () => { fireEvent.click(within(dlg).getByRole("button", { name: "Ejer" })); });
+    await act(async () => { fireEvent.click(within(dlg).getByRole("button", { name: "Stjerne" })); });
+    await waitFor(async () => expect((await stockWatch.load()).watch[0]).toMatchObject({ status: "ejer", starred: true }));
+    expect(within(dlg).getByRole("button", { name: "Watchlist" }).getAttribute("aria-pressed")).toBe("false");
+    await act(async () => { fireEvent.click(within(dlg).getByRole("button", { name: "Ejer" })); });
+    await waitFor(async () => expect((await stockWatch.load()).watch[0]).toMatchObject({ status: "stjerne", starred: true }));
   });
   it("søg og følg en ny aktie", async () => {
     const { stockWatch } = setup("/aktier");
@@ -42,6 +49,9 @@ describe("Aktier – hold øje med", () => {
     expect(screen.getByText(/Stærk virksomhed – men aktien virker dyr/)).toBeTruthy();
     expect(screen.getByText("Muligt købspunkt")).toBeTruthy();
     expect(screen.getByText(/300,00–320,00 DKK/)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Om virksomheden" })).toBeTruthy();
+    expect(screen.getByText("Førende inden for GLP-1")).toBeTruthy();
+    expect(screen.getByText("Eli Lilly")).toBeTruthy();
     expect(screen.getByText((_, el) => el?.tagName === "P" && /negativ · langsigtet · fakta/.test(el.textContent ?? ""))).toBeTruthy();
     expect(JSON.parse(localStorage.getItem("bb-stock-analyses")!)[0].symbol).toBe("NOVO-B.CO");
   });

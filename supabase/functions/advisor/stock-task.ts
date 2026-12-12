@@ -50,6 +50,12 @@ Alarmer ("alerts"): Foreslå 3-5 konkrete alarmer, der hjælper brugeren med at 
   expiresDays: hvor længe alarmen er relevant (fx 90; 0 = ingen udløb).
 - Det er påmindelser om at kigge nærmere – ikke købs- eller salgssignaler. Skriv ikke "køb nu".
 
+Om virksomheden ("company"): Forklar kort ud fra din generelle viden (ikke dagens data) hvad virksomheden laver
+(about: 2-3 sætninger: produkter/ydelser, kunder, hvor pengene tjenes), hvad den gør godt (strengths: 2-4 punkter),
+hvad der adskiller den fra konkurrenterne i samme branche – dens USP'er/konkurrencefordele (usp: 2-4 punkter, fx patenter, brand,
+skala, netværkseffekt, omkostningsfordel, teknologi, skiftetomkostninger) og de vigtigste konkurrenter (competitors: 2-5 navne).
+Vær ærlig: har den ingen klar konkurrencefordel, så skriv det. Kender du ikke virksomheden, så lad felterne være tomme.
+
 Eksisterende alarmer ("alertChanges"): Har brugeren alarmer på aktien ("eksisterende_alarmer" i data), så vurder hver af dem ud fra den nye analyse:
 action "behold", "juster" (nye betingelser i conds/mode/n/tf), "fjern" eller "prioritet" (ny priority). Giv en kort reason. Lad listen være tom,
 hvis der ikke er nogen. Foreslå ikke en ny alarm i "alerts", der næsten er magen til en eksisterende.`;
@@ -70,7 +76,7 @@ const priority = { type: "string" };
 /** JSON-skema til struktureret svar. Felterne A-H svarer til brugerens skabelon. */
 export const stockSchema = {
   type: "object", additionalProperties: false,
-  required: ["recommendation", "summary", "areas", "technical", "fundamental", "shortTerm", "longTerm", "risks", "buyZone", "confidence", "news", "missing", "alerts", "alertChanges"],
+  required: ["recommendation", "summary", "areas", "technical", "fundamental", "shortTerm", "longTerm", "risks", "buyZone", "confidence", "news", "missing", "company", "alerts", "alertChanges"],
   properties: {
     recommendation: { type: "string", enum: [...RECOMMENDATIONS] },
     summary: { type: "string" },
@@ -84,6 +90,9 @@ export const stockSchema = {
       horizon: { type: "string", enum: ["kort", "lang"] }, kind: { type: "string", enum: ["fakta", "forventning", "spekulation"] },
     } } },
     missing: { type: "array", items: { type: "string" } },
+    company: { type: "object", additionalProperties: false, required: ["about", "strengths", "usp", "competitors"], properties: {
+      about: { type: "string" }, strengths: { type: "array", items: { type: "string" } }, usp: { type: "array", items: { type: "string" } }, competitors: { type: "array", items: { type: "string" } },
+    } },
     alerts: { type: "array", items: { type: "object", additionalProperties: false,
       required: ["title", "priority", "conds", "mode", "n", "tf", "repeat", "reason", "purpose", "caveat", "expiresDays"],
       properties: { title: { type: "string" }, priority, ...ruleProps, repeat: { type: "boolean" }, reason: { type: "string" }, purpose: { type: "string" }, caveat: { type: "string" }, expiresDays: { type: "integer" } } } },

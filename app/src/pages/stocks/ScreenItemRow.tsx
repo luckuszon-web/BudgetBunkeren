@@ -1,4 +1,6 @@
-import { ChevronRight, Star } from "lucide-react";
+import { ChevronRight } from "lucide-react";
+import type { Mark } from "@/features/stock-marks";
+import { MarkIcons } from "./MarkButtons";
 import type { ScreenItem } from "@/features/screen-items";
 import { fmtPct, fmtPrice, shortName, toneOf } from "@/features/stock-view";
 import { ScoreBadge } from "./ScoreBadge";
@@ -6,7 +8,7 @@ import { ScoreBadge } from "./ScoreBadge";
 const x = (v: number) => v.toLocaleString("da-DK", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
 
 /** Én aktie i Find aktier: score, navn, trend/volumen og kurs. */
-export function ScreenItemRow({ it, watched, onOpen }: { it: ScreenItem; watched: boolean; onOpen: () => void }) {
+export function ScreenItemRow({ it, mark, onOpen }: { it: ScreenItem; mark?: Mark; onOpen: () => void }) {
   const hot = it.volRatio != null && it.volRatio >= 1.5;
   return (
     <li>
@@ -14,7 +16,7 @@ export function ScreenItemRow({ it, watched, onOpen }: { it: ScreenItem; watched
         <ScoreBadge s={it.score} />
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5 text-sm font-medium"><span className="truncate">{shortName(it)}</span>
-            {watched && <Star size={12} className="shrink-0 fill-current text-warning" aria-label="Følger" />}</span>
+            <MarkIcons m={mark} /></span>
           <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <span className="truncate">{it.symbol} · {it.trend === "op" ? "optrend" : it.trend === "ned" ? "nedtrend" : "blandet trend"}</span>
             {hot && <span className="shrink-0 rounded-full bg-warning/15 px-1.5 font-medium text-warning num">vol. {x(it.volRatio!)}×</span>}
