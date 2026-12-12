@@ -10,7 +10,7 @@ export function SwipeHint() {
   if (hide) return null;
   return (
     <p className="mb-2 flex items-center gap-2 rounded-lg bg-accent px-3 py-2 text-xs text-accent-foreground">
-      <span className="flex-1">Tip: stryg en postering mod <b>venstre</b> for at vælge kategori – mod <b>højre</b> for engangskøb.</span>
+      <span className="flex-1">Tip: stryg mod <b>venstre</b> for kategori, mod <b>højre</b> for engangskøb. Hold fingeren på en postering for at vælge flere.</span>
       <button type="button" aria-label="Luk tip" onClick={() => { try { localStorage.setItem(KEY, "1"); } catch { /* ok */ } setHide(true); }}><X size={14} /></button>
     </p>
   );

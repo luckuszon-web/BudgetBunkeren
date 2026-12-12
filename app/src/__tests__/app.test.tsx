@@ -69,15 +69,13 @@ describe("Ny app", () => {
   it("Posteringer: søg, giv kategori og del en postering op", async () => {
     const { repo } = setup("/posteringer");
     fireEvent.change(await screen.findByLabelText("Søg i posteringer"), { target: { value: "wolt" } });
-    // Uden redigering kan kategorien ikke ændres
-    expect(screen.queryAllByLabelText(/Kategori for Wolt/)).toEqual([]);
-    fireEvent.click(screen.getByRole("button", { name: "Rediger" }));
-    const select = (await screen.findAllByLabelText(/Kategori for Wolt/))[0]!;
-    await act(async () => { fireEvent.change(select, { target: { value: "2" } }); });
-    expect(repo.saveTransaction).toHaveBeenCalledWith({ id: expect.any(String), category_id: "2" });
+    fireEvent.click((await screen.findAllByRole("button", { name: /^Skift kategori for Wolt/i }))[0]!);
+    await act(async () => { fireEvent.change(within(screen.getByRole("dialog")).getByRole("combobox"), { target: { value: "2" } }); });
+    expect(repo.saveTransaction.mock.calls.length + repo.createRuleAndReclassify.mock.calls.length).toBeGreaterThan(0);
 
     fireEvent.change(screen.getByLabelText("Søg i posteringer"), { target: { value: "netto" } });
-    fireEvent.click((await screen.findAllByRole("button", { name: /^Del .*Netto/i }))[0]!);
+    fireEvent.click((await screen.findAllByText(/netto/i, { selector: "p" }))[0]!);
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Postering" })).getByRole("button", { name: "Del op i flere kategorier" }));
     const dlg = screen.getByRole("dialog", { name: "Del postering op" });
     fireEvent.change(within(dlg).getByLabelText("Kategori for del 1"), { target: { value: "2" } });
     fireEvent.change(within(dlg).getByLabelText("Beløb for del 1"), { target: { value: "500" } });

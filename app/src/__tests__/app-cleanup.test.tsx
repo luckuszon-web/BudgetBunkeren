@@ -19,9 +19,9 @@ const data = () => {
 describe("Ryd op i posteringer", () => {
   it("dubletter, returvarer og regninger der kan fordeles", async () => {
     const { repo } = setup("/posteringer", { data: data() });
-    const bar = await screen.findByRole("region", { name: "Ryd op" });
-    expect(bar.textContent).toMatch(/1 mulige dubletter.*1 returvarer.*1 regninger/);
-    await act(async () => { fireEvent.click(within(bar).getByRole("button", { name: "Gennemgå" })); });
+    const bar = await screen.findByRole("region", { name: "Til at ordne" });
+    expect(bar.textContent).toMatch(/1 mulige dubletter.*1 returvarer.*1 regning /);
+    await act(async () => { fireEvent.click(within(bar).getByRole("button", { name: /Ryd op/ })); });
     const dlg = screen.getByRole("dialog", { name: "Ryd op i posteringer" });
     await act(async () => { fireEvent.click(within(dlg).getByRole("button", { name: "Tæl én gang" })); });
     expect(localStorage.getItem("bb-prefs")).toContain("dup2");

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Scissors, Users, Wand2 } from "lucide-react";
+import { Scissors, Trash2, Users, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input, Label } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
@@ -46,7 +46,10 @@ export function TxDialog({ tx, onClose, onSplit }: { tx: Transaction | null; onC
           Engangskøb – hold udenfor forbrug og grafer (beholder kategorien)
         </label>
         {live.amount < 0 && !live.manual && <BillCadenceField tx={live} />}
-        <Button icon={<Scissors size={16} />} onClick={() => onSplit(live)}>Del op i flere kategorier</Button>
+        {live.manual
+          ? <Button variant="ghost" icon={<Trash2 size={16} />} className="text-destructive"
+              onClick={() => { if (confirm(`Slet "${live.text}"?`)) { void actions.deleteManual(live.id.replace(/^manual-/, "")); onClose(); } }}>Slet indtastet beløb</Button>
+          : <Button icon={<Scissors size={16} />} onClick={() => onSplit(live)}>Del op i flere kategorier</Button>}
         {!live.manual && <ReceiptsField tx={live} />}
 
         <fieldset className="rounded-xl border border-border p-3">

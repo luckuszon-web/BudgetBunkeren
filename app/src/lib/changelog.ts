@@ -1,5 +1,10 @@
 /** "Nyt i appen" – nyeste først. `id` stiger (dato + løbenummer); nye punkter vises én gang efter en opdatering. */
 export const CHANGELOG: { id: string; date: string; title: string; items: string[] }[] = [
+  { id: "2026-12-18-1", date: "2026-12-18", title: "Posteringer i nyt design", items: [
+    "Posteringerne er delt op i dage med dagens sum – og ser mere ud som i en bank-app.",
+    "\"Rediger\" er væk: tryk på ikonet for at skifte kategori, tryk på posteringen for detaljer (note, del op, slet), og hold fingeren på en postering for at vælge flere.",
+    "Mangler kategori, Ryd op og regelforslag er samlet i én lille liste øverst – \"Til at ordne\".",
+  ] },
   { id: "2026-12-17-1", date: "2026-12-17", title: "Hurtigt kontantkøb og vagt over regninger", items: [
     "Tryk på + øverst på Overblik for at taste et kontantkøb – dine mest brugte kategorier står klar som knapper.",
     "Ny besked (kan slås fra under Notifikationer): når en fast regning stiger, ikke kommer som den plejer, eller et nyt fast træk dukker op.",

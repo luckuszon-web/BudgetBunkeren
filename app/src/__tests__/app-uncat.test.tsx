@@ -8,17 +8,17 @@ afterEach(() => { cleanup(); localStorage.clear(); sessionStorage.clear(); });
 describe("Posteringer uden kategori øverst", () => {
   it("viser én ad gangen med forslag og kan springe over / gemme", async () => {
     const { repo } = setup("/posteringer");
-    const card = await screen.findByRole("region", { name: "Mangler kategori" });
-    expect(within(card).getByText(/mangler kategori$/)).toBeTruthy();
-    const first = within(card).getByRole("group", { name: "Forslag" }).querySelector("button")!;
+    const todo = await screen.findByRole("region", { name: "Til at ordne" });
+    fireEvent.click(within(todo).getByRole("button", { name: /mangler kategori/ }));
+    const card = screen.getByRole("region", { name: "Mangler kategori" });
+        const first = within(card).getByRole("group", { name: "Forslag" }).querySelector("button")!;
     fireEvent.click(first);
     await new Promise((r) => setTimeout(r, 0));
     expect(repo.saveTransaction.mock.calls.length + repo.createRuleAndReclassify.mock.calls.length).toBeGreaterThan(0);
   });
-  it("kan skjules til senere", async () => {
+  it("er foldet sammen, til man trykker", async () => {
     setup("/posteringer");
-    const card = await screen.findByRole("region", { name: "Mangler kategori" });
-    fireEvent.click(within(card).getByRole("button", { name: "Senere" }));
+    await screen.findByRole("region", { name: "Til at ordne" });
     expect(screen.queryByRole("region", { name: "Mangler kategori" })).toBeNull();
   });
 });

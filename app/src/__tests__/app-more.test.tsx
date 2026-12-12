@@ -36,7 +36,7 @@ describe("Ny app – resten", () => {
     await act(async () => { fireEvent.change(within(bar).getByLabelText("Giv de valgte kategori"), { target: { value: "2" } }); });
     expect(repo.saveTransactionsBulk).toHaveBeenCalledWith(expect.any(Array), { category_id: "2" });
 
-    fireEvent.click(screen.getByRole("button", { name: "Kontant" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tilføj kontantkøb" }));
     const dlg = screen.getByRole("dialog", { name: "Kontant udgift" });
     fireEvent.change(within(dlg).getByLabelText("Beløb (kr.)"), { target: { value: "250" } });
     await act(async () => { fireEvent.click(within(dlg).getByRole("button", { name: "Gem" })); });

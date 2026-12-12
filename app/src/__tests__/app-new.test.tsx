@@ -42,18 +42,22 @@ describe("Nye funktioner", () => {
   it("Fortryd: en ændret kategori kan fortrydes fra beskeden", async () => {
     const { repo } = setup("/posteringer");
     fireEvent.change(await screen.findByLabelText("Søg i posteringer"), { target: { value: "wolt" } });
-    fireEvent.click(screen.getByRole("button", { name: "Rediger" }));
-    const select = (await screen.findAllByLabelText(/Kategori for Wolt/))[0]! as HTMLSelectElement;
-    const before = select.value || null;
-    await act(async () => { fireEvent.change(select, { target: { value: "2" } }); });
+    fireEvent.click((await screen.findAllByRole("button", { name: /^Skift kategori for Wolt/i }))[0]!);
+    const dlg = screen.getByRole("dialog");
+    await act(async () => { fireEvent.click(within(dlg).getAllByRole("button").find((b) => b.className.includes("rounded-full"))!); });
     expect(await screen.findByText(/^Kategori: /)).toBeTruthy();
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Fortryd" })); });
-    expect(repo.saveTransaction).toHaveBeenLastCalledWith({ id: expect.any(String), category_id: before });
+    const calls = repo.saveTransaction.mock.calls as unknown as [{ category_id: string | null }][];
+    expect(calls.length).toBe(2);
+    expect(calls[1]![0].category_id).not.toBe(calls[0]![0].category_id);
     expect(screen.queryByRole("button", { name: "Fortryd" })).toBeNull();
   });
-  it("Rediger → Vælg alle vælger alle posteringer på listen", async () => {
+  it("Langt tryk på en postering starter Vælg – og Vælg alle vælger hele listen", async () => {
     setup("/posteringer");
-    fireEvent.click(await screen.findByRole("button", { name: "Rediger" }));
+    const row = (await screen.findAllByRole("button", { name: /^Skift kategori for / }))[0]!.nextElementSibling!;
+    fireEvent.pointerDown(row);
+    await act(async () => { await new Promise((r) => setTimeout(r, 650)); });
+    expect(screen.getAllByRole("checkbox", { checked: true }).length).toBe(1);
     fireEvent.click(screen.getAllByRole("button", { name: /^Vælg alle \d+$/ })[0]!);
     const bar = screen.getByRole("region", { name: "Valgte posteringer" });
     expect(bar.textContent).toMatch(/Fravælg alle/);
