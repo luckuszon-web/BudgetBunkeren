@@ -100,7 +100,7 @@ $$);
 - **Fællesøkonomi:** opret en *fælles post* med din partner (Indstillinger → Fællesøkonomi). I lægger hver især de fælles køb ind (tryk på et køb → *Læg i …*, eller vælg flere). Begge ser købene, hvem der har betalt, fordelingen og hvem der skylder hvem. Jeres egne konti forbliver private.
 - Ejeren laver en **invitationskode** (Indstillinger → Login og sikkerhed). Den nye bruger vælger *Opret bruger* på login-siden, får en mail og vælger adgangskode.
 - Hver bruger ser **kun sine egne data**.
-- Enable Bankings gratis vilkår kræver, at hver person bruger **sin egen** gratis Enable Banking-app til sine egne konti. Den nye bruger lægger App ID og `.pem` ind under *Bank og konti* (vejledning med *Kopiér*-knapper står dér).
+- Enable Bankings gratis vilkår kræver, at hver person bruger **sin egen** gratis Enable Banking-app til sine egne konti. Den nye bruger får en *Kom i gang*-guide på forsiden: opret app (felter med *Kopiér*-knapper), læg `.pem`-filen ind (Application ID aflæses af filnavnet), og bank-login starter af sig selv.
 
 ## Luk det hele ned
 Træk adgangen tilbage (Indstillinger → Bank og konti → *Fjern*, eller i Enable Banking/banken), og slet Supabase-projektet. Så er alle data væk.

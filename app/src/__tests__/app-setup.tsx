@@ -10,7 +10,7 @@ window.scrollTo = (() => {}) as typeof window.scrollTo;
 window.confirm = () => true;
 
 /** Hele appen med falske services (ingen Supabase) og en hukommelses-historik. */
-export function setup(path = "/", { signedIn = true, mfa = false, boot }: { signedIn?: boolean; mfa?: boolean; boot?: BootParams } = {}) {
+export function setup(path = "/", { signedIn = true, mfa = false, boot, serverPatch = {} }: { signedIn?: boolean; mfa?: boolean; boot?: BootParams; serverPatch?: Record<string, unknown> } = {}) {
   let user = signedIn ? { id: "me", email: "me@example.com" } : null;
   const auth = {
     currentUser: vi.fn(async () => user),
@@ -51,6 +51,7 @@ export function setup(path = "/", { signedIn = true, mfa = false, boot }: { sign
     removeCredentials: vi.fn(), listInvites: vi.fn(async () => ({ owner: true, invites: [] })), createInvite: vi.fn(async () => "ABCDE-FGHJK"),
     advisor: vi.fn(async () => "Du har brugt **mere** på restaurant.\n- Spar på Wolt"), syncNow: vi.fn(async () => ({})), finishBank: vi.fn(async () => 2), register: vi.fn(async () => ({})), recategorize: vi.fn(async () => ({ result: { updated: 3 } })), advisorPing: vi.fn(),
   };
+  Object.assign(server, serverPatch);
   const settings = { subMarks: vi.fn(async () => ({})), markSub: vi.fn(async () => {}), sessions: vi.fn(async () => []), renameAccount: vi.fn(), setAccountHidden: vi.fn(), deleteCategory: vi.fn(async () => 2), deleteRule: vi.fn() };
   const history = createMemoryHistory({ initialEntries: [path] });
   const authAll = Object.assign(auth, { userInfo: vi.fn(async () => ({ email: "me@example.com", lastSignIn: null })), mfaEnabled: vi.fn(async () => false),

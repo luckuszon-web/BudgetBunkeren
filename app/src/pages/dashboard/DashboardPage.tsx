@@ -12,6 +12,7 @@ import { DonutCard } from "./DonutCard";
 import { PaceCard } from "./PaceCard";
 import { ReportCard } from "./ReportCard";
 import { SyncStatus } from "./SyncStatus";
+import { BankSetupGuide } from "@/pages/setup/BankSetupGuide";
 
 export function DashboardPage() {
   const { derived } = useFinance();
@@ -19,6 +20,7 @@ export function DashboardPage() {
   return (
     <>
       <PageHeader title="Overblik" subtitle={<SyncStatus />} action={<PeriodPicker />} />
+      <BankSetupGuide />
       <AlertBar />
       <ReportCard />
       <div className="grid gap-4 lg:grid-cols-3">

@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setup } from "./app-setup";
 
-afterEach(cleanup);
+// Appens dato er låst til 16. nov. 2026 (som i app-setup), så komponenter der læser uret, skal se samme dag.
+beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-11-16T12:00:00")); });
+afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe("Ny app", () => {
   it("log ind: forkert adgangskode giver besked, rigtig viser Overblik", async () => {
