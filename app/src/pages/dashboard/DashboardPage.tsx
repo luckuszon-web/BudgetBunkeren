@@ -1,4 +1,3 @@
-import { PageHeader } from "@/components/layout/PageHeader";
 import { PeriodPicker } from "@/components/layout/PeriodPicker";
 import { useMemo, useState, type ReactNode } from "react";
 import { LayoutGrid, Plus, RotateCcw } from "lucide-react";
@@ -60,16 +59,20 @@ export function DashboardPage() {
   };
   return (
     <>
-      <PageHeader title="Overblik" subtitle={<SyncStatus />} action={
-        <div className="flex items-center gap-2">
-          <button type="button" aria-label="Tilføj kontantkøb" title="Tilføj kontantkøb" onClick={() => setCash(true)}
-            className="grid size-10 place-items-center rounded-lg border border-border bg-card text-muted-foreground hover:bg-accent"><Plus size={18} /></button>
-          <button type="button" aria-label="Tilpas forsiden" aria-pressed={editing} onClick={() => setEditing((e) => !e)}
-            className={`grid size-10 place-items-center rounded-lg border border-border ${editing ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:bg-accent"}`}>
-            <LayoutGrid size={18} />
-          </button>
-          <PeriodPicker />
-        </div>} />
+      {/* Mobil: titel med + og Tilpas til højre, periodevælger på egen linje. Computer: alt på én linje som før. */}
+      <div className="mb-5 flex flex-wrap items-center gap-2 md:items-end md:gap-3">
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-2xl font-semibold md:text-3xl">Overblik</h1>
+          <div className="mt-1 text-sm text-muted-foreground"><SyncStatus /></div>
+        </div>
+        <button type="button" aria-label="Tilføj kontantkøb" title="Tilføj kontantkøb" onClick={() => setCash(true)}
+          className="grid size-10 shrink-0 place-items-center rounded-full border border-border bg-card text-foreground hover:bg-muted"><Plus size={18} /></button>
+        <button type="button" aria-label="Tilpas forsiden" title="Tilpas forsiden" aria-pressed={editing} onClick={() => setEditing((e) => !e)}
+          className={`grid size-10 shrink-0 place-items-center rounded-full border ${editing ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:bg-muted"}`}>
+          <LayoutGrid size={18} />
+        </button>
+        <div className="basis-full md:basis-auto"><PeriodPicker /></div>
+      </div>
       {!editing && <><MonthCheckCard /><GettingStartedCard /><AlertBar /><ReportCard /></>}
       <DashGrid dash={dash} cards={cards} editing={editing} />
       <ManualDialog open={cash} onClose={() => setCash(false)} />
