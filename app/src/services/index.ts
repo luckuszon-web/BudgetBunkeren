@@ -14,6 +14,7 @@ import { createServerApi } from "./server-api";
 import { createSettingsRepository } from "./settings-repository";
 import { createStocksRepository } from "./stocks-repository";
 import { createStockAnalysisRepository } from "./stock-analysis-repository";
+import { createStockWatchRepository } from "./stock-watch-repository";
 
 export interface AppServices {
   repo: ReturnType<typeof createFinanceRepository>;
@@ -31,6 +32,8 @@ export interface AppServices {
   stocks: ReturnType<typeof createStocksRepository>;
   /** Fuld aktieanalyse: regnskab, nyheder og AI-vurdering (kun offentlige data). */
   stockAnalysis: ReturnType<typeof createStockAnalysisRepository>;
+  /** Smart Watchlist: fulgte aktier og alarmer (serveren tjekker dem efter børsernes lukning). */
+  stockWatch: ReturnType<typeof createStockWatchRepository>;
 }
 let services: AppServices | null = null;
 
@@ -46,6 +49,7 @@ export function getServices() {
     macro: createMacroRepository(undefined, undefined, undefined, () => server.markets()),
     stocks: createStocksRepository((b) => server.stocks(b)),
     stockAnalysis: createStockAnalysisRepository((b) => server.stocks(b), (d) => server.analyzeStock(d)),
+    stockWatch: createStockWatchRepository(sb),
   };
   return services;
 }

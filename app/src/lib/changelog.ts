@@ -1,5 +1,11 @@
 /** "Nyt i appen" – nyeste først. `id` stiger (dato + løbenummer); nye punkter vises én gang efter en opdatering. */
 export const CHANGELOG: { id: string; date: string; title: string; items: string[] }[] = [
+  { id: "2026-12-29-1", date: "2026-12-29", title: "Watchlist med alarmer", items: [
+    "Aktier → \"Watchlist og alarmer\": de aktier, du følger, med status (interessant, afventer køb, ejer), note, købspris, kursmål og stop-loss.",
+    "Lav alarmer på kurs, RSI, MACD, glidende gennemsnit, Bollinger, trend, teknisk score og nyheder – også kombineret (OG/ELLER/mindst N), dagligt eller ugentligt, én gang eller hver gang.",
+    "Serveren tjekker alarmerne efter børsernes lukning og sender en kort besked. Den holder også øje med store ændringer i den tekniske score, vigtige nyheder og nye regnskaber.",
+    "Kræver en databaseopdatering (opdater.html). Beskederne slås til/fra under Notifikationer → Aktiealarmer.",
+  ] },
   { id: "2026-12-28-1", date: "2026-12-28", title: "Score på aktielisten + Find aktier", items: [
     "Ny screener: Aktier → \"Find aktier\" gennemgår over 100 aktier i Danmark, Norden, Europa og USA (+ Yahoos lister som \"undervurderet vækst\") og viser dem med de højeste scorer – emner at kigge nærmere på.",
     "Hver aktie viser nu sin score i listen: samlet score, hvis du har lavet en fuld analyse – ellers den tekniske score ud fra kursen.",

@@ -5,6 +5,7 @@ import { admin, categorize, cors, json, syncAll, userFromRequest } from "../_sha
 import { dkHour, sendDigests } from "../_shared/digest.ts";
 import { sendRenewalReminders } from "../_shared/renewal.ts";
 import { sendTaxReminders } from "../_shared/tax-reminder.ts";
+import { runStockWatch } from "../_shared/stock-watch-run.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -17,6 +18,8 @@ Deno.serve(async (req) => {
         if (dkHour() !== 12) return json({ ok: true, skipped: "ikke kl. 12 i Danmark" });
         return json({ ok: true, digests: await sendDigests(admin()) });
       }
+      // Smart Watchlist: aktiealarmer (planlagt kl. 17:45 og 22:15 UTC på hverdage – migration 025)
+      if (body.action === "stocks") return json(await runStockWatch(admin()));
       // Påmindelse om at forny bankadgangen (før hentningen, så en fejl i hentningen ikke stopper den)
       let renewals: unknown = null;
       try { renewals = await sendRenewalReminders(admin()); } catch (e) { console.warn("Fornyelsespåmindelse fejlede", e); }

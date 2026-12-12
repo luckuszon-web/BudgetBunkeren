@@ -40,3 +40,11 @@ describe("Yahoo regnskab og nyheder (server)", () => {
     expect(news[0]!.link).toBe("");
   });
 });
+
+describe("Yahoo: åben børs", () => {
+  it("seneste dag markeres som ikke afsluttet, mens børsen er åben", () => {
+    const t = 1797004771, raw = { chart: { result: [{ meta: { symbol: "X", currency: "DKK", gmtoffset: 3600, currentTradingPeriod: { regular: { start: t - 3600, end: t + 3600 } } }, timestamp: [t - 86400, t], indicators: { quote: [{ close: [1, 2] }] } }] } };
+    expect(parseChart(raw, t * 1000)!.live).toBe(true);
+    expect(parseChart(raw, (t + 7200) * 1000)!.live).toBeUndefined();
+  });
+});

@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/Card";
 import { useFinance } from "@/features/finance-store";
 import { useAction, useServices } from "@/features/services-context";
 import { SCREEN_SOURCES, screenRows } from "@/features/stock-screener";
+import { useStockWatch } from "@/features/stock-watch";
 import type { StockChart } from "@/services/stocks-repository";
 import { StockDialog } from "./StockDialog";
 import { StockRow } from "./StockRow";
@@ -18,14 +19,14 @@ let last: { sources: string[]; charts: StockChart[] } | null = null;
 export function ScreenerPage() {
   const { state, actions } = useFinance();
   const { stocks, stockAnalysis } = useServices();
-  const watch = state.data?.prefs?.stockWatch ?? [];
+  const wl = useStockWatch({ symbols: state.data?.prefs?.stockWatch ?? [], clear: () => actions.setPrefs({ stockWatch: [] }) }), watch = wl.symbols;
   const [sources, setSources] = useState<string[]>(last?.sources ?? ["dk", "norden", "europa", "usa"]);
   const [charts, setCharts] = useState<StockChart[] | null>(last?.charts ?? null);
   const [uptrend, setUptrend] = useState(false), [minScore, setMinScore] = useState(0), [progress, setProgress] = useState(""), [open, setOpen] = useState<string | null>(null);
   const act = useAction();
   const rows = useMemo(() => (charts ? screenRows(charts, stockAnalysis.list(), { uptrend, minScore }) : []), [charts, uptrend, minScore, stockAnalysis]);
   const toggleSource = (id: string) => setSources((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
-  const toggleWatch = (sym: string) => actions.setPrefs({ stockWatch: watch.includes(sym) ? watch.filter((w) => w !== sym) : [...watch, sym].slice(-60) });
+  const toggleWatch = (sym: string) => { const c = charts?.find((x) => x.symbol === sym); void wl.toggle(sym, c && { name: c.name, currency: c.currency }).catch((e) => actions.notify("error", e instanceof Error ? e.message : String(e))); };
 
   const scan = () => act.run(async () => {
     setProgress("Finder aktier …");

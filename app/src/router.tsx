@@ -22,6 +22,7 @@ const routes = [
   createRoute({ getParentRoute: () => root, path: "/faelles", component: lazyRouteComponent(() => import("@/pages/pot/PotPage"), "PotPage") }),
   createRoute({ getParentRoute: () => root, path: "/samfund", component: lazyRouteComponent(() => import("@/pages/macro/MacroPage"), "MacroPage") }),
   createRoute({ getParentRoute: () => root, path: "/aktier", component: lazyRouteComponent(() => import("@/pages/stocks/StocksPage"), "StocksPage") }),
+  createRoute({ getParentRoute: () => root, path: "/aktier/watchlist", component: lazyRouteComponent(() => import("@/pages/stocks/watch/WatchlistPage"), "WatchlistPage") }),
   createRoute({ getParentRoute: () => root, path: "/aktier/find", component: lazyRouteComponent(() => import("@/pages/stocks/ScreenerPage"), "ScreenerPage") }),
   createRoute({ getParentRoute: () => root, path: "/aktier/analyse", component: lazyRouteComponent(() => import("@/pages/stocks/analysis/StockAnalysisPage"), "StockAnalysisPage"),
     validateSearch: (s: Record<string, unknown>): { s?: string } => (typeof s.s === "string" && /^[A-Za-z0-9.\-^=]{1,20}$/.test(s.s) ? { s: s.s } : {}) }),

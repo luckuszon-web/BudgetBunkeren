@@ -3,12 +3,12 @@ export const SYMBOL_RE = /^[A-Za-z0-9.\-^=]{1,20}$/;
 export const chartUrl = (s: string) => `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(s)}?range=2y&interval=1d`;
 export const searchUrl = (q: string) => `https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=8&newsCount=0`;
 
-export interface Chart { symbol: string; name: string; currency: string; exchange: string; price: number; d: string[]; c: number[] }
+export interface Chart { symbol: string; name: string; currency: string; exchange: string; price: number; d: string[]; c: number[]; /** Børsen er åben – seneste dag er ikke afsluttet. */ live?: boolean }
 
 const round = (v: number) => (Math.abs(v) >= 10 ? Math.round(v * 100) / 100 : Math.round(v * 10000) / 10000);
 
 /** Yahoo-svar → datoer (børsens lokale dato) og lukkekurser; dage uden kurs springes over. */
-export function parseChart(raw: unknown): Chart | null {
+export function parseChart(raw: unknown, now = Date.now()): Chart | null {
   const r = (raw as { chart?: { result?: unknown[] } })?.chart?.result?.[0] as {
     meta?: Record<string, unknown>; timestamp?: number[]; indicators?: { quote?: { close?: (number | null)[] }[] };
   } | undefined;
@@ -24,7 +24,10 @@ export function parseChart(raw: unknown): Chart | null {
   });
   if (!c.length) return null;
   const price = typeof m.regularMarketPrice === "number" ? round(m.regularMarketPrice) : c[c.length - 1]!;
+  const reg = (m.currentTradingPeriod as { regular?: { start?: number; end?: number } } | undefined)?.regular;
+  const live = !!reg?.start && !!reg.end && now >= reg.start * 1000 && now < reg.end * 1000 && d[d.length - 1] === new Date((reg.start + off) * 1000).toISOString().slice(0, 10);
   return {
+    ...(live ? { live: true } : {}),
     symbol: String(m.symbol ?? ""), name: String(m.longName ?? m.shortName ?? m.symbol ?? "").trim().slice(0, 80),
     currency: String(m.currency ?? ""), exchange: String(m.fullExchangeName ?? m.exchangeName ?? ""), price, d, c,
   };

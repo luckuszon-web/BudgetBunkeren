@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useSearch } from "@tanstack/react-router";
-import { ChevronLeft, Sparkles } from "lucide-react";
+import { ChevronLeft, Sparkles, Star } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -11,9 +11,10 @@ import { macroSummary } from "@/features/macro-summary";
 import { useAction, useResource, useServices } from "@/features/services-context";
 import { analysisPayload } from "@/features/stock-analysis-payload";
 import { keyFinancials } from "@/features/stock-fundamentals";
-import { areaScores, conflicts } from "@/features/stock-score";
+import { areaScores, conflicts, totalScore } from "@/features/stock-score";
 import { technicalAnalysis } from "@/features/stock-technical";
 import { STOCK_INDEXES } from "@/features/stock-universe";
+import { useStockWatch } from "@/features/stock-watch";
 import { fmtPct, fmtPrice, shortName, toneOf } from "@/features/stock-view";
 import { todayIso } from "@/lib/today";
 import type { SavedAnalysis } from "@/services/schemas-stocks";
@@ -33,7 +34,7 @@ export function StockAnalysisPage() {
   const data = useResource((sv) => (chart ? sv.stockAnalysis.data(symbol, shortName(chart), chart.currency).catch(() => null) : Promise.resolve(null)), [chart?.symbol]);
   const macro = useResource((sv) => sv.macro.load().catch(() => sv.macro.cached()));
   const [saved, setSaved] = useState<SavedAnalysis | null>(() => stockAnalysis.list().find((a) => a.symbol === symbol) ?? null);
-  const act = useAction();
+  const act = useAction(), wl = useStockWatch(), watched = wl.has(symbol);
   const tech = useMemo(() => (chart ? technicalAnalysis(chart) : null), [chart]);
   const fin = useMemo(() => (chart && data.data?.fundamentals?.annual.length ? keyFinancials(data.data.fundamentals, chart.price, chart.currency, data.data.fx) : null), [chart, data.data]);
   const ai = saved?.ai ?? null;
@@ -47,7 +48,10 @@ export function StockAnalysisPage() {
     const res = await stockAnalysis.analyze(payload);
     const a: SavedAnalysis = { symbol, name: shortName(chart), currency: chart.currency, date: todayIso(), price: chart.price, technical: tech.score, ai: res };
     stockAnalysis.save(a); setSaved(a);
+    // Følger man aktien, gemmes et sammendrag på watchlisten (score, anbefaling, kurs) – fejl her stopper ikke analysen
+    if (wl.has(symbol)) await wl.saveWatch({ symbol, last_analysis: { date: a.date, score: totalScore(areaScores(tech.score, res)), technical: tech.score, recommendation: res.recommendation, price: chart.price } }).catch(() => undefined);
   });
+  const follow = () => act.run(async () => { if (chart) await wl.toggle(symbol, { name: chart.name, currency: chart.currency }); });
 
   if (!symbol) return <p className="text-sm text-muted-foreground">Vælg en aktie under <Link to="/aktier" className="text-primary">Aktier</Link>.</p>;
   return (
@@ -66,6 +70,8 @@ export function StockAnalysisPage() {
           )}
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="primary" icon={<Sparkles size={16} />} onClick={() => void run()} disabled={act.busy || data.loading}>{act.busy ? "Analyserer … (op til 1½ min.)" : ai ? "Lav ny vurdering" : "Lav samlet vurdering"}</Button>
+            {wl.ready && <Button icon={<Star size={16} className={watched ? "fill-current text-warning" : ""} />} onClick={() => void follow()} disabled={act.busy}>{watched ? "Følger" : "Følg"}</Button>}
+            {watched && <Link to="/aktier/watchlist" className="text-sm font-medium text-primary">Alarmer</Link>}
             {saved && <span className="text-xs text-muted-foreground">Seneste vurdering: {saved.date} ved kurs {fmtPrice(saved.price, saved.currency)}</span>}
           </div>
           {act.error && <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{act.error}</p>}

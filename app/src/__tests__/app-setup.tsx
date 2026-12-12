@@ -1,6 +1,7 @@
 import { render } from "@testing-library/react";
 import { createLocalReceiptScans } from "@/services/receipt-scans-repository";
 import { createStocksRepository } from "@/services/stocks-repository";
+import { createLocalStockWatch } from "@/services/stock-watch-repository";
 import { createStockAnalysisRepository } from "@/services/stock-analysis-repository";
 import { createMemoryHistory } from "@tanstack/react-router";
 import { vi } from "vitest";
@@ -75,6 +76,7 @@ export function setup(path = "/", { signedIn = true, mfa = false, boot, sessions
     mfaEnroll: vi.fn(), mfaConfirm: vi.fn(), mfaDisable: vi.fn(), changePassword: vi.fn(async () => {}), resetPassword: vi.fn(async () => {}) });
   const macro = { cached: () => null, load: vi.fn(async () => macroFixture) };
   const receiptScans = createLocalReceiptScans("test-scans");
+  const stockWatch = createLocalStockWatch("test-watch");
   // Falske kurser: Novo falder 40 % (signal), resten stiger roligt
   const fakeChart = (symbol: string) => {
     const n = 300, d = Array.from({ length: n }, (_, i) => new Date(Date.UTC(2025, 8, 1) + i * 864e5).toISOString().slice(0, 10));
@@ -95,7 +97,7 @@ export function setup(path = "/", { signedIn = true, mfa = false, boot, sessions
     buyZone: { low: 300, high: 320, text: "Ved tidligere støtte." }, confidence: { score: 6, text: "Rimelige data." },
     news: [{ title: "Novo cuts outlook", impact: "negativ", horizon: "lang", kind: "fakta" }], missing: ["Ordrebeholdning"],
   })), localStorage);
-  render(<App services={{ auth, repo, plan, pots, server, settings, receipts, receiptScans, macro, stocks, stockAnalysis } as never} history={history} today={() => "2026-11-16"} boot={boot} />);
-  return { auth: authAll, repo, plan, pots, server, settings, receipts, receiptScans, macro, stocks, stockAnalysis };
+  render(<App services={{ auth, repo, plan, pots, server, settings, receipts, receiptScans, macro, stocks, stockAnalysis, stockWatch } as never} history={history} today={() => "2026-11-16"} boot={boot} />);
+  return { auth: authAll, repo, plan, pots, server, settings, receipts, receiptScans, macro, stocks, stockAnalysis, stockWatch };
 }
 
