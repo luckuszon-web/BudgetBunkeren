@@ -2,13 +2,15 @@
 // Grundinstruktion: prompt.ts. Satser/pejlemærker/formler: knowledge.ts.
 // Siden sender spørgsmålet + et sammendrag af din økonomi (tal pr. måned og kategori, faste udgifter, mål, formue)
 // og de nyeste samfundstal. Desuden små opgaver (tasks.ts): mode "macro" (forklar samfundstallene), "names" (butiksnavne)
-// og "receipt" (læs et kvitteringsfoto → varelinjer med gruppe og kategori; billedet gemmes ikke).
+// "receipt" (læs et kvitteringsfoto → varelinjer med gruppe og kategori; billedet gemmes ikke)
+// og "stock" (fuld aktieanalyse ud fra offentlige kurs-, regnskabs-, nyheds- og markedstal – stock-task.ts).
 // Kun indloggede brugere kan kalde funktionen. API-nøglen ligger kun her (Supabase → Edge Functions → Secrets).
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { cors, json, userFromRequest } from "../_shared/common.ts";
 import { SYSTEM } from "./prompt.ts";
 import { knowledgeFor } from "./knowledge.ts";
 import { MACRO_SYSTEM, NAMES_SYSTEM, RECEIPT_SYSTEM, parseNames, receiptSchema } from "./tasks.ts";
+import { STOCK_SYSTEM, stockSchema } from "./stock-task.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -53,6 +55,20 @@ Deno.serve(async (req) => {
         messages: [{ role: "user", content: JSON.stringify(items) }],
       });
       return json({ names: parseNames(text(r), new Set(items.map((i: { key: string }) => i.key))) });
+    }
+
+    // Fuld aktieanalyse: kun offentlige data om aktien og markedet.
+    if (body.mode === "stock") {
+      const data = JSON.stringify(body.data ?? {});
+      if (data.length > 60_000) return json({ error: "For mange data." }, 413);
+      const r = await client.beta.messages.create({
+        model, max_tokens: 16000, output_config: { effort: "medium", format: { type: "json_schema", schema: stockSchema } },
+        betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
+        system: [{ type: "text", text: STOCK_SYSTEM }],
+        messages: [{ role: "user", content: "Data om aktien (JSON):\n" + data + "\n\nLav den samlede vurdering." }],
+      });
+      if (r.stop_reason === "refusal") return json({ error: "Analysen kunne ikke laves." }, 422);
+      try { return json({ analysis: JSON.parse(text(r)) }); } catch { return json({ error: "Analysen blev ikke færdig. Prøv igen." }, 502); }
     }
 
     // Kvitteringsscanning: ét foto + navnene på brugerens udgiftskategorier.

@@ -11,6 +11,7 @@ import { STOCK_GROUPS, STOCK_INDEXES, STOCK_UNIVERSE } from "@/features/stock-un
 import { fmtPct, toneOf, viewOf, watchList } from "@/features/stock-view";
 import { StockDialog } from "./StockDialog";
 import { StockRow } from "./StockRow";
+import { SavedAnalyses } from "./SavedAnalyses";
 import { StockSearch } from "./StockSearch";
 
 const h2 = "mb-2 mt-6 text-base font-semibold";
@@ -34,7 +35,7 @@ export function StocksPage() {
   return (
     <>
       <Link to="/samfund" className="mb-2 inline-flex items-center gap-1 text-sm text-primary"><ChevronLeft size={16} /> Samfundsøkonomi</Link>
-      <PageHeader title="Aktier" subtitle="Hold øje med – kursmønstre, ikke anbefalinger" />
+      <PageHeader title="Aktier" subtitle="Hold øje med kursmønstre – og lav en fuld analyse af en aktie" />
       {res.error && !res.data && <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{res.error}</p>}
       {!res.data ? (!res.error && <div className="grid gap-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-16" />)}</div>) : (
         <>
@@ -49,6 +50,7 @@ export function StocksPage() {
           <p className="mb-2 text-sm text-muted-foreground">Aktier, der lige nu gør noget usædvanligt – de nyeste øverst. Tryk for at se hvorfor.</p>
           <Card className="p-0">{shown.length ? <ul className="divide-y divide-border">{shown.map((v) => row(v.chart.symbol))}</ul> : <p className="p-4 text-sm text-muted-foreground">Ingen {onlyNew ? "nye " : ""}mønstre lige nu.</p>}</Card>
 
+          <SavedAnalyses />
           <h2 className={h2}>Dine aktier</h2>
           <Card className="p-0">
             {!!watch.length && <ul className="divide-y divide-border">{watch.map((s) => row(s))}</ul>}

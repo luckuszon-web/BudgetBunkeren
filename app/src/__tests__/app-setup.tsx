@@ -1,6 +1,7 @@
 import { render } from "@testing-library/react";
 import { createLocalReceiptScans } from "@/services/receipt-scans-repository";
 import { createStocksRepository } from "@/services/stocks-repository";
+import { createStockAnalysisRepository } from "@/services/stock-analysis-repository";
 import { createMemoryHistory } from "@tanstack/react-router";
 import { vi } from "vitest";
 import { App } from "@/App";
@@ -83,7 +84,18 @@ export function setup(path = "/", { signedIn = true, mfa = false, boot, sessions
   const stocks = createStocksRepository(vi.fn(async (b: Record<string, unknown>) => (b.action === "search"
     ? { hits: [{ symbol: "VWS.CO", name: "Vestas Wind Systems A/S", exchange: "Copenhagen", type: "EQUITY" }] }
     : { charts: (b.symbols as string[]).map(fakeChart) })), null);
-  render(<App services={{ auth, repo, plan, pots, server, settings, receipts, receiptScans, macro, stocks } as never} history={history} today={() => "2026-11-16"} boot={boot} />);
-  return { auth: authAll, repo, plan, pots, server, settings, receipts, receiptScans, macro, stocks };
+  const fundRow = (date: string, k: number) => ({ date, values: { revenue: 1000 * k, netIncome: 150 * k, ebit: 200 * k, ebitda: 260 * k, opCashFlow: 180 * k, fcf: 120 * k, debt: 300, cash: 200, currentAssets: 500, currentLiabilities: 400, equity: 900, shares: 10 } });
+  const stockAnalysis = createStockAnalysisRepository(vi.fn(async () => ({
+    fundamentals: { currency: "DKK", annual: [fundRow("2024-12-31", 1), fundRow("2025-12-31", 1.1)], quarterly: [], evEbitda: 12.5, evEbitdaDate: "2026-11-10" },
+    news: [{ date: "2026-11-12", publisher: "Reuters", title: "Novo cuts outlook", link: "https://example.com/a" }], fx: null,
+  })), vi.fn(async () => ({
+    recommendation: "Afvent", summary: "Stærk virksomhed i en teknisk nedtur.",
+    areas: { regnskab: { score: 80, data: "god", text: "Høj overskudsgrad." }, nyheder: { score: 35, data: "begrænset", text: "Nedjusteret forventning." }, marked: { score: 50, data: "god", text: "Neutralt marked." }, vaerdi: { score: 30, data: "god", text: "Dyr i forhold til væksten." } },
+    technical: "Nedtrend.", fundamental: "Solid.", shortTerm: "Usikkert.", longTerm: "Moderat.", risks: ["Konkurrence", "Priser", "Regulering"],
+    buyZone: { low: 300, high: 320, text: "Ved tidligere støtte." }, confidence: { score: 6, text: "Rimelige data." },
+    news: [{ title: "Novo cuts outlook", impact: "negativ", horizon: "lang", kind: "fakta" }], missing: ["Ordrebeholdning"],
+  })), localStorage);
+  render(<App services={{ auth, repo, plan, pots, server, settings, receipts, receiptScans, macro, stocks, stockAnalysis } as never} history={history} today={() => "2026-11-16"} boot={boot} />);
+  return { auth: authAll, repo, plan, pots, server, settings, receipts, receiptScans, macro, stocks, stockAnalysis };
 }
 

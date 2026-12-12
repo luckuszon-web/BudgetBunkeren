@@ -1,0 +1,48 @@
+/**
+ * Data til AI-vurderingen af én aktie: kun offentlige tal, som appen selv har hentet og beregnet (ingen af brugerens data).
+ * Holdes kompakt; tal rundes. Ren funktion; testes i stock-analysis.test.ts.
+ */
+import type { StockChart } from "@/services/stocks-repository";
+import type { AnalysisData } from "@/services/schemas-stocks";
+import type { KeyFinancials } from "./stock-fundamentals";
+import { stockStats } from "./stock-signals";
+import type { Technical } from "./stock-technical";
+
+const r = (v: number | null | undefined, d = 2) => (v == null || !Number.isFinite(v) ? null : Math.round(v * 10 ** d) / 10 ** d);
+const mio = (v: number | null) => (v == null ? null : Math.round(v / 1e6));
+const pct = (v: number | null) => (v == null ? null : r(v * 100, 1));
+
+export function analysisPayload(o: {
+  chart: StockChart; tech: Technical; fin: KeyFinancials | null; data: AnalysisData | null; indexes: StockChart[]; macro: unknown; today: string;
+}) {
+  const { chart, tech, fin } = o, s = stockStats(chart);
+  return {
+    dato_i_dag: o.today,
+    aktie: { symbol: chart.symbol, navn: chart.name, børs: chart.exchange, valuta: chart.currency, kurs: chart.price, kursdato: tech.date },
+    kursudvikling_pct: { "1_dag": pct(s.change1d), "1_måned": pct(s.change1m), "1_år": pct(s.change1y), fra_52u_top: pct(s.fromHigh) },
+    "52_uger": { top: s.high52, bund: s.low52 },
+    teknisk: {
+      appens_score_0_100: tech.score, trend: tech.trend, indikatorer: tech.values,
+      vurdering: tech.items.map((i) => ({ indikator: i.title, point: `${i.points}/${i.max}`, tekst: i.text })),
+      støtte: tech.levels.support, modstand: tech.levels.resistance,
+    },
+    regnskab: fin ? {
+      valuta: fin.currency, beløb_i: "mio.",
+      år: fin.years.map((y) => ({ periode_slut: y.date, omsætning: mio(y.revenue), vækst_pct: pct(y.growth), nettoresultat: mio(y.netIncome), overskudsgrad_pct: pct(y.netMargin),
+        ebit: mio(y.ebit), ebit_margin_pct: pct(y.ebitMargin), ebitda: mio(y.ebitda), driftens_pengestrøm: mio(y.opCashFlow), frit_cash_flow: mio(y.fcf),
+        gæld: mio(y.debt), likvider: mio(y.cash), current_ratio: r(y.currentRatio), egenkapital: mio(y.equity) })),
+      seneste_12_mdr: fin.ttm ? { til: fin.ttm.date, omsætning: mio(fin.ttm.revenue), nettoresultat: mio(fin.ttm.netIncome), ebit: mio(fin.ttm.ebit) } : null,
+      seneste_kvartal_mod_året_før_pct: fin.quarterGrowth ? { kvartal: fin.quarterGrowth.date, omsætning: pct(fin.quarterGrowth.revenue), nettoresultat: pct(fin.quarterGrowth.netIncome) } : null,
+      kvartaler: (o.data?.fundamentals?.quarterly ?? []).map((q) => ({ periode_slut: q.date, omsætning: mio(q.values.revenue ?? null), nettoresultat: mio(q.values.netIncome ?? null), ebit: mio(q.values.ebit ?? null) })),
+    } : "Mangler – Yahoo havde ingen regnskabstal for denne aktie.",
+    værdiansættelse: fin ? {
+      grundlag: fin.valuation.basis, markedsværdi_mio: mio(fin.valuation.marketCap), pe: r(fin.valuation.pe, 1), ps: r(fin.valuation.ps, 1), pb: r(fin.valuation.pb, 1),
+      fcf_afkast_pct: pct(fin.valuation.fcfYield), ev_ebitda: r(fin.valuation.evEbitda, 1), ev_ebitda_dato: o.data?.fundamentals?.evEbitdaDate ?? "", nettogæld_ebitda: r(fin.valuation.netDebtEbitda, 1),
+    } : "Mangler.",
+    nyheder: o.data?.news.length ? o.data.news.map((n) => ({ dato: n.date, kilde: n.publisher, overskrift: n.title })) : "Ingen nyheder fundet.",
+    marked: {
+      indeks: o.indexes.map((c) => { const x = stockStats(c); return { navn: c.symbol === "^OMXC25" ? "C25" : c.symbol === "^GSPC" ? "S&P 500" : c.name, "1_måned_pct": pct(x.change1m), "1_år_pct": pct(x.change1y), over_200_dages_snit: x.ma200 == null ? null : x.price > x.ma200 }; }),
+      samfundstal: o.macro ?? "Ikke hentet.",
+    },
+  };
+}

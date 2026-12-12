@@ -1,5 +1,11 @@
 /** "Nyt i appen" – nyeste først. `id` stiger (dato + løbenummer); nye punkter vises én gang efter en opdatering. */
 export const CHANGELOG: { id: string; date: string; title: string; items: string[] }[] = [
+  { id: "2026-12-27-1", date: "2026-12-27", title: "Fuld aktieanalyse", items: [
+    "Tryk på en aktie under Aktier → \"Fuld analyse\": teknisk analyse med SMA 50/200, EMA 20, RSI, MACD og Bollinger Bands – med grafer og point.",
+    "Regnskab (omsætning, overskud, EBIT/EBITDA, cash flow, gæld), værdiansættelse (P/E, EV/EBITDA m.fl.) og de seneste nyheder med dato.",
+    "\"Lav samlet vurdering\": AI giver point (0-100), anbefaling, kort/lang sigt, tre største risici, muligt købspunkt og hvor sikker den er – og advarer, hvis fx en stærk virksomhed er blevet for dyr.",
+    "Dine analyser gemmes under Aktier, sorteret efter point, så du kan sammenligne. Det er beslutningsstøtte – ikke personlig rådgivning.",
+  ] },
   { id: "2026-12-26-1", date: "2026-12-26", title: "Aktier – hold øje med", items: [
     "Mere → Aktier (eller fra Samfundsøkonomi): C25, store amerikanske og europæiske aktier med kurser fra Yahoo Finance.",
     "\"Hold øje med\" viser aktier, der lige nu gør noget usædvanligt – fx tæt på årets bund, stort fald fra toppen eller krydser 200-dages snittet. De nyeste øverst.",

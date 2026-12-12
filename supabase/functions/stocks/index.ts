@@ -1,7 +1,7 @@
 // Aktiekurser til "Aktier – hold øje med" (Samfundsøkonomi). Kun indloggede brugere. Henter fra Yahoo Finance
 // (åbne kursdata, ingen nøgle) – kun symboler og søgeord sendes videre, aldrig personlige data.
 import { cors, json, userFromRequest } from "../_shared/common.ts";
-import { SYMBOL_RE, chartUrl, parseChart, parseSearch, searchUrl, type Chart } from "../_shared/yahoo.ts";
+import { SYMBOL_RE, chartUrl, fundamentalsUrl, newsUrl, parseChart, parseFundamentals, parseNews, parseSearch, searchUrl, type Chart } from "../_shared/yahoo.ts";
 
 const HEADERS = { "User-Agent": "Mozilla/5.0 (budget-app)", Accept: "application/json" };
 const get = async (url: string) => {
@@ -19,6 +19,21 @@ Deno.serve(async (req) => {
       const q = String(body.q ?? "").trim().slice(0, 40);
       if (q.length < 2) return json({ hits: [] });
       return json({ hits: parseSearch(await get(searchUrl(q))) });
+    }
+    // "Fuld analyse": regnskabstal, nyheder og evt. valutakurs (når regnskabet er i en anden valuta end kursen)
+    if (body.action === "analysis") {
+      const symbol = String(body.symbol ?? ""), name = String(body.name ?? "").trim().slice(0, 60), currency = String(body.currency ?? "").slice(0, 5);
+      if (!SYMBOL_RE.test(symbol)) return json({ error: "Ukendt aktie." }, 400);
+      const [fund, news] = await Promise.all([
+        get(fundamentalsUrl(symbol)).then(parseFundamentals).catch(() => null),
+        get(newsUrl(name || symbol)).then((r) => parseNews(r, symbol)).catch(() => []),
+      ]);
+      let fx: number | null = null;
+      const from = fund?.currency ?? "", to = currency === "GBp" ? "GBP" : currency;
+      if (from && to && from !== to && /^[A-Z]{3}$/.test(from) && /^[A-Z]{3}$/.test(to)) {
+        fx = await get(chartUrl(`${from}${to}=X`)).then((r) => parseChart(r)?.price ?? null).catch(() => null);
+      }
+      return json({ fundamentals: fund, news, fx });
     }
     const symbols = [...new Set((Array.isArray(body.symbols) ? body.symbols : []).map(String).filter((s: string) => SYMBOL_RE.test(s)))].slice(0, 80) as string[];
     const charts: Chart[] = [];

@@ -15,3 +15,28 @@ describe("Yahoo-data (server)", () => {
     expect(hits).toEqual([{ symbol: "VWS.CO", name: "Vestas", exchange: "Copenhagen", type: "EQUITY" }]);
   });
 });
+
+import { parseFundamentals, parseNews } from "../../../supabase/functions/_shared/yahoo";
+describe("Yahoo regnskab og nyheder (server)", () => {
+  it("regnskabs-tidsserie → rækker pr. periode, valuta og EV/EBITDA", () => {
+    const pt = (asOfDate: string, raw: number, currencyCode = "EUR") => ({ asOfDate, currencyCode, reportedValue: { raw } });
+    const f = parseFundamentals({ timeseries: { result: [
+      { meta: { type: ["annualOperatingRevenue"] }, annualOperatingRevenue: [pt("2024-12-31", 100), null, pt("2025-12-31", 120)] },
+      { meta: { type: ["annualNetIncome"] }, annualNetIncome: [pt("2025-12-31", 12)] },
+      { meta: { type: ["quarterlyNetIncome"] }, quarterlyNetIncome: [pt("2026-09-30", 4)] },
+      { meta: { type: ["trailingEnterprisesValueEBITDARatio"] }, trailingEnterprisesValueEBITDARatio: [pt("2026-11-01", 9.123), pt("2026-11-20", 7.254)] },
+      { meta: { type: ["annualUkendt"] }, annualUkendt: [pt("2025-12-31", 1)] },
+    ] } });
+    expect(f.currency).toBe("EUR");
+    expect(f.annual).toEqual([{ date: "2024-12-31", values: { revenue: 100 } }, { date: "2025-12-31", values: { revenue: 120, netIncome: 12 } }]);
+    expect(f.quarterly).toEqual([{ date: "2026-09-30", values: { netIncome: 4 } }]);
+    expect(f).toMatchObject({ evEbitda: 7.25, evEbitdaDate: "2026-11-20" });
+    expect(parseFundamentals(null).annual).toEqual([]);
+  });
+  it("nyheder: dem om aktien foretrækkes, dubletter fjernes, kun https-links", () => {
+    const n = (title: string, t: number, rel: string[], link = "https://x.dk/" + t) => ({ title, providerPublishTime: t, publisher: "P", relatedTickers: rel, link });
+    const news = parseNews({ news: [n("Generelt marked", 1797000000, ["AAPL"]), n("Vestas vinder ordre", 1796900000, ["VWS.CO"]), n("Vestas vinder ordre", 1796800000, ["VWS.CO"]), n("Vestas aktie falder", 1797100000, ["VWS.CO"], "javascript:alert(1)")] }, "VWS.CO");
+    expect(news.map((x) => x.title)).toEqual(["Vestas aktie falder", "Vestas vinder ordre"]);
+    expect(news[0]!.link).toBe("");
+  });
+});

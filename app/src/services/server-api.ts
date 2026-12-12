@@ -68,6 +68,8 @@ export function createServerApi(sb: SupabaseClient) {
     markets: () => call<unknown>("markets"),
     /** Aktiekurser og søgning (Yahoo Finance via serveren). Valideres i stocks-repository. */
     stocks: (body: Record<string, unknown>) => call<unknown>("stocks", body),
+    /** AI-vurdering af én aktie ud fra offentlige kurs-, regnskabs-, nyheds- og markedstal. Valideres i stock-analysis-repository. */
+    analyzeStock: async (data: unknown) => (await call<{ analysis?: unknown }>("advisor", { mode: "stock", data })).analysis,
     /** AI forklarer sammenhængene i samfundstallene (kun offentlige tal sendes). */
     explainMacro: async (snapshot: unknown) => (await call<{ answer?: string }>("advisor", { mode: "macro", snapshot })).answer ?? "",
     /** AI foreslår pænere butiksnavne. Kun butikstekster sendes – ingen beløb eller datoer. Svar: nøgle → navn. */

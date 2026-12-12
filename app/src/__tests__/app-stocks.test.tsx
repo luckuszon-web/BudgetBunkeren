@@ -25,4 +25,20 @@ describe("Aktier – hold øje med", () => {
     await act(async () => { fireEvent.click(await screen.findByRole("button", { name: "Følg Vestas Wind Systems A/S" })); });
     await waitFor(() => expect(repo.savePrefs).toHaveBeenCalledWith(expect.objectContaining({ stockWatch: ["VWS.CO"] })), { timeout: 2000 });
   });
+  it("fuld analyse: teknisk med det samme, samlet vurdering med point, konflikter og konklusion – og gemmes til sammenligning", async () => {
+    setup("/aktier/analyse?s=NOVO-B.CO");
+    expect(await screen.findByRole("heading", { name: "Novo Nordisk" }, { timeout: 5000 })).toBeTruthy();
+    expect(await screen.findByText("1. Teknisk analyse")).toBeTruthy();
+    expect(screen.getByText(/SMA 50\/200 – trend/)).toBeTruthy();
+    expect(await screen.findByText("Novo cuts outlook")).toBeTruthy();
+    expect(screen.getByText("EV/EBITDA")).toBeTruthy();
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Lav samlet vurdering" })); });
+    expect(await screen.findByText("Samlet score")).toBeTruthy();
+    expect(screen.getAllByText("Afvent").length).toBeGreaterThan(0);
+    expect(screen.getByText(/Stærk virksomhed – men aktien virker dyr/)).toBeTruthy();
+    expect(screen.getByText("Muligt købspunkt")).toBeTruthy();
+    expect(screen.getByText(/300,00–320,00 DKK/)).toBeTruthy();
+    expect(screen.getByText((_, el) => el?.tagName === "P" && /negativ · langsigtet · fakta/.test(el.textContent ?? ""))).toBeTruthy();
+    expect(JSON.parse(localStorage.getItem("bb-stock-analyses")!)[0].symbol).toBe("NOVO-B.CO");
+  });
 });

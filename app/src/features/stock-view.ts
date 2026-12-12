@@ -21,3 +21,8 @@ export function viewOf(chart: StockChart): StockView {
 export function watchList(views: readonly StockView[]): StockView[] {
   return views.filter((v) => v.signals.length).sort((a, b) => a.fresh - b.fresh || b.signals[0]!.strength - a.signals[0]!.strength);
 }
+
+const MONTHS = ["jan", "feb", "mar", "apr", "maj", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
+/** Akse-mærker: hvert kvartal (eller hver måned ved korte perioder), årstal ved januar. */
+export const monthTicks = (dates: readonly string[], every = 3) => dates.flatMap((d, i) => (i > 0 && d.slice(5, 7) !== dates[i - 1]!.slice(5, 7) && (+d.slice(5, 7) - 1) % every === 0
+  ? [{ i, label: d.slice(5, 7) === "01" ? d.slice(0, 4) : MONTHS[+d.slice(5, 7) - 1]! }] : []));

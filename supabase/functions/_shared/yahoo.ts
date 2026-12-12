@@ -37,3 +37,64 @@ export function parseSearch(raw: unknown): SearchHit[] {
   return quotes.filter((q) => ["EQUITY", "ETF", "MUTUALFUND", "INDEX"].includes(String(q.quoteType)) && SYMBOL_RE.test(String(q.symbol ?? "")))
     .map((q) => ({ symbol: String(q.symbol), name: String(q.longname ?? q.shortname ?? q.symbol).trim().slice(0, 80), exchange: String(q.exchDisp ?? q.exchange ?? ""), type: String(q.quoteType) }));
 }
+
+// ---------- Til "Fuld analyse": regnskabstal (åben tidsserie) og nyheder ----------
+/** Felter fra Yahoos regnskabs-tidsserie (åben, ingen nøgle). Navn i appen → Yahoo-navn uden "annual"/"quarterly". */
+export const FUND_FIELDS = {
+  revenue: "OperatingRevenue", netIncome: "NetIncome", ebit: "EBIT", ebitda: "NormalizedEBITDA", opCashFlow: "OperatingCashFlow",
+  fcf: "FreeCashFlow", debt: "TotalDebt", cash: "CashAndCashEquivalents", currentAssets: "CurrentAssets",
+  currentLiabilities: "CurrentLiabilities", equity: "StockholdersEquity", shares: "OrdinarySharesNumber",
+} as const;
+export type FundField = keyof typeof FUND_FIELDS;
+const QUARTERLY: FundField[] = ["revenue", "netIncome", "ebit", "opCashFlow"];
+const FUND_TYPES = [
+  ...Object.values(FUND_FIELDS).map((f) => "annual" + f), ...QUARTERLY.map((k) => "quarterly" + FUND_FIELDS[k]), "trailingEnterprisesValueEBITDARatio",
+];
+export const fundamentalsUrl = (s: string) =>
+  `https://query1.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/${encodeURIComponent(s)}?type=${FUND_TYPES.join(",")}&period1=1500000000&period2=${Math.floor(Date.now() / 1000) + 86400}`;
+export const newsUrl = (q: string) => `https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=0&newsCount=12`;
+
+export interface FundRow { date: string; values: Partial<Record<FundField, number>> }
+export interface Fundamentals { currency: string; annual: FundRow[]; quarterly: FundRow[]; evEbitda: number | null; evEbitdaDate: string }
+
+/** Tidsserien → rækker pr. regnskabsperiode (ældste først). Højst 5 år og 6 kvartaler. */
+export function parseFundamentals(raw: unknown): Fundamentals {
+  const results = ((raw as { timeseries?: { result?: unknown[] } })?.timeseries?.result ?? []) as Record<string, unknown>[];
+  const byName = new Map<string, FundField>(Object.entries(FUND_FIELDS).map(([k, v]) => [v, k as FundField]));
+  const annual = new Map<string, FundRow>(), quarterly = new Map<string, FundRow>();
+  let currency = "", evEbitda: number | null = null, evEbitdaDate = "";
+  for (const r of results) {
+    const type = String((r.meta as { type?: string[] })?.type?.[0] ?? "");
+    const points = ((r[type] as unknown[]) ?? []).filter(Boolean) as { asOfDate?: string; currencyCode?: string; reportedValue?: { raw?: number } }[];
+    if (type === "trailingEnterprisesValueEBITDARatio") {
+      const last = points.filter((p) => Number.isFinite(p.reportedValue?.raw)).pop();
+      if (last) { evEbitda = Math.round(last.reportedValue!.raw! * 100) / 100; evEbitdaDate = String(last.asOfDate ?? ""); }
+      continue;
+    }
+    const m = /^(annual|quarterly)(.+)$/.exec(type), field = m ? byName.get(m[2]!) : undefined;
+    if (!m || !field) continue;
+    const target = m[1] === "annual" ? annual : quarterly;
+    for (const p of points) {
+      const v = p.reportedValue?.raw, date = String(p.asOfDate ?? "");
+      if (typeof v !== "number" || !Number.isFinite(v) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+      if (field !== "shares" && p.currencyCode && !currency) currency = p.currencyCode;
+      const row = target.get(date) ?? { date, values: {} };
+      row.values[field] = v; target.set(date, row);
+    }
+  }
+  const sorted = (m: Map<string, FundRow>, n: number) => [...m.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(-n);
+  return { currency, annual: sorted(annual, 5), quarterly: sorted(quarterly, 6), evEbitda, evEbitdaDate };
+}
+
+export interface NewsItem { date: string; publisher: string; title: string; link: string }
+/** Nyheder (nyeste først). Dem, der er knyttet til aktien, foretrækkes. */
+export function parseNews(raw: unknown, symbol: string): NewsItem[] {
+  const all = ((raw as { news?: Record<string, unknown>[] })?.news ?? []).filter((n) => typeof n.title === "string" && Number.isFinite(n.providerPublishTime));
+  const related = all.filter((n) => Array.isArray(n.relatedTickers) && (n.relatedTickers as string[]).includes(symbol));
+  const seen = new Set<string>();
+  return (related.length ? related : all)
+    .map((n) => ({ date: new Date(Number(n.providerPublishTime) * 1000).toISOString().slice(0, 10), publisher: String(n.publisher ?? "").slice(0, 60),
+      title: String(n.title).trim().slice(0, 200), link: /^https:\/\//.test(String(n.link ?? "")) ? String(n.link).slice(0, 500) : "" }))
+    .filter((n) => { const k = n.title.toLowerCase().slice(0, 60); if (seen.has(k)) return false; seen.add(k); return true; })
+    .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8);
+}
