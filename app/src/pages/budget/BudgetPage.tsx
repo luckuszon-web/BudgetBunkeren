@@ -22,6 +22,7 @@ import { SpreadBillsCard } from "./SpreadBillsCard";
 import { BudgetAccountCard } from "./BudgetAccountCard";
 import { UpcomingBillsCard } from "@/pages/dashboard/UpcomingBillsCard";
 import { SubscriptionsCard } from "./SubscriptionsCard";
+import { BudgetSplit } from "./BudgetSplit";
 
 export function BudgetPage() {
   const { state, derived, actions } = useFinance();
@@ -63,6 +64,7 @@ export function BudgetPage() {
                 <p className="mt-2 text-xs text-muted-foreground">Stregen viser, hvor langt vi er i perioden. {derived.overBudget.length ? `${derived.overBudget.length} over budget.` : "Ingen over budget."}</p>
               </>
             ) : <p className="text-sm text-muted-foreground">Du har ingen budgetter endnu. Sæt et budget på en kategori nedenfor.</p>}
+            <BudgetSplit d={derived} />
           </Card>
           {derived.budgets.length > 0 && (
             <Card title="Kategorier med budget" action={<Button variant="ghost" icon={<Layers size={14} />} className="min-h-8 px-2.5 text-xs" onClick={() => setGroupsOpen(true)}>Grupper</Button>}>
