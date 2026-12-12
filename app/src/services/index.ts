@@ -4,6 +4,7 @@
 import { getSupabase } from "@/lib/supabase/client";
 import { createAuthService } from "./auth-service";
 import { createFinanceRepository, type UserData } from "./finance-repository";
+import { createMacroRepository } from "./macro-repository";
 import { createOfflineCache } from "./offline-cache";
 import { createPlanRepository } from "./plan-repository";
 import { createPotRepository } from "./pot-repository";
@@ -19,6 +20,8 @@ export interface AppServices {
   settings: ReturnType<typeof createSettingsRepository>;
   server: ReturnType<typeof createServerApi>;
   receipts: ReturnType<typeof createReceiptsRepository>;
+  /** Offentlige samfundstal fra Danmarks Statistik (ingen personlige data). */
+  macro: ReturnType<typeof createMacroRepository>;
 }
 let services: AppServices | null = null;
 
@@ -29,7 +32,7 @@ export function getServices() {
   const repo = createFinanceRepository(sb, cache);
   services = {
     repo, auth: createAuthService(sb, () => cache.clearAll()), plan: createPlanRepository(sb), pots: createPotRepository(sb),
-    settings: createSettingsRepository(sb), server: createServerApi(sb), receipts: createReceiptsRepository(sb),
+    settings: createSettingsRepository(sb), server: createServerApi(sb), receipts: createReceiptsRepository(sb), macro: createMacroRepository(),
   };
   return services;
 }
@@ -43,4 +46,5 @@ export type { PotRepository } from "./pot-repository";
 export type { ServerApi } from "./server-api";
 export type { SettingsRepository, PushPrefs } from "./settings-repository";
 export type { ReceiptsRepository, Receipt } from "./receipts-repository";
+export type { MacroRepository, MacroData, MacroId, MacroPoint } from "./macro-repository";
 export type { AssetDraft, ChallengeDraft, GoalDraft, PotItemDraft } from "./schemas-plan";

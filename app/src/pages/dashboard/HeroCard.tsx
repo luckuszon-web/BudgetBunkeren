@@ -25,17 +25,17 @@ export function HeroCard({ d }: { d: FinanceDerived }) {
         <div className={`h-full rounded-full ${used > 1 ? "bg-destructive" : "bg-primary-foreground"}`} style={{ width: `${Math.min(100, used * 100)}%` }} />
       </div>
       <p className="mt-1 text-xs opacity-80">{Math.round(used * 100)} % af den forventede indkomst er brugt, bundet eller sat til side.</p>
-      <dl className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <div className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
         {([["income", "Forventet indkomst", a.expectedIncome], ["upcoming", "Faste regninger på vej", a.upcoming], ["spent", "Brugt", a.spent], ["saved", "Sat til side", a.saved]] as const).map(([k, l, v]) => (
           <div key={k} className="min-w-0">
             <button type="button" aria-expanded={open === k} aria-controls="hero-detalje" onClick={() => setOpen(open === k ? null : k)}
               className={`w-full rounded-xl px-3 py-2 text-left transition-colors ${open === k ? "bg-primary-foreground/25" : "bg-primary-foreground/10 hover:bg-primary-foreground/15"}`}>
-              <dt className="flex items-center justify-between gap-1 text-xs opacity-80"><span className="truncate">{l}</span><ChevronDown size={14} className={`shrink-0 transition-transform ${open === k ? "rotate-180" : ""}`} /></dt>
-              <dd className="font-medium num"><Money value={v} /></dd>
+              <span className="flex items-center justify-between gap-1 text-xs opacity-80"><span className="truncate">{l}</span><ChevronDown size={14} className={`shrink-0 transition-transform ${open === k ? "rotate-180" : ""}`} /></span>
+              <span className="block font-medium num"><Money value={v} /></span>
             </button>
           </div>
         ))}
-      </dl>
+      </div>
       {open && details && <div id="hero-detalje" role="region" aria-label="Detaljer" className="mt-3 rounded-xl bg-primary-foreground/10 p-2"><HeroDetail k={open} d={details} /></div>}
       {a.incomeMissing > 0 && <p className="mt-3 text-xs opacity-80">Der mangler endnu <Money value={a.incomeMissing} /> i indkomst i forhold til dit snit.</p>}
     </section>
@@ -54,17 +54,17 @@ function PeriodResult({ d }: { d: FinanceDerived }) {
     <section className="rounded-2xl bg-primary p-5 text-primary-foreground shadow-sm md:p-6" aria-label="Periodens resultat">
       <p className="text-sm opacity-80">Periodens resultat</p>
       <p className="mt-1 text-4xl font-semibold num"><Money value={t.inc - t.out - t.saved} signed /></p>
-      <dl className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <div className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
         {PERIOD_LABELS.map(([k, l]) => (
           <div key={k} className="min-w-0">
             <button type="button" aria-expanded={open === k} aria-controls="periode-detalje" onClick={() => setOpen(open === k ? null : k)}
               className={`w-full rounded-xl px-3 py-2 text-left transition-colors ${open === k ? "bg-primary-foreground/25" : "bg-primary-foreground/10 hover:bg-primary-foreground/15"}`}>
-              <dt className="flex items-center justify-between gap-1 text-xs opacity-80"><span className="truncate">{l}</span><ChevronDown size={14} className={`shrink-0 transition-transform ${open === k ? "rotate-180" : ""}`} /></dt>
-              <dd className="font-medium num"><Money value={t[k]} /></dd>
+              <span className="flex items-center justify-between gap-1 text-xs opacity-80"><span className="truncate">{l}</span><ChevronDown size={14} className={`shrink-0 transition-transform ${open === k ? "rotate-180" : ""}`} /></span>
+              <span className="block font-medium num"><Money value={t[k]} /></span>
             </button>
           </div>
         ))}
-      </dl>
+      </div>
       {open && <div id="periode-detalje" role="region" aria-label="Detaljer" className="mt-3 rounded-xl bg-primary-foreground/10 p-2">
         <p className="mb-1 px-2 text-xs font-medium opacity-80">{PERIOD_LABELS.find(([k]) => k === open)![1]} pr. kategori – tryk for posteringerne</p>
         <Parts key={open} parts={parts} empty={EMPTY[open]} />

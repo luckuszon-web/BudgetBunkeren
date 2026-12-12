@@ -1,5 +1,10 @@
 /** "Nyt i appen" – nyeste først. `id` stiger (dato + løbenummer); nye punkter vises én gang efter en opdatering. */
 export const CHANGELOG: { id: string; date: string; title: string; items: string[] }[] = [
+  { id: "2026-12-19-1", date: "2026-12-19", title: "Ny side: Samfundsøkonomi", items: [
+    "Under Mere: renten, inflationen, boligpriserne i København, ledigheden m.m. – hentet direkte fra Danmarks Statistik og Nationalbanken.",
+    "\"Hvad betyder det for dig\": din løn mod priserne, hvad +1 procentpoint i rente koster dig, og hvad inflationen tager af din opsparing.",
+    "\"Kæden\" forklarer, hvordan renten breder sig fra Nationalbanken ud til lån, boliger, forbrug og job – med grafer for de seneste 5 år.",
+  ] },
   { id: "2026-12-18-1", date: "2026-12-18", title: "Posteringer i nyt design", items: [
     "Posteringerne er delt op i dage med dagens sum – og ser mere ud som i en bank-app.",
     "\"Rediger\" er væk: tryk på ikonet for at skifte kategori, tryk på posteringen for detaljer (note, del op, slet), og hold fingeren på en postering for at vælge flere.",

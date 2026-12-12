@@ -5,6 +5,7 @@ import { App } from "@/App";
 import type { BootParams } from "@/lib/boot-params";
 import { RepositoryError } from "@/services";
 import { sampleData } from "@/features/__tests__/fixtures";
+import macroFixture from "@/features/__tests__/macro-fixture.json";
 
 window.scrollTo = (() => {}) as typeof window.scrollTo;
 window.confirm = () => true;
@@ -62,7 +63,8 @@ export function setup(path = "/", { signedIn = true, mfa = false, boot, sessions
   const history = createMemoryHistory({ initialEntries: [path] });
   const authAll = Object.assign(auth, { userInfo: vi.fn(async () => ({ email: "me@example.com", lastSignIn: null })), mfaEnabled: vi.fn(async () => false),
     mfaEnroll: vi.fn(), mfaConfirm: vi.fn(), mfaDisable: vi.fn(), changePassword: vi.fn(async () => {}), resetPassword: vi.fn(async () => {}) });
-  render(<App services={{ auth, repo, plan, pots, server, settings, receipts } as never} history={history} today={() => "2026-11-16"} boot={boot} />);
-  return { auth: authAll, repo, plan, pots, server, settings, receipts };
+  const macro = { cached: () => null, load: vi.fn(async () => macroFixture) };
+  render(<App services={{ auth, repo, plan, pots, server, settings, receipts, macro } as never} history={history} today={() => "2026-11-16"} boot={boot} />);
+  return { auth: authAll, repo, plan, pots, server, settings, receipts, macro };
 }
 

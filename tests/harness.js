@@ -84,6 +84,9 @@ async function setup(page, db, log){
     route.fulfill({ status:200, contentType: p.endsWith('.js')?'application/javascript':p.endsWith('.css')?'text/css':p.endsWith('.png')?'image/png':p.endsWith('.webmanifest')?'application/manifest+json':'text/html', body: fs.readFileSync(f) });
   });
   await page.addInitScript(([k,s])=>localStorage.setItem(k, s), ['sb-xqxgnfwwkdlgcatyajhx-auth-token', JSON.stringify(session)]);
+  // Samfundsøkonomi: faste tal fra Danmarks Statistik (hentet 16/11-2026 kl. 8) i stedet for netværket
+  await page.route('https://api.statbank.dk/**', (route) => route.fulfill({ status: 503, body: 'offline i test' }));
+  await page.addInitScript((m)=>{ if (!localStorage.getItem('bb-macro-v1')) localStorage.setItem('bb-macro-v1', m); }, fs.readFileSync(path.join(__dirname,'..','app','src','features','__tests__','macro-fixture.json'),'utf8'));
 }
 async function open(opts={}){
   const browser = await chromium.launch();
