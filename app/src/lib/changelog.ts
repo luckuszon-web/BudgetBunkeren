@@ -1,5 +1,11 @@
 /** "Nyt i appen" – nyeste først. `id` stiger (dato + løbenummer); nye punkter vises én gang efter en opdatering. */
 export const CHANGELOG: { id: string; date: string; title: string; items: string[] }[] = [
+  { id: "2026-12-30-1", date: "2026-12-30", title: "Find aktier: flere aktier og bedre filtre", items: [
+    "Find aktier gennemgår nu over 300 aktier – også danske mellemstore, flere nordiske, europæiske og amerikanske – plus Yahoos skiftende lister som \"Dagens vindere\" og \"Små vækstselskaber\".",
+    "Filtrene viser antal, så du kan se, hvor mange der har fx 70+ eller er i optrend, før du vælger. Giver et filter ingen, står der hvorfor.",
+    "\"Søg igen med nye kurser\" henter friske kurser, \"Vis flere\" viser flere resultater, og du kan skjule dem, du allerede følger.",
+    "Du kan nu se, at der arbejdes: drejende ikon, når du søger, og trin og tid, mens AI laver den samlede vurdering.",
+  ] },
   { id: "2026-12-29-2", date: "2026-12-29", title: "AI foreslår alarmer", items: [
     "Efter en fuld analyse foreslår AI 3-5 alarmer ud fra analysens niveauer og signaler – med begrundelse, formål og hvad alarmen ikke fanger.",
     "Ret tallene, aktivér dem én ad gangen eller \"Aktivér alle anbefalede alarmer\". Intet slås til af sig selv.",

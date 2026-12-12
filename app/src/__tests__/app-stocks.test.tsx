@@ -81,15 +81,24 @@ describe("Aktier – hold øje med", () => {
   });
   it("screener: finder aktier i de valgte lister og viser de højeste scorer først", async () => {
     const { stocks } = setup("/aktier/find");
-    fireEvent.click(await screen.findByRole("button", { name: "Europa" }, { timeout: 5000 }));
-    fireEvent.click(screen.getByRole("button", { name: "USA – store" }));
+    // Kun Danmark C25 + mellemstore (fjern de øvrige standardlister)
+    for (const n of [/^Norden/, /^Europa/, /^USA – store/]) fireEvent.click(await screen.findByRole("button", { name: n }, { timeout: 5000 }));
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Find aktier" })); });
-    expect(await screen.findByText(/Højeste scorer \(\d+ af \d+\)/)).toBeTruthy();
+    expect(await screen.findByText(/Viser \d+ af \d+ · \d+ aktier gennemgået/)).toBeTruthy();
     const rows = screen.getAllByRole("button", { name: /^\d+ (samlet|teknisk) / });
     const nums = rows.map((r) => Number(/^(\d+)/.exec(r.textContent ?? "")![1]));
     expect(nums).toEqual([...nums].sort((a, b) => b - a));
     expect(stocks).toBeTruthy();
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "85" } });
+    // Filtrene virker med det samme; intet over 85 → forklaring + nulstil
+    fireEvent.click(screen.getByRole("radio", { name: /^85\+/ }));
     expect(screen.queryAllByRole("button", { name: /^\d+ (samlet|teknisk) / }).length).toBeLessThan(rows.length);
+    if (!screen.queryAllByRole("button", { name: /^\d+ (samlet|teknisk) / }).length) {
+      expect(screen.getByText(/den højeste har \d+/)).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Nulstil filtre" }));
+      expect(screen.getAllByRole("button", { name: /^\d+ (samlet|teknisk) / }).length).toBe(rows.length);
+    }
+    // Søg igen henter nye kurser
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Søg igen med nye kurser" })); });
+    expect(await screen.findByText(/aktier gennemgået/)).toBeTruthy();
   });
 });

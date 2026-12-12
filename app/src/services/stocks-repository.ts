@@ -44,8 +44,8 @@ export function createStocksRepository(remote: (body: Record<string, unknown>) =
      * Screener: mange aktier på én gang. Hentes i portioner af 60 og gemmes kun i hukommelsen (ikke på enheden),
      * så de mange kurser ikke fylder telefonens lager. Allerede gemte kurser genbruges.
      */
-    scan: async (symbols: readonly string[], onProgress?: (done: number, total: number) => void): Promise<StockChart[]> => {
-      const saved = read(), want = [...new Set(symbols)], fresh = (c?: StockChart) => !!c && now() - Date.parse(c.fetchedAt) <= TTL;
+    scan: async (symbols: readonly string[], onProgress?: (done: number, total: number) => void, force = false): Promise<StockChart[]> => {
+      const saved = read(), want = [...new Set(symbols)], fresh = (c?: StockChart) => !force && !!c && now() - Date.parse(c.fetchedAt) <= TTL;
       const missing = want.filter((s) => !fresh(saved[s]) && !fresh(memory.get(s)));
       let done = want.length - missing.length;
       onProgress?.(done, want.length);
@@ -61,7 +61,7 @@ export function createStocksRepository(remote: (body: Record<string, unknown>) =
       return want.flatMap((s) => { const c = fresh(saved[s]) ? saved[s] : memory.get(s); return c ? [c] : []; });
     },
     /** Symboler fra en af Yahoos færdige screener-lister (USA). */
-    screener: async (id: string): Promise<string[]> => z.object({ symbols: z.array(z.string().max(20)).max(60) }).parse(await remote({ action: "screener", id })).symbols,
+    screener: async (id: string): Promise<string[]> => z.object({ symbols: z.array(z.string().max(20)).max(100) }).parse(await remote({ action: "screener", id })).symbols,
     search: async (q: string): Promise<StockHit[]> => {
       if (q.trim().length < 2) return [];
       const res = z.object({ hits: z.array(z.unknown()) }).parse(await remote({ action: "search", q: q.trim().slice(0, 40) }));

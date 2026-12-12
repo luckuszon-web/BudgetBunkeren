@@ -3,7 +3,7 @@
 import { cors, json, userFromRequest } from "../_shared/common.ts";
 import { SYMBOL_RE, chartUrl, fundamentalsUrl, newsUrl, parseChart, parseFundamentals, parseNews, parseSearch, searchUrl, type Chart } from "../_shared/yahoo.ts";
 
-const SCREENERS = ["undervalued_large_caps", "undervalued_growth_stocks", "growth_technology_stocks", "most_actives"];
+const SCREENERS = ["undervalued_large_caps", "undervalued_growth_stocks", "growth_technology_stocks", "most_actives", "day_gainers", "aggressive_small_caps"];
 const HEADERS = { "User-Agent": "Mozilla/5.0 (budget-app)", Accept: "application/json" };
 const get = async (url: string) => {
   const res = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(15000) });
@@ -25,9 +25,9 @@ Deno.serve(async (req) => {
     if (body.action === "screener") {
       const id = String(body.id ?? "");
       if (!SCREENERS.includes(id)) return json({ error: "Ukendt liste." }, 400);
-      const raw = await get(`https://query1.finance.yahoo.com/v1/finance/screener/predefined/saved?scrIds=${id}&count=40`);
+      const raw = await get(`https://query1.finance.yahoo.com/v1/finance/screener/predefined/saved?scrIds=${id}&count=80`);
       const quotes = ((raw as { finance?: { result?: { quotes?: Record<string, unknown>[] }[] } })?.finance?.result?.[0]?.quotes ?? []);
-      return json({ symbols: quotes.filter((q) => q.quoteType === "EQUITY" && SYMBOL_RE.test(String(q.symbol ?? ""))).map((q) => String(q.symbol)).slice(0, 40) });
+      return json({ symbols: quotes.filter((q) => q.quoteType === "EQUITY" && SYMBOL_RE.test(String(q.symbol ?? ""))).map((q) => String(q.symbol)).slice(0, 80) });
     }
     // "Fuld analyse": regnskabstal, nyheder og evt. valutakurs (når regnskabet er i en anden valuta end kursen)
     if (body.action === "analysis") {

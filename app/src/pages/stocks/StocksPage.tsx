@@ -52,14 +52,16 @@ export function StocksPage() {
                 <p className={`text-lg font-semibold num ${toneOf(v.stats.change1d)}`}>{fmtPct(v.stats.change1d)}</p><p className="text-xs text-muted-foreground">1 år: <span className={`num ${toneOf(v.stats.change1y)}`}>{fmtPct(v.stats.change1y)}</span></p></Card>); })}
           </div>
 
-          <Link to="/aktier/find" className="mt-4 flex items-center gap-3 rounded-2xl border border-border bg-card p-4 hover:bg-accent/40">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary/15 text-primary"><Search size={18} /></span>
-            <span className="flex-1"><span className="block text-sm font-semibold">Find aktier</span><span className="block text-xs text-muted-foreground">Screener: led i Danmark, Norden, Europa og USA efter de højeste scorer</span></span>
-          </Link>
-          <Link to="/aktier/watchlist" className="mt-3 flex items-center gap-3 rounded-2xl border border-border bg-card p-4 hover:bg-accent/40">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary/15 text-primary"><Bell size={18} /></span>
-            <span className="flex-1"><span className="block text-sm font-semibold">Watchlist og alarmer</span><span className="block text-xs text-muted-foreground">{watch.length ? `${watch.length} aktier · ${wl.alerts.filter((a) => a.active).length} aktive alarmer` : "Følg aktier og få besked, når kurs eller signaler rammer dine niveauer"}</span></span>
-          </Link>
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            <Link to="/aktier/find" className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-3.5 transition-colors hover:bg-accent/40">
+              <span className="grid size-9 place-items-center rounded-xl bg-primary/15 text-primary"><Search size={17} /></span>
+              <span><span className="block text-sm font-semibold">Find aktier</span><span className="block text-xs text-muted-foreground">Screener med over 300 aktier</span></span>
+            </Link>
+            <Link to="/aktier/watchlist" className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-3.5 transition-colors hover:bg-accent/40">
+              <span className="grid size-9 place-items-center rounded-xl bg-primary/15 text-primary"><Bell size={17} /></span>
+              <span><span className="block text-sm font-semibold">Watchlist</span><span className="block text-xs text-muted-foreground">{watch.length ? `${watch.length} aktier · ${wl.alerts.filter((a) => a.active).length} alarmer` : "Følg aktier og få alarmer"}</span></span>
+            </Link>
+          </div>
           <div role="radiogroup" aria-label="Sortér aktierne" className="mt-6 flex gap-1 rounded-xl bg-muted p-1 text-sm">
             {([["nyeste", "Nyeste mønstre"], ["score", "Højeste score"]] as const).map(([k, t]) => (
               <button key={k} type="button" role="radio" aria-checked={sort === k} onClick={() => setSort(k)} className={`flex-1 rounded-lg px-3 py-1.5 font-medium ${sort === k ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}>{t}</button>
