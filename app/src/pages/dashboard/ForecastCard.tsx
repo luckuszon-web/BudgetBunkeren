@@ -4,13 +4,15 @@ import type { ForecastResult } from "@/lib/finance-engine";
 import { privateKey } from "@/lib/demo-mode";
 import { monthName } from "@/lib/today";
 import { useState } from "react";
+import { HelpCircle } from "lucide-react";
+import { ForecastExplainDialog } from "./ForecastExplainDialog";
 
 const KEY = "own-salary";
 const readOwn = () => { try { const v = Number(localStorage.getItem(privateKey(KEY))); return v > 0 ? v : null; } catch { return null; } };
 
 /** Prognose for næste måned: forventet løn − faste − variabelt snit − opsparing. */
 export function ForecastCard({ f: base, month }: { f: ForecastResult | null; month: string }) {
-  const [own, setOwn] = useState(readOwn), [edit, setEdit] = useState(false);
+  const [own, setOwn] = useState(readOwn), [edit, setEdit] = useState(false), [why, setWhy] = useState(false);
   // Eget lønskøn (fx provisionsløn): erstatter den beregnede løn i prognosen
   const f = base && own ? { ...base, expected: base.expected - base.salary.expected + own, low: base.low - base.salary.min + own, high: base.high - base.salary.max + own, salary: { ...base.salary, expected: own } } : base;
   const save = (v: string) => {
@@ -28,7 +30,7 @@ export function ForecastCard({ f: base, month }: { f: ForecastResult | null; mon
           <dl className="mt-4 space-y-1.5 text-sm">
             <Row k={own ? "Løn (dit skøn)" : "Løn (forventet)"} v={f.salary.expected} />
             <Row k="Faste udgifter" v={-f.fixedSum} />
-            <Row k="Variabelt forbrug (snit)" v={-f.variable.avg} />
+            <div className="flex justify-between gap-3"><dt><button type="button" onClick={() => setWhy(true)} className="inline-flex items-center gap-1 text-muted-foreground underline decoration-dotted underline-offset-2 hover:text-foreground">Variabelt forbrug ({f.variable.method === "median" ? "median" : "snit"})<HelpCircle size={13} aria-hidden /></button></dt><dd className="num"><Money value={-f.variable.avg} signed /></dd></div>
             {f.savedAvg > 0 && <Row k="Opsparing (snit)" v={-f.savedAvg} />}
           </dl>
           {edit ? (
@@ -42,6 +44,7 @@ export function ForecastCard({ f: base, month }: { f: ForecastResult | null; mon
           )}
         </>
       )}
+      {why && <ForecastExplainDialog onClose={() => setWhy(false)} />}
     </Card>
   );
 }

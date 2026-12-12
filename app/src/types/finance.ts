@@ -240,6 +240,8 @@ export interface UserPrefs {
   fixedCats?: string[];
   /** Fundne faste udgifter (nøgle), der ikke er faste. */
   fixedOff?: string[];
+  /** Prognosens variable forbrug: snit eller median af de 3 seneste måneder. */
+  forecastVar?: "avg" | "median";
   /** Måneder ("2026-11"), hvor månedens tjek er gennemført eller sprunget over. */
   monthChecks?: string[];
 }

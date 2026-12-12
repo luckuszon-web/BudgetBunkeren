@@ -1,5 +1,10 @@
 /** "Nyt i appen" – nyeste først. `id` stiger (dato + løbenummer); nye punkter vises én gang efter en opdatering. */
 export const CHANGELOG: { id: string; date: string; title: string; items: string[] }[] = [
+  { id: "2026-12-25-1", date: "2026-12-25", title: "Prognosen: rettet og forklaret", items: [
+    "Fejl rettet: kategorier, du selv har gjort til faste udgifter, blev også talt med i \"variabelt forbrug\" – nu tæller de kun én gang.",
+    "En første måned med halve data springes over i prognosen.",
+    "Tryk på \"Variabelt forbrug\" i prognosen for at se, hvorfor tallet er som det er – med knapper til at rette årsagerne (engangskøb, fast udgift, manglende kategori) og mulighed for at bruge median i stedet for snit.",
+  ] },
   { id: "2026-12-24-1", date: "2026-12-24", title: "Scan dine kvitteringer", items: [
     "Værktøjer → Kvitteringer: tag et billede af en kvittering, så læser AI varerne og fordeler dem på dine kategorier.",
     "Bankposteringen deles automatisk op – fx 137 kr. dagligvarer og 50 kr. husholdning fra samme Netto-tur.",

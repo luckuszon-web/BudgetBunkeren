@@ -1,13 +1,13 @@
 /** Forbrugskalender: variabelt forbrug pr. dag (uden faste regninger, opsparing og engangskøb) + pengefri dage i træk. */
 import type { FixedExpenseItem, IsoDate, Transaction, YearMonth } from "@/types/finance";
-import { daysInMonth, recurringKey, type Classifier } from "@/lib/finance-engine";
+import { daysInMonth, fixedMatcher, type Classifier } from "@/lib/finance-engine";
 
 export interface SpendDay { date: IsoDate; amount: number; future: boolean }
 export interface SpendCalendar { days: SpendDay[]; noSpendDays: number; bestStreak: number; currentStreak: number; max: number }
 
 export function spendCalendar(month: YearMonth, monthTxs: readonly Transaction[], fixed: readonly FixedExpenseItem[], c: Classifier, today: IsoDate): SpendCalendar {
-  const keys = new Set(fixed.map((f) => f.key)), per = new Map<string, number>();
-  for (const t of monthTxs) if (c.isExp(t) && !keys.has(recurringKey(t))) per.set(t.date, (per.get(t.date) ?? 0) - t.amount);
+  const isFixed = fixedMatcher(fixed, c), per = new Map<string, number>();
+  for (const t of monthTxs) if (c.isExp(t) && !isFixed(t)) per.set(t.date, (per.get(t.date) ?? 0) - t.amount);
   const days = Array.from({ length: daysInMonth(month) }, (_, i) => {
     const date = `${month}-${String(i + 1).padStart(2, "0")}`;
     return { date, amount: Math.max(0, per.get(date) ?? 0), future: date > today };

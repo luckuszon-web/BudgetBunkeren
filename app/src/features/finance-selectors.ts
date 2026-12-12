@@ -36,6 +36,8 @@ export interface FinanceDerived {
   overBudget: BudgetStatus[];
   score: HealthScoreResult;
   forecast: ForecastResult | null;
+  /** Første måned, der er sprunget over i prognosen, fordi data kun dækker en del af den. */
+  forecastSkipped: YearMonth | null;
   uncategorizedCount: number;
   insights: Insight[];
   /** Måneder med data, nyeste først. */
@@ -140,13 +142,17 @@ export function deriveFinance(data: UserData, period: PeriodSelection, filters: 
   const scoreCtx = { c, categories: data.categories, monthTxs, prevMonths, fixedExpenses, today, budgetSpent: (cat: Category, m: YearMonth) => spentIn(cat, [m]) };
   const score = scoreFor(period.gran === "month" ? period.key : thisMonth, scoreCtx);
 
-  const forecast = forecastNextMonth({ previousMonths: prevMonths(thisMonth, 6), monthTxs, recurring: fixedExpenses, salaryCategoryId,
+  // Den første måned med data er ofte kun halv (banken giver begrænset historik) – den springes over i prognosen
+  const first = calcTxs.reduce((m, t) => (t.date < m ? t.date : m), "9999");
+  const partialFirst = +first.slice(8, 10) > 7 ? monthOf(first) : null;
+  const prev7 = prevMonths(thisMonth, 7), forecastSkipped = partialFirst && prev7.length > 1 && prev7.includes(partialFirst) ? partialFirst : null;
+  const forecast = forecastNextMonth({ previousMonths: prev7.filter((m) => m !== forecastSkipped).slice(0, 6), monthTxs, varMethod: data.prefs?.forecastVar, recurring: fixedExpenses, salaryCategoryId,
     classifier: c, nextMonth: shiftMonth(thisMonth, 1), ownSalary });
 
   const uncategorizedCount = base.filter((t) => t.date >= range.from && t.date <= range.to && !c.effCat(t)).length;
   const insights = buildInsights({ classifier: c, categories: data.categories, monthTxs, today, period, budgets, fixedExpenses, uncategorizedCount });
   return {
-    insights, classifier: c, salaryCategoryId, calcTxs, listTxs, periodTotals, periodCalc, fixedExpenses, available: avail, budgets, overBudget, score, forecast,
+    insights, classifier: c, salaryCategoryId, calcTxs, listTxs, periodTotals, periodCalc, fixedExpenses, available: avail, budgets, overBudget, score, forecast, forecastSkipped,
     uncategorizedCount, monthsWithData, monthTxs, prevMonths, scoreCtx, spreadBills: spread.bills, rawTxs, realFixed, rawMonthTxs,
   };
 }

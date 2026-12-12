@@ -73,6 +73,7 @@ export const UserPrefsSchema = z.object({
   fixedCats: z.array(z.string().max(30)).max(200).optional(),
   fixedOff: z.array(z.string().max(200)).max(500).optional(),
   monthChecks: z.array(z.string().regex(/^\d{4}-\d{2}$/)).max(240).optional(),
+  forecastVar: z.enum(["avg", "median"]).optional(),
 });
 export const CadenceRow = z.object({ key: z.string().min(1).max(200), cadence: z.enum(["quarterly", "halfyear", "annual"]) });
 /** Validerer en liste rækker; ugyldige rækker springes over (og tælles), så én dårlig række ikke vælter appen. */

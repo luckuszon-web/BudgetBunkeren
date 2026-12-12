@@ -352,7 +352,7 @@ export function nextCharge(r: Pick<FixedExpenseItem, "key" | "day" | "cadence" |
 /** Månedens indtægt, faste og variable udgifter. */
 export function summarizeMonth(month: YearMonth, monthTxs: readonly Transaction[], fixedKeys: ReadonlySet<string>, c: Classifier): MonthSummary {
   const t = totals(monthTxs, c);
-  const fixed = sumOut(monthTxs.filter((x) => fixedKeys.has(recurringKey(x))), c);
+  const fixed = sumOut(monthTxs.filter((x) => fixedKeys.has(recurringKey(x)) || fixedKeys.has(catFixedKey(String(c.effCat(x) ?? "")))), c);
   return { month, income: t.inc, fixed, variable: t.out - fixed };
 }
 
@@ -471,11 +471,13 @@ export interface ForecastInput {
   nextMonth: YearMonth;
   /** Eget lønskøn for næste måned (fx provisionsløn). */
   ownSalary?: Dkk | null;
+  /** Variabelt forbrug: snit (standard) eller median (den midterste måned – ignorerer én skæv måned). */
+  varMethod?: "avg" | "median";
 }
 export interface ForecastResult {
   expected: Dkk; low: Dkk; high: Dkk;
   salary: { expected: Dkk; min: Dkk; avg: Dkk; max: Dkk; values: Dkk[]; day: number | null };
-  fixedSum: Dkk; variable: { avg: Dkk; min: Dkk; max: Dkk }; savedAvg: Dkk;
+  fixedSum: Dkk; variable: { avg: Dkk; min: Dkk; max: Dkk; method: "avg" | "median"; months: { month: YearMonth; amount: Dkk }[] }; savedAvg: Dkk;
 }
 /** Prognose for næste måned: løn (laveste/snit/højeste af op til 6 mdr., eller eget skøn) − faste − variabelt snit − opsparing. */
 export function forecastNextMonth(i: ForecastInput): ForecastResult | null {
@@ -491,19 +493,19 @@ export function forecastNextMonth(i: ForecastInput): ForecastResult | null {
   const day = salTx.length ? (fromEnd <= 3 ? dimN - fromEnd : Math.min(dimN, median(salTx.map((t) => +t.date.slice(8, 10))))) : null;
   const sAvg = avg(pos), sMin = pos.length ? Math.min(...pos) : 0, sMax = pos.length ? Math.max(...pos) : 0;
   const own = i.ownSalary ?? null;
-  const fixedKeys = new Set(i.recurring.map((r) => r.key));
+  const isFixed = fixedMatcher(i.recurring, c);
   // Kvartals- og årsbetalinger tæller med den måned, de forventes i
   const fixedSum = sum(i.recurring.filter((r) => expectedMonth(r, i.nextMonth) === i.nextMonth).map((r) => r.amount));
-  const varVals = full3.map((m) => { const r = i.monthTxs(m); return sumOut(r, c) - sumOut(r.filter((t) => fixedKeys.has(recurringKey(t))), c); });
+  const varVals = full3.map((m) => { const r = i.monthTxs(m); return sumOut(r, c) - sumOut(r.filter(isFixed), c); });
   const savedAvg = Math.max(0, avg(full3.map((m) => totals(i.monthTxs(m), c).saved)));
   const otherInc = avg(full3.map((m) => sum(i.monthTxs(m).filter((t) => t.amount > 0 && c.isInc(t) && !isSal(t)).map((t) => t.amount))));
   const base = otherInc - fixedSum - savedAvg;
   const exp = own ?? sAvg, lo = own ?? sMin, hi = own ?? sMax;
-  const vAvg = avg(varVals), vMin = Math.min(...varVals), vMax = Math.max(...varVals);
+  const method = i.varMethod === "median" ? "median" : "avg", vAvg = method === "median" ? median(varVals) : avg(varVals), vMin = Math.min(...varVals), vMax = Math.max(...varVals);
   return {
     expected: exp + base - vAvg, low: lo + base - vMax, high: hi + base - vMin,
     salary: { expected: exp, min: sMin, avg: sAvg, max: sMax, values: salVals, day },
-    fixedSum, variable: { avg: vAvg, min: vMin, max: vMax }, savedAvg,
+    fixedSum, variable: { avg: vAvg, min: vMin, max: vMax, method, months: full3.map((month, k) => ({ month, amount: varVals[k]! })) }, savedAvg,
   };
 }
 
