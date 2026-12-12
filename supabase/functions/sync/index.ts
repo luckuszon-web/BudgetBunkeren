@@ -1,14 +1,27 @@
 // Henter nye posteringer.
 // Kaldes hver nat af databasens planlægger (med x-sync-secret),
 // eller fra siden via knappen "Opdater nu" (med dit login).
-import { categorize, cors, json, syncAll, userFromRequest } from "../_shared/common.ts";
+import { admin, categorize, cors, json, syncAll, userFromRequest } from "../_shared/common.ts";
+import { dkHour, sendDigests } from "../_shared/digest.ts";
+import { sendRenewalReminders } from "../_shared/renewal.ts";
+import { sendTaxReminders } from "../_shared/tax-reminder.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
     const secret = Deno.env.get("SYNC_SECRET");
     if (secret && req.headers.get("x-sync-secret") === secret) {
-      return json({ ok: true, report: await syncAll() });
+      const body = await req.json().catch(() => ({}));
+      // Forbrugsoversigt kl. 12 dansk tid (planlagt kl. 10 og 11 UTC – kun den, der rammer kl. 12 her, sender)
+      if (body.action === "digest") {
+        if (dkHour() !== 12) return json({ ok: true, skipped: "ikke kl. 12 i Danmark" });
+        return json({ ok: true, digests: await sendDigests(admin()) });
+      }
+      // Påmindelse om at forny bankadgangen (før hentningen, så en fejl i hentningen ikke stopper den)
+      let renewals: unknown = null;
+      try { renewals = await sendRenewalReminders(admin()); } catch (e) { console.warn("Fornyelsespåmindelse fejlede", e); }
+      try { await sendTaxReminders(admin()); } catch (e) { console.warn("Fradragspåmindelse fejlede", e); }
+      return json({ ok: true, renewals, report: await syncAll() });
     }
     const user = await userFromRequest(req);
     if (!user) return json({ error: "Ikke logget ind" }, 401);

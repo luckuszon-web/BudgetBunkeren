@@ -4,12 +4,13 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { ReceiptReadSchema } from "./schemas-receipts";
 import type { CredentialsStatus, Invite } from "@/types/plan";
 import { RepositoryError, toRepositoryError } from "./finance-repository";
 import { AppIdInput, EmailInput, PemInput } from "./schemas-plan";
 
 export function createServerApi(sb: SupabaseClient) {
-  async function call<T = Record<string, unknown>>(fn: "bank-connect" | "sync" | "advisor", body: Record<string, unknown> = {}): Promise<T> {
+  async function call<T = Record<string, unknown>>(fn: "bank-connect" | "sync" | "advisor" | "markets", body: Record<string, unknown> = {}): Promise<T> {
     try {
       const { data, error } = await sb.functions.invoke(fn, { body });
       if (error) {
@@ -57,6 +58,22 @@ export function createServerApi(sb: SupabaseClient) {
       const r = await call<{ answer?: string; truncated?: boolean }>("advisor", { messages: msgs, context });
       return (r.answer ?? "") + (r.truncated ? "\n\n(Svaret blev afkortet.)" : "");
     },
+    /** Slet din konto og alle dine data (ikke ejeren). `confirm` skal være "SLET". */
+    deleteAccount: (confirm: string) => bank("delete-account", { confirm: z.literal("SLET", { errorMap: () => ({ message: "Skriv SLET for at bekræfte." }) }).parse(confirm) }),
+    /** Offentlig nøgle til notifikationer (null = ikke sat op på serveren). */
+    pushKey: async () => (await bank<{ key?: string | null }>("push-key")).key ?? null,
+    /** Send en testbesked til alle dine enheder. */
+    pushTest: async () => (await bank<{ sent?: number }>("push-test")).sent ?? 0,
+    /** Offentlige markedstal fra FRED (USA og aktieindeks) – hentes via serveren, da FRED ikke tillader kald fra browseren. Valideres i macro-repository. */
+    markets: () => call<unknown>("markets"),
+    /** AI forklarer sammenhængene i samfundstallene (kun offentlige tal sendes). */
+    explainMacro: async (snapshot: unknown) => (await call<{ answer?: string }>("advisor", { mode: "macro", snapshot })).answer ?? "",
+    /** AI foreslår pænere butiksnavne. Kun butikstekster sendes – ingen beløb eller datoer. Svar: nøgle → navn. */
+    aiNames: async (items: { key: string; eksempler: string[]; nu: string }[]) =>
+      z.record(z.string(), z.string().trim().min(1).max(60)).catch({}).parse((await call<{ names?: unknown }>("advisor", { mode: "names", items: items.slice(0, 150) })).names ?? {}),
+    /** AI læser et kvitteringsfoto (base64) → butik, dato, total og varelinjer med gruppe og en af dine kategorier. Billedet gemmes ikke. */
+    scanReceipt: async (image: string, media: string, categories: { id: string; name: string }[]) =>
+      ReceiptReadSchema.parse((await call<{ receipt?: unknown }>("advisor", { mode: "receipt", image, media, categories: categories.slice(0, 120) })).receipt ?? {}),
     /** Er AI-nøglen sat op på serveren? */
     advisorPing: async () => !!(await call<{ hasKey?: boolean }>("advisor", { ping: true })).hasKey,
   };

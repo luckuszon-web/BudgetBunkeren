@@ -9,11 +9,13 @@ describe("Ny app – resten", () => {
   it("Planlæg: nettoformue, mål og indbetaling", async () => {
     const { plan } = setup("/planlaeg");
     expect(await screen.findByText("15.000 kr.")).toBeTruthy();                 // 20.000 − 5.000
+    fireEvent.click(screen.getByRole("tab", { name: "Mål" }));
     expect(screen.getByText(/nås om 8 måneder/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Indbetal" }));
     fireEvent.change(screen.getByLabelText("Indbetal til Ferie"), { target: { value: "500" } });
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Indbetal" })); });
     expect(plan.saveGoal).toHaveBeenCalledWith(expect.objectContaining({ id: "g1", saved_amount: 2500 }));
+    fireEvent.click(screen.getByRole("tab", { name: "Gæld" }));
     expect(screen.getByText(/gældfri .* \(6 mdr\.\)/)).toBeTruthy();
   });
 
@@ -34,7 +36,7 @@ describe("Ny app – resten", () => {
     await act(async () => { fireEvent.change(within(bar).getByLabelText("Giv de valgte kategori"), { target: { value: "2" } }); });
     expect(repo.saveTransactionsBulk).toHaveBeenCalledWith(expect.any(Array), { category_id: "2" });
 
-    fireEvent.click(screen.getByRole("button", { name: "Kontant" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tilføj kontantkøb" }));
     const dlg = screen.getByRole("dialog", { name: "Kontant udgift" });
     fireEvent.change(within(dlg).getByLabelText("Beløb (kr.)"), { target: { value: "250" } });
     await act(async () => { fireEvent.click(within(dlg).getByRole("button", { name: "Gem" })); });
@@ -55,9 +57,9 @@ describe("Ny app – resten", () => {
     const { settings } = setup("/indstillinger/kategorier");
     fireEvent.click(await screen.findByRole("button", { name: /^Restaurant/ }));
     const dlg = screen.getByRole("dialog");
-    fireEvent.click(within(dlg).getByRole("button", { name: "Slet" }));
+    fireEvent.click(within(dlg).getByRole("button", { name: "Slet / slå sammen" }));
     fireEvent.change(within(dlg).getByLabelText("Flyt til"), { target: { value: "1" } });
-    await act(async () => { fireEvent.click(within(dlg).getByRole("button", { name: "Slet kategorien" })); });
+    await act(async () => { fireEvent.click(within(dlg).getByRole("button", { name: "Slå sammen" })); });
     expect(settings.deleteCategory).toHaveBeenCalledWith("me", "2", "1");
   });
 
@@ -79,10 +81,11 @@ describe("Ny app – resten", () => {
 describe("Posteringer: sortering", () => {
   it("største beløb først – og tilbage til nyeste først", async () => {
     setup("/posteringer");
-    await screen.findByLabelText("Sortér posteringer");
+    fireEvent.click(await screen.findByRole("button", { name: "Filtre" }));
     const amounts = () => screen.getAllByRole("listitem").map((li) => li.querySelector(".num")?.textContent ?? "").filter(Boolean);
     fireEvent.change(screen.getByLabelText("Sortér posteringer"), { target: { value: "amount-desc" } });
     expect(amounts()[0]).toBe("−11.250 kr.");
+    expect(screen.getByRole("button", { name: "Fjern filter: Største beløb først" })).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Sortér posteringer"), { target: { value: "amount-asc" } });
     expect(amounts()[0]).toBe("−272 kr.");
     fireEvent.change(screen.getByLabelText("Sortér posteringer"), { target: { value: "date-desc" } });
@@ -91,9 +94,10 @@ describe("Posteringer: sortering", () => {
 });
 
 describe("Gæld", () => {
-  it("kan tilføjes direkte fra kortet Gæld – afbetaling", async () => {
+  it("kan tilføjes direkte fra fanen Gæld", async () => {
     const { plan } = setup("/planlaeg");
-    fireEvent.click(await screen.findByRole("button", { name: "Tilføj gæld" }));
+    fireEvent.click(await screen.findByRole("tab", { name: "Gæld" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tilføj gæld" }));
     const dlg = screen.getByRole("dialog", { name: "Ny gæld" });
     fireEvent.change(within(dlg).getByLabelText("Navn"), { target: { value: "Billån" } });
     fireEvent.change(within(dlg).getByLabelText("Restgæld (kr.)"), { target: { value: "180.000" } });

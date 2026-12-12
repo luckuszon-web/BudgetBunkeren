@@ -25,6 +25,7 @@ function setup(overrides: Partial<FinanceServices["repo"]> = {}, cached: UserDat
     saveManualEntry: vi.fn(async (e) => ({ id: "m9", ...e, direction: e.direction, category_id: e.category_id ?? null, note: e.note ?? null } as never)),
     deleteTransaction: vi.fn(async () => {}),
     saveBillCadence: vi.fn(async () => {}),
+    savePrefs: vi.fn(async () => {}),
     ...overrides,
   };
   const services: FinanceServices = { repo, auth: { currentUser: async () => ({ id: "me", email: "me@example.com" }) } };

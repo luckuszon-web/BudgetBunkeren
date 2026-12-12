@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Category, CategoryRule, PotItem, PotMember, SharedPot, Transaction } from "@/types/finance";
 import {
-  available, avg, budgetTone, calcTax, cumulative, dailyResults, daysInMonth, detectFixedExpenses, detectPeriodic, detectRecurring,
+  available, avg, budgetTone, calcTax, DEFAULT_TAX_RATES, netFromTaxCard, cumulative, dailyResults, daysInMonth, detectFixedExpenses, detectPeriodic, detectRecurring,
   elapsedFraction, expandSplits, expectedMonth, forecastNextMonth, monthlyEquivalent, monthsBetween, formatKr, formatSignedKr, goalSaved, groupKey, healthScore, makeClassifier, manualToTransactions, matchesRule,
   median, mondayOf, monthBudget, monthsToPayoff, nextCharge, potBalance, priceIncreases, recurringKey, shiftMonth, spendByCategory,
   sumOut, summarizeMonth, totals, translit, upcomingFixed,
@@ -152,6 +152,24 @@ describe("faste udgifter", () => {
   });
 });
 
+describe("husleje omkring månedsskiftet og skiftende tekst", () => {
+  // d. 1. falder på en weekend → trukket d. 30. i måneden før (to i én måned, ingen i den næste)
+  const hist = [
+    tx("2026-07-01", -9000, "Husleje juli 4471", 3), tx("2026-08-01", -9000, "Husleje august 4471", 3),
+    tx("2026-08-31", -9000, "Husleje september 4471", 3), tx("2026-10-01", -9000, "Husleje oktober 4471", 3),
+    tx("2026-10-30", -9000, "Husleje november 4471", 3),
+  ];
+  const rec = detectRecurring(hist, "2026-12", C);
+  it("genkender huslejen trods månedsnavne og tidlig betaling", () => {
+    expect(rec.map((r) => [r.name.split(" ")[0], r.amount, r.early])).toEqual([["Husleje", 9000, true]]);
+  });
+  it("regner december som betalt, når den blev trukket 30. november", () => {
+    const r = detectRecurring([...hist, tx("2026-11-30", -9000, "Husleje december 4471", 3)], "2026-12", C);
+    expect(upcomingFixed(r, "2026-12", [])).toEqual([]);
+    expect(upcomingFixed(rec, "2026-12", []).length).toBe(1);   // seneste 30. okt → december mangler
+  });
+});
+
 describe("kvartals- og årsbetalinger", () => {
   const hist = [
     tx("2026-02-10", -1800, "Tryg Forsikring", 4), tx("2026-05-10", -1800, "Tryg Forsikring", 4), tx("2026-08-10", -1850, "Tryg Forsikring", 4),
@@ -194,6 +212,7 @@ describe("disponibelt beløb", () => {
 
 describe("budgetter", () => {
   it("ugebudget omregnes til måned", () => expect(monthBudget(cat(1, "Mad", "expense", { monthly_budget: 700, budget_week: true }), "2026-11")).toBe(3000));
+  it("årsbudget giver en tolvtedel pr. måned (til score og prognoser)", () => expect(monthBudget(cat(1, "Rejser", "expense", { monthly_budget: 12000, budget_year: true }), "2026-11")).toBe(1000));
   it("overfører ubrugt budget (og trækker overforbrug fra)", () => {
     const c = cat(2, "Restaurant", "expense", { monthly_budget: 1000, rollover_from: "2026-09" });
     const spent: Record<string, number> = { "2026-09": 600, "2026-10": 1300 };
@@ -230,6 +249,13 @@ describe("økonomisk sundhedsscore", () => {
     expect(s.score).toBe(Math.round((10 / 60) * 100));
     expect(s.tone).toBe("bad");
     expect(s.word).toBe("Opmærksomhed");
+  });
+  it("dyr gæld og formue tæller med, når de kendes", () => {
+    const s = healthScore({ savingsRate: 0.2, expensiveDebtMonths: 1.5, netWorthMonths: 6 });
+    expect(s.parts.find((p) => p.name === "Dyr gæld")!.pts).toBe(10);
+    expect(s.parts.find((p) => p.name === "Formue")!.pts).toBe(5);
+    expect(healthScore({ savingsRate: 0.2, expensiveDebtMonths: 0 }).parts[1]).toMatchObject({ pts: 20, txt: "Ingen dyr gæld" });
+    expect(healthScore({ savingsRate: 0.2 }).parts.map((p) => p.name)).toEqual(["Opsparingsrate"]);   // ukendt → udeladt, ikke 0
   });
 });
 
@@ -294,6 +320,18 @@ describe("dansk skat", () => {
   it("AM-bidrag er 8 % af løn minus pension og ATP", () => {
     const r = calcTax({ grossMonthly: 40000, pensionPct: 5, church: false });
     expect(r.am).toBeCloseTo((480000 - 24000 - 1188) * 0.08, 2);
+  });
+  it("fradrag sænker kommune- og kirkeskatten", () => {
+    const a = calcTax({ grossMonthly: 40000, pensionPct: 5, church: true });
+    const b = calcTax({ grossMonthly: 40000, pensionPct: 5, church: true, deductions: 20000 });
+    expect(a.kom - b.kom).toBeCloseTo(20000 * ((DEFAULT_TAX_RATES.kommune + DEFAULT_TAX_RATES.kirke) / 100), 2);
+    expect(b.bund).toBe(a.bund);
+  });
+  it("skattekort: trækprocent af (løn − pension − ATP − AM) minus månedsfradrag", () => {
+    const r = netFromTaxCard({ grossMonthly: 40000, pensionPct: 0, trækPct: 37, monthDeduction: 5000, atp: 99 });
+    const am = (40000 - 99) * 0.08;
+    expect(r.aTax).toBeCloseTo((40000 - 99 - am - 5000) * 0.37, 2);
+    expect(r.netMonthly).toBeCloseTo(40000 - 99 - am - r.aTax, 2);
   });
   it("ingen skat ud over AM-bidrag under personfradraget", () => {
     const r = calcTax({ grossMonthly: 4000, pensionPct: 0, church: false });

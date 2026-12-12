@@ -1,8 +1,7 @@
 import { useMemo, useState } from "react";
-import { Check, ListChecks, Pencil, Plus } from "lucide-react";
+import { ListChecks, Plus } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { PeriodPicker } from "@/components/layout/PeriodPicker";
-import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Money } from "@/components/ui/Money";
 import { useFinance } from "@/features/finance-store";
@@ -12,9 +11,12 @@ import { ManualDialog } from "./ManualDialog";
 import { SelectionBar } from "./SelectionBar";
 import { SplitDialog } from "./SplitDialog";
 import { TransactionFilters } from "./TransactionFilters";
-import { TransactionRow, type RowHandlers } from "./TransactionRow";
+import type { RowHandlers } from "./TransactionRow";
 import { TxDialog } from "./TxDialog";
-import { RuleSuggestions } from "./RuleSuggestions";
+import { TxList } from "./TxList";
+import { TodoCard } from "./TodoCard";
+import { QuickCategorySheet } from "./QuickCategorySheet";
+import { SwipeHint } from "./SwipeHint";
 
 const PAGE = 150;
 
@@ -23,20 +25,23 @@ export function TransactionsPage() {
   const { pots } = useServices();
   const pot = useResource((s) => s.pots.fetchPot().catch(() => null));
   const [limit, setLimit] = useState(PAGE), [splitTx, setSplitTx] = useState<Transaction | null>(null), [openTx, setOpenTx] = useState<Transaction | null>(null);
-  const [editing, setEditing] = useState(false);
+  const [quickTx, setQuickTx] = useState<Transaction | null>(null);
   const [manual, setManual] = useState(false), [selectMode, setSelectMode] = useState(false), [sel, setSel] = useState<Set<string>>(new Set());
   const splitCount = useMemo(() => {
     const m = new Map<string, number>();
     for (const s of state.data?.splits ?? []) m.set(s.transaction_id, (m.get(s.transaction_id) ?? 0) + 1);
     return m;
   }, [state.data?.splits]);
+  const ignoredTx = state.data?.prefs?.ignoredTx;
   const h: RowHandlers = useMemo(() => ({
-    onCategory: (t, id) => void actions.setCategory(t.id, id),
-    onSplit: (t) => { setOpenTx(null); setSplitTx(t); },
     onOpen: setOpenTx,
-    onToggle: (t) => setSel((s) => { const n = new Set(s); if (n.has(t.id)) n.delete(t.id); else n.add(t.id); return n; }),
-    onDeleteManual: (t) => { if (confirm(`Slet "${t.text}"?`)) void actions.deleteManual(t.id.replace(/^manual-/, "")); },
-  }), [actions]);
+    // Fjernes den sidste markering, går listen tilbage til almindelig visning
+    onToggle: (t) => setSel((s) => { const n = new Set(s); if (n.has(t.id)) n.delete(t.id); else n.add(t.id); if (!n.size) setSelectMode(false); return n; }),
+    onLongPress: (t) => { navigator.vibrate?.(15); setSelectMode(true); setSel(new Set([t.id])); },
+    onQuickCategory: setQuickTx,
+    onOneOff: (t) => void actions.setOneOff(t.id, !t.one_off),
+    ignored: ignoredTx?.length ? new Set(ignoredTx) : undefined,
+  }), [actions, ignoredTx]);
   if (!derived || !state.data) return null;
 
   const list = derived.listTxs, f = state.filters;
@@ -56,33 +61,30 @@ export function TransactionsPage() {
   };
   const bulk = async (patch: { category_id?: string | null; one_off?: boolean }) => { if (await actions.patchMany([...sel], patch)) closeSel(); };
 
+  const byDay = !f.sort || f.sort.startsWith("date");
+  const iconBtn = "grid size-10 place-items-center rounded-full border border-border bg-card text-foreground hover:bg-muted";
+
   return (
     <>
-      <PageHeader title="Posteringer" action={!f.dateFrom && !f.dateTo && !f.search.trim() ? <PeriodPicker /> : undefined}
-        subtitle={derived.uncategorizedCount ? `${derived.uncategorizedCount} uden kategori i perioden` : undefined} />
-      <RuleSuggestions />
-      <Card className="mb-4"><TransactionFilters /></Card>
+      <PageHeader title="Posteringer" action={!f.dateFrom && !f.dateTo && !f.search.trim() ? <PeriodPicker /> : undefined} />
+      <TodoCard />
+      <div className="mb-3"><TransactionFilters /></div>
       <Card>
-        <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-          <p className="flex flex-wrap gap-x-4 text-sm text-muted-foreground">
-            <span>{list.length} {list.length === 1 ? "postering" : "posteringer"} {scope}</span>
-            <span>Ind <Money value={sumIn} /></span><span>Ud <Money value={sumOut} /></span>
-          </p>
-          <div className="ml-auto flex flex-wrap gap-2">
-            <Button variant={editing ? "primary" : "ghost"} aria-pressed={editing} icon={editing ? <Check size={16} /> : <Pencil size={16} />}
-              onClick={() => setEditing(!editing)}>{editing ? "Færdig" : "Rediger"}</Button>
-            <Button variant={selectMode ? "soft" : "ghost"} icon={<ListChecks size={16} />} onClick={() => (selectMode ? closeSel() : setSelectMode(true))}>Vælg</Button>
-            <Button icon={<Plus size={16} />} onClick={() => setManual(true)}>Kontant</Button>
+        <div className="mb-3 flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <p className="text-xs text-muted-foreground">{list.length} {list.length === 1 ? "postering" : "posteringer"} {scope}</p>
+            <p className="flex flex-wrap gap-x-3 text-sm font-medium num"><span className="text-success">+<Money value={sumIn} /></span><span>−<Money value={sumOut} /></span></p>
           </div>
+          <button type="button" aria-pressed={selectMode} onClick={() => (selectMode ? closeSel() : setSelectMode(true))}
+            className={`inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium ${selectMode ? "bg-primary text-primary-foreground" : "border border-border bg-card hover:bg-muted"}`}>
+            <ListChecks size={16} />{selectMode ? "Færdig" : "Vælg"}
+          </button>
+          <button type="button" aria-label="Tilføj kontantkøb" title="Tilføj kontantkøb" onClick={() => setManual(true)} className={iconBtn}><Plus size={18} /></button>
         </div>
-        {editing && <p className="mb-2 rounded-lg bg-accent px-3 py-2 text-xs text-accent-foreground">Redigering er slået til – vælg kategori, del op eller slet. Tryk <b>Færdig</b>, når du er færdig.</p>}
+        <SwipeHint />
         {!list.length ? <p className="py-6 text-center text-sm text-muted-foreground">Ingen posteringer matcher.</p> : (
-          <ul className="divide-y divide-border">
-            {list.slice(0, limit).map((t) => (
-              <TransactionRow key={t.id} t={t} categories={state.data!.categories} classifier={derived.classifier} h={h}
-                splitCount={splitCount.get(t.id) ?? 0} saving={state.saving.includes(t.id)} selectMode={selectMode} selected={sel.has(t.id)} editing={editing} />
-            ))}
-          </ul>
+          <TxList list={list.slice(0, limit)} byDay={byDay} classifier={derived.classifier} h={h} splitCount={splitCount} saving={state.saving}
+            selectMode={selectMode} sel={sel} names={state.data.prefs?.merchantNames} />
         )}
         {list.length > limit && (
           <button type="button" onClick={() => setLimit(limit + PAGE)} className="mt-3 w-full rounded-xl border border-border py-2 text-sm text-primary">
@@ -97,9 +99,10 @@ export function TransactionsPage() {
           onCategory={(id) => void bulk({ category_id: id })} onOneOff={(v) => void bulk({ one_off: v })} onClose={closeSel}
           potName={pot.data?.pot.name} onPot={() => void toPot()} />
       )}
-      <TxDialog tx={openTx} onClose={() => setOpenTx(null)} onSplit={h.onSplit} />
+      <TxDialog tx={openTx} onClose={() => setOpenTx(null)} onSplit={(t) => { setOpenTx(null); setSplitTx(t); }} />
       <SplitDialog tx={splitTx} onClose={() => setSplitTx(null)} />
       <ManualDialog open={manual} onClose={() => setManual(false)} />
+      <QuickCategorySheet tx={quickTx} onClose={() => setQuickTx(null)} />
     </>
   );
 }

@@ -15,6 +15,8 @@ export interface Insight {
   text: string;
   /** Vigtighed (højere først). */
   weight: number;
+  /** Kategori eller fast udgift bag indsigten – så man kan se posteringerne. */
+  categoryId?: string; fixedKey?: string; label?: string;
 }
 
 export function buildInsights(i: {
@@ -26,10 +28,10 @@ export function buildInsights(i: {
 
   // 1) Budgetter
   for (const b of i.budgets) {
-    if (b.spent > b.budget) out.push({ id: `over-${b.category.id}`, tone: "bad", kind: "over-budget", weight: 100 + b.ratio,
-      text: `${b.category.name} er ${formatKr(b.spent - b.budget)} over budget (${Math.round(b.ratio * 100)} %).` });
-    else if (b.ratio >= 0.8) out.push({ id: `near-${b.category.id}`, tone: "warn", kind: "near-budget", weight: 80 + b.ratio,
-      text: `${b.category.name}: ${Math.round(b.ratio * 100)} % af budgettet er brugt.` });
+    if (b.spent > b.budget) out.push({ id: `over-${b.category.id}`, categoryId: b.category.id, label: b.category.name, tone: "bad", kind: "over-budget", weight: 100 + b.ratio,
+      text: `${b.category.name} er ${formatKr(b.spent - b.budget)} over ${b.year ? `årsbudgettet for ${b.year}` : "budget"} (${Math.round(b.ratio * 100)} %).` });
+    else if (b.ratio >= 0.8) out.push({ id: `near-${b.category.id}`, categoryId: b.category.id, label: b.category.name, tone: "warn", kind: "near-budget", weight: 80 + b.ratio,
+      text: `${b.category.name}: ${Math.round(b.ratio * 100)} % af ${b.year ? `årsbudgettet for ${b.year}` : "budgettet"} er brugt.` });
   }
 
   // 2) Afvigelser mod forrige måned – på samme tidspunkt i måneden for den igangværende måned
@@ -43,7 +45,7 @@ export function buildInsights(i: {
       .sort((p, q) => Math.abs(q.d) - Math.abs(p.d)).slice(0, 2);
     for (const x of changes) {
       const pct = Math.round((x.d / x.before) * 100), up = x.d > 0;
-      out.push({ id: `chg-${x.k}`, tone: up ? "warn" : "good", kind: up ? "up" : "down", weight: up ? 60 + Math.min(pct, 300) / 10 : 40,
+      out.push({ id: `chg-${x.k}`, categoryId: x.k, label: name(x.k), tone: up ? "warn" : "good", kind: up ? "up" : "down", weight: up ? 60 + Math.min(pct, 300) / 10 : 40,
         text: `Du har brugt ${formatKr(Math.abs(x.d))} ${up ? "mere" : "mindre"} på ${name(x.k)} end i forrige måned${cur ? " på samme tid" : ""} (${up ? "+" : ""}${pct} %).` });
     }
   }
@@ -51,7 +53,7 @@ export function buildInsights(i: {
   // 3) Prisstigninger på faste udgifter
   for (const f of priceIncreases(i.fixedExpenses).slice(0, 2)) {
     const perYear = f.priceChange! * (f.cadence === "monthly" ? 12 : f.cadence === "quarterly" ? 4 : 1);
-    out.push({ id: `price-${f.key}`, tone: "warn", kind: "price", weight: 70,
+    out.push({ id: `price-${f.key}`, fixedKey: f.key, label: f.name, tone: "warn", kind: "price", weight: 70,
       text: `${f.name} er steget med ${formatKr(f.priceChange!)} (fra ${formatKr(f.prev!)} til ${formatKr(f.last!)}) – ${formatKr(perYear)} mere om året.` });
   }
 

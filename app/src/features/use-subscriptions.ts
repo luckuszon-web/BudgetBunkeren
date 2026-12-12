@@ -11,9 +11,9 @@ export function useSubscriptions() {
   const marks = useResource((s) => s.settings.subMarks(user?.id ?? "").catch(() => ({} as Record<string, SubMark>)), [user?.id]);
   const act = useAction();
   const today = todayIso();
-  const subs = useMemo(() => (derived && state.data ? subscriptions(derived.fixedExpenses, state.data.categories, marks.data ?? {}, today, derived.monthTxs(today.slice(0, 7))) : []),
+  const subs = useMemo(() => (derived && state.data ? subscriptions(derived.realFixed, state.data.categories, marks.data ?? {}, today, derived.rawMonthTxs(today.slice(0, 7))) : []),
     [derived, state.data, marks.data, today]);
-  const fresh = useMemo(() => (derived ? newRecurring(derived.calcTxs, derived.classifier, derived.fixedExpenses, today) : []), [derived, today]);
+  const fresh = useMemo(() => (derived ? newRecurring(derived.rawTxs, derived.classifier, derived.realFixed, today) : []), [derived, today]);
   async function mark(key: string, status: SubMark) {
     const cur = marks.data?.[key] ?? null, next = cur === status ? null : status;
     const ok = await act.run(async () => { await settings.markSub(user?.id ?? "", key, next); return true; });

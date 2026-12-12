@@ -40,6 +40,10 @@ export interface Category {
   sort_order?: number;
   /** Budgettet gælder pr. uge (mandag–søndag) i stedet for pr. måned. */
   budget_week?: boolean;
+  /** Budgettet gælder for hele kalenderåret (fx rejser) – `monthly_budget` er så årsbeløbet. */
+  budget_year?: boolean;
+  /** Fremhævet: vises øverst under Budget. */
+  pinned?: boolean;
   /** Ubrugt budget overføres til næste måned fra og med denne måned. */
   rollover_from?: YearMonth | null;
 }
@@ -79,6 +83,9 @@ export interface Transaction {
   manual?: boolean;
   /** Sat på delene, når en opdelt postering foldes ud. */
   splitOf?: string;
+  /** Del af en kvartals-/halvårs-/årsregning, der er fordelt over månederne (original id og fx "2/6"). */
+  spreadOf?: string;
+  spreadPart?: string;
 }
 
 /** En del af en postering, der er delt i flere kategorier. Samme fortegn som posteringen. */
@@ -118,12 +125,16 @@ export interface FixedExpenseItem {
   last_date: IsoDate;
   /** Typisk dag i måneden. */
   day?: number;
+  /** Hele kategorien er markeret som fast udgift (nøgle `kat:<id>`). */
+  byCategory?: boolean;
   /** Antal gange, posten er set i perioden, der blev undersøgt. */
   occurrences?: number;
   /** Seneste og forrige beløb, og forskellen (positiv = steget). */
   last?: Dkk | null;
   prev?: Dkk | null;
   priceChange?: Dkk;
+  /** Trækkes nogle gange i slutningen af forrige måned (fx husleje d. 1., der trækkes før en weekend). */
+  early?: boolean;
 }
 
 // ---------- Formue og mål ----------
@@ -191,7 +202,7 @@ export interface HealthScoreResult {
   score: number;
   word: "Fremragende" | "God" | "Kan forbedres" | "Opmærksomhed";
   tone: "good" | "warn" | "bad";
-  parts: { name: string; pts: number; max: number; txt: string; tip: string }[];
+  parts: { name: string; pts: number; max: number; txt: string; tip: string; /** Forklaring (sættes af scoreFor). */ explain?: string; optimal?: boolean }[];
 }
 
 export interface TaxRates {
@@ -199,8 +210,36 @@ export interface TaxRates {
   am: number; bund: number; kommune: number; kirke: number; personfradrag: number;
   besk: number; beskMax: number; mellem: number; mellemGr: number; top: number; topGr: number; atp: number;
 }
-export interface TaxInput { grossMonthly: Dkk; pensionPct: number; church: boolean; rates?: Partial<TaxRates> }
+export interface TaxInput {
+  grossMonthly: Dkk; pensionPct: number; church: boolean; rates?: Partial<TaxRates>;
+  /** Ligningsmæssige fradrag pr. år (fx befordring, fagforening, a-kasse, renter) – trækkes fra grundlaget for kommune- og kirkeskat. */
+  deductions?: Dkk;
+}
 export interface TaxResult {
   yGross: Dkk; pens: Dkk; atp: Dkk; am: Dkk; besk: Dkk; bund: Dkk; kom: Dkk; mellem: Dkk; top: Dkk;
   totalTax: Dkk; net: Dkk; netMonthly: Dkk; marginal: number;
+}
+
+/** En gruppe af budgetposter, der vises samlet under Budget (fx "Mad i alt"). */
+export interface CategoryGroup { id: string; name: string; categoryIds: string[] }
+/** Personlige indstillinger, der følger brugeren på alle enheder (tabellen `user_prefs`, migration 023). */
+export interface UserPrefs {
+  /** Egne butiksnavne: nøgle = `groupKey` af den rå tekst → visningsnavn. */
+  merchantNames?: Record<string, string>;
+  /** Kategorier, der er skjult i lister og vælgere. */
+  hiddenCats?: string[];
+  catGroups?: CategoryGroup[];
+  /** Forsidens opsætning (se `features/dashboard-layout.ts`). */
+  dashLayout?: unknown;
+  /** Afviste forslag (regning der kan fordeles = nøgle, dublet = "dup:…", returvare = "ref:…"). */
+  cadenceNo?: string[];
+  cleanupNo?: string[];
+  /** Posteringer, der ikke tæller med (fx dubletter). Vises stadig under Posteringer. */
+  ignoredTx?: string[];
+  /** Kategorier, der altid tæller som faste udgifter. */
+  fixedCats?: string[];
+  /** Fundne faste udgifter (nøgle), der ikke er faste. */
+  fixedOff?: string[];
+  /** Måneder ("2026-11"), hvor månedens tjek er gennemført eller sprunget over. */
+  monthChecks?: string[];
 }

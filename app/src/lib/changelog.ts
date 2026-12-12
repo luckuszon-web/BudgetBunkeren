@@ -1,0 +1,118 @@
+/** "Nyt i appen" – nyeste først. `id` stiger (dato + løbenummer); nye punkter vises én gang efter en opdatering. */
+export const CHANGELOG: { id: string; date: string; title: string; items: string[] }[] = [
+  { id: "2026-12-24-1", date: "2026-12-24", title: "Scan dine kvitteringer", items: [
+    "Værktøjer → Kvitteringer: tag et billede af en kvittering, så læser AI varerne og fordeler dem på dine kategorier.",
+    "Bankposteringen deles automatisk op – fx 137 kr. dagligvarer og 50 kr. husholdning fra samme Netto-tur.",
+    "\"Hvad går pengene til\" viser dine indkøb pr. varegruppe: kød, slik, husholdning, personlig pleje og så videre.",
+  ] },
+  { id: "2026-12-23-1", date: "2026-12-23", title: "Rådgiveren altid ved hånden", items: [
+    "Tryk på den runde chatknap nederst til venstre – så åbner rådgiveren i et lille vindue oven på den side, du står på.",
+    "Samtalen er den samme som på Rådgiver-siden, og du kan åbne den i fuld størrelse med pilene øverst.",
+  ] },
+  { id: "2026-12-22-1", date: "2026-12-22", title: "Nye ikoner til kategorierne", items: [
+    "Alle kategorier har fået appens egne, enkle ikoner i kategoriens farve – de vælges automatisk ud fra navnet.",
+    "Vil du have et andet ikon, så tryk på blyanten ved kategorien under Budget og vælg et nyt.",
+  ] },
+  { id: "2026-12-21-1", date: "2026-12-21", title: "Mere AI, hvor det giver mening", items: [
+    "Rådgiveren kender nu de nyeste renter, inflation og boligpriser – spørg fx \"Skal jeg binde renten på mit boliglån?\".",
+    "Samfundsøkonomi: \"Forklar mig sammenhængen\" – AI skriver kort, hvordan tallene hænger sammen lige nu. Svaret gemmes, til der kommer nye tal.",
+    "Værktøjer → Butikker → \"Pænere navne\": AI rydder op i kryptiske banktekster (fx \"DK NETS*WOLT 4471\" → \"Wolt\"). Du vælger selv, hvilke der gemmes.",
+  ] },
+  { id: "2026-12-20-1", date: "2026-12-20", title: "Samfundsøkonomi: ECB, USA og aktier", items: [
+    "Nyt første led i kæden: ECB's rente og euro-inflationen ved siden af Nationalbanken og Danmark – plus Fed-renten og inflationen i USA.",
+    "Nyt led \"Finansmarkederne\": tyske og amerikanske statsrenter, danske og amerikanske aktier, dollarkursen og om Fed strammer (QT) eller lemper (QE).",
+    "\"Sådan går det\" øverst: en kort samlet vurdering af økonomien (grøn/gul/rød pr. område) med forklaring – lavet ud fra faste pejlemærker, ikke AI.",
+    "Graferne er lettere at læse: årstal, hjælpelinjer med værdier og seneste tal under hver graf. Hold fingeren på en graf for at se tallene.",
+  ] },
+  { id: "2026-12-19-1", date: "2026-12-19", title: "Ny side: Samfundsøkonomi", items: [
+    "Under Mere: renten, inflationen, boligpriserne i København, ledigheden m.m. – hentet direkte fra Danmarks Statistik og Nationalbanken.",
+    "\"Hvad betyder det for dig\": din løn mod priserne, hvad +1 procentpoint i rente koster dig, og hvad inflationen tager af din opsparing.",
+    "\"Kæden\" forklarer, hvordan renten breder sig fra Nationalbanken ud til lån, boliger, forbrug og job – med grafer for de seneste 5 år.",
+  ] },
+  { id: "2026-12-18-1", date: "2026-12-18", title: "Posteringer i nyt design", items: [
+    "Posteringerne er delt op i dage med dagens sum – og ser mere ud som i en bank-app.",
+    "\"Rediger\" er væk: tryk på ikonet for at skifte kategori, tryk på posteringen for detaljer (note, del op, slet), og hold fingeren på en postering for at vælge flere.",
+    "Mangler kategori, Ryd op og regelforslag er samlet i én lille liste øverst – \"Til at ordne\".",
+  ] },
+  { id: "2026-12-17-1", date: "2026-12-17", title: "Hurtigt kontantkøb og vagt over regninger", items: [
+    "Tryk på + øverst på Overblik for at taste et kontantkøb – dine mest brugte kategorier står klar som knapper.",
+    "Ny besked (kan slås fra under Notifikationer): når en fast regning stiger, ikke kommer som den plejer, eller et nyt fast træk dukker op.",
+    "Når du går tilbage i månederne, kan Indtægter, Udgifter, Sat til side og Engangskøb i \"Periodens resultat\" foldes ud – så kan du se, hvor pengene gik hen.",
+    "Budget → Samlet viser nu periodens udgifter i alt, faste og variable.",
+  ] },
+  { id: "2026-12-16-1", date: "2026-12-16", title: "Budgetkonto og oprydning", items: [
+    "Appen foreslår selv regninger, der kommer hvert kvartal, halve år eller år – ét tryk på \"Fordel\", så fordeles de over månederne.",
+    "Budgetkonto (under Budget): hvor meget du skal overføre hver måned til de store regninger, og hvor meget der bør stå nu.",
+    "Ryd op (under Posteringer): find dubletter og returvarer, og træk pengene tilbage fra købet med ét tryk.",
+  ] },
+  { id: "2026-12-15-1", date: "2026-12-15", title: "Regninger fordeles over hele året", items: [
+    "Kvartals-, halvårs- og årsregninger fordeles nu jævnt over månederne i hele appen – budget, overblik, til rådighed, nøgletal og grafer. Kun listen under Posteringer viser den rigtige betaling.",
+    "Rettet: ældre markeringer blev ikke altid genkendt, og \"Median faste udgifter\" kunne vise 0 kr.",
+    "Forbrug gennem perioden: vælg \"Kun variable\" eller \"Alt forbrug\" øverst på kortet.",
+  ] },
+  { id: "2026-12-14-1", date: "2026-12-14", title: "Bestem selv dine faste udgifter", items: [
+    "Nøgletal → Faste udgifter → \"Tilpas faste udgifter\": sæt flueben ved fx Husleje, så tæller hele kategorien altid med – også når bankteksten skifter.",
+    "Fjern fluebenet ved betalinger, appen fejlagtigt har set som faste.",
+    "Tryk på tallene i \"Til rådighed\" for at se, hvad de består af. Nøgletal viser nu også beløb.",
+  ] },
+  { id: "2026-12-13-1", date: "2026-12-13", title: "Nemmere at holde styr på det hele", items: [
+    "Posteringer: stryg til venstre for at vælge kategori, til højre for engangskøb. Butiksnavne er gjort pænere – og kan rettes i detaljerne.",
+    "Budget: forslag til beløb ud fra dit forbrug, \"Foreslå budgetter\" for alle på én gang, overfør det du ikke brugte til næste måned, samt skjul og slå kategorier sammen.",
+    "Budgetgrupper: saml fx Mad, Café og Takeaway under \"Mad i alt\" (knappen Grupper under Budget).",
+    "Kommende regninger: se hvad der trækkes de næste 30 dage – på Overblik og under Budget.",
+    "Månedens tjek: i starten af hver måned guider appen dig igennem sidste måned på et minut.",
+    "Dine indstillinger (forside, navne, grupper) følger nu med på alle dine enheder.",
+  ] },
+  { id: "2026-12-12-3", date: "2026-12-12", title: "Løn efter skat med dine fradrag", items: [
+    "Skriv dine fradrag (kørsel, fagforening, renter …) i Løn efter skat – så kan du se, hvor meget de giver om måneden.",
+    "Eller vælg \"Fra mit skattekort\" og skriv trækprocent og fradrag pr. måned – så regner appen som din arbejdsgiver.",
+  ] },
+  { id: "2026-12-12-2", date: "2026-12-12", title: "Flyt posteringer mellem budgetposter", items: [
+    "Under Budget: tryk på en post, tryk på en postering, og vælg hvilken budgetpost den skal flyttes til. Sæt flueben for at flytte alle fra samme sted.",
+    "Blyanten retter nu hele kategorien: navn, ikon, budget (måned/uge/år) – eller slet den.",
+  ] },
+  { id: "2026-12-12-1", date: "2026-12-12", title: "Få styr på kategorierne", items: [
+    "Øverst under Posteringer vises de posteringer, der mangler kategori – én ad gangen med forslag. Ét tryk, så er den sorteret.",
+    "Sæt flueben, så får lignende posteringer (og nye fremover) samme kategori.",
+    "Overblik: tryk på gitter-knappen og træk kortene rundt direkte på siden. På computeren kan du også gøre kort bredere eller smallere (↔).",
+  ] },
+  { id: "2026-12-11-2", date: "2026-12-11", title: "Indret din forside", items: [
+    "Tryk på gitter-knappen øverst på Overblik (eller \"Tilpas forsiden\" nederst) og træk kortene i den rækkefølge, du vil have dem.",
+    "Skjul de kort, du ikke bruger, med øjet. Huslejen tæller nu også med under faste udgifter, når den trækkes før den 1.",
+    "Årsbudget: tryk på blyanten ved fx Rejser og vælg \"År\" – så ser du hele årets forbrug mod ét årsbeløb.",
+  ] },
+  { id: "2026-12-11-1", date: "2026-12-11", title: "Se posteringerne bag tallene", items: [
+    "Tryk på en kategori i Nøgletal, Udgifter pr. kategori, Budget, Advarsler eller Mod danskerne for at se posteringerne bag tallet.",
+    "Indtægter og udgifter kan nu vises for 6 eller 12 måneder, i år, sidste år eller det hele.",
+    "Fremhæv de vigtigste budgetposter med ☆ – de lægger sig øverst under Budget.",
+  ] },
+  { id: "2026-11-18-5", date: "2026-11-18", title: "Lås op med Face ID", items: [
+    "Slå Face ID (eller Touch ID/fingeraftryk) til under Indstillinger → Login og sikkerhed – så åbner appen, når du kigger på telefonen.",
+    "Koden virker stadig som reserve.",
+  ] },
+  { id: "2026-11-18-4", date: "2026-11-18", title: "Penge tilbage fra Skat", items: [
+    "Nyt værktøj finder fradrag i dine posteringer: service, håndværker, fitness og musik (nyt i 2026), fagforening, gaver m.m.",
+    "Beregner til kørselsfradrag med de forhøjede satser for 2026.",
+    "Påmindelse den 24. november og i marts, når forskuds- og årsopgørelsen er klar.",
+  ] },
+  { id: "2026-11-18-3", date: "2026-11-18", title: "Mere gennemført", items: [
+    "Hjælp og ofte stillede spørgsmål under Indstillinger.",
+    "Hent en kopi af alle dine data – eller slet din konto – under Indstillinger → Data.",
+    "\"Fortryd\" efter ændret kategori, engangskøb og ændringer på flere posteringer.",
+    "Hurtigere start og grå pladsholdere, mens data hentes.",
+    "Træk ned for at opdatere på Overblik og Posteringer.",
+  ] },
+  { id: "2026-11-18-2", date: "2026-11-18", title: "Velkommen og varsler", items: [
+    "Ny login-side med logo, og nyt app-ikon.",
+    "\"Kom godt i gang\"-guide på Overblik.",
+    "Besked 14 dage før bankadgangen udløber.",
+    "Notifikationer: løn, budget passeret, ukendte trækninger og forbrugsoversigt kl. 12.",
+  ] },
+  { id: "2026-11-18-1", date: "2026-11-18", title: "Nye værktøjer", items: [
+    "Ny menu med \"Mere\", Planlæg med faner og Værktøjer som gitter.",
+    "Året der gik, Butikker, Gebyr-jæger, #Projekter og Sammenlign med danskere.",
+    "Forbrugskalender og \"Frem til lønningsdag\" på Overblik.",
+    "Skjul beløb med øjet i toppen, demotilstand og kvitteringer på posteringer.",
+  ] },
+];
+export const LATEST_NEWS = CHANGELOG[0]!.id;

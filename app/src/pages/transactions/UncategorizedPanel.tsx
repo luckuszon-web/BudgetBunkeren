@@ -1,0 +1,72 @@
+import { useMemo, useState } from "react";
+import { CategoryIcon } from "@/components/ui/CategoryIcon";
+import { ListFilter } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { Money } from "@/components/ui/Money";
+import { ProgressBar } from "@/components/ui/ProgressBar";
+import { useFinance } from "@/features/finance-store";
+import { uncategorizedQueue } from "@/features/uncategorized";
+import { CategorySelect } from "./CategorySelect";
+import { displayName } from "@/lib/display-name";
+
+const fmtDate = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("da-DK", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+/** Posteringer uden kategori (alle måneder), mest oplagte først. */
+export function useUncategorizedQueue() {
+  const { state, derived } = useFinance();
+  return useMemo(() => (derived && state.data ? uncategorizedQueue(state.data.transactions, derived.classifier, state.data.categories) : []), [derived, state.data]);
+}
+
+/** Under "Til at ordne": én postering uden kategori ad gangen med forslag – så alt bliver sorteret. */
+export function UncategorizedPanel({ queue }: { queue: ReturnType<typeof useUncategorizedQueue> }) {
+  const { state, derived, actions } = useFinance();
+  const [skipped, setSkipped] = useState<Set<string>>(new Set()), [all, setAll] = useState(true);
+  if (!derived || !state.data || !queue.length) return null;
+  const total = state.data.transactions.filter((t) => !t.manual).length, done = total - queue.length;
+  const cur = queue.find((p) => !skipped.has(p.tx.id)) ?? queue[0]!;
+  const t = cur.tx, cats = state.data.categories, name = (id: string) => cats.find((c) => c.id === id);
+  const who = displayName(t), group = all && cur.similar > 1 && cur.keyword.length >= 3;
+
+  const pick = async (id: string | null) => {
+    if (!id) return;
+    if (group) await actions.createRule(cur.keyword, id);
+    else await actions.setCategory(t.id, id);
+  };
+  const showAll = () => {
+    const from = queue.reduce((m, p) => (p.tx.date < m ? p.tx.date : m), t.date);
+    actions.setFilters({ kind: "uncategorized", search: "", categoryId: null, dateFrom: from, dateTo: null });
+  };
+
+  return (
+    <div role="region" aria-label="Mangler kategori" className="pb-3">
+      <ProgressBar ratio={total ? done / total : 0} tone="ok" label={`${done} af ${total} posteringer har kategori`} />
+      <p className="mt-1 text-right text-[11px] text-muted-foreground num">{Math.floor((done / Math.max(1, total)) * 100)} % sorteret</p>
+
+      <div className="mt-2 rounded-xl bg-muted p-3">
+        <div className="flex items-baseline justify-between gap-2">
+          <p className="min-w-0 truncate font-medium" title={t.text}>{who}</p>
+          <Money value={t.amount} signed className={`num shrink-0 font-semibold ${t.amount > 0 ? "text-success" : ""}`} />
+        </div>
+        <p className="text-xs text-muted-foreground">{fmtDate(t.date)}{` · ${t.counterparty || t.text}`}</p>
+        <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Forslag">
+          {cur.suggestions.map((id) => { const c = name(id); return c ? (
+            <button key={id} type="button" onClick={() => void pick(id)} className="rounded-full border border-border bg-card px-3 py-1.5 text-sm hover:bg-accent">
+              <CategoryIcon category={c} inline />{c.name}
+            </button>) : null; })}
+          <CategorySelect categories={cats} value={null} emptyLabel="Anden …" aria-label={`Anden kategori til ${who}`} onChange={(id) => void pick(id)} className="max-w-40 rounded-full py-1.5" />
+        </div>
+        {cur.similar > 1 && cur.keyword.length >= 3 && (
+          <label className="mt-3 flex items-center gap-2 text-xs">
+            <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} className="h-4 w-4 accent-[var(--color-primary)]" />
+            Gælder også de {cur.similar - 1} andre med "{cur.keyword}" – og fremover
+          </label>
+        )}
+      </div>
+
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button className="min-h-9" onClick={() => setSkipped((s) => new Set(s).add(t.id))} disabled={queue.length < 2}>Spring over</Button>
+        <Button className="min-h-9" icon={<ListFilter size={14} />} onClick={showAll}>Vis alle</Button>
+      </div>
+    </div>
+  );
+}

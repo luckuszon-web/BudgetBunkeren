@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Scissors, Users, Wand2 } from "lucide-react";
+import { Scissors, Trash2, Users, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input, Label } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
@@ -10,6 +10,8 @@ import { groupKey } from "@/lib/finance-engine";
 import type { Transaction } from "@/types/finance";
 import { BillCadenceField } from "./BillCadenceField";
 import { CategorySelect } from "./CategorySelect";
+import { ReceiptsField } from "./ReceiptsField";
+import { NameField } from "./NameField";
 
 /** Detaljer for én postering: note, engangskøb, opdeling, regel for lignende posteringer og "læg i fælles post". */
 export function TxDialog({ tx, onClose, onSplit }: { tx: Transaction | null; onClose: () => void; onSplit: (t: Transaction) => void }) {
@@ -34,8 +36,8 @@ export function TxDialog({ tx, onClose, onSplit }: { tx: Transaction | null; onC
     <Modal open onClose={onClose} title="Postering"
       footer={<Button variant="primary" onClick={async () => { if (note !== (live.notes ?? "")) await actions.setNote(live.id, note); onClose(); }}>Færdig</Button>}>
       <div className="mb-4 rounded-xl bg-background p-3">
-        <p className="font-medium break-words">{live.text}</p>
-        <p className="text-sm text-muted-foreground">{live.date} · <Money value={live.amount} signed /> · {catName ?? "uden kategori"}</p>
+        <NameField tx={live} />
+        <p className="mt-1 text-sm text-muted-foreground">{live.date} · <Money value={live.amount} signed /> · {catName ?? "uden kategori"}</p>
       </div>
       <div className="grid gap-4">
         <Label text="Note"><Input value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} placeholder="Fx gave til mor" /></Label>
@@ -44,7 +46,11 @@ export function TxDialog({ tx, onClose, onSplit }: { tx: Transaction | null; onC
           Engangskøb – hold udenfor forbrug og grafer (beholder kategorien)
         </label>
         {live.amount < 0 && !live.manual && <BillCadenceField tx={live} />}
-        <Button icon={<Scissors size={16} />} onClick={() => onSplit(live)}>Del op i flere kategorier</Button>
+        {live.manual
+          ? <Button variant="ghost" icon={<Trash2 size={16} />} className="text-destructive"
+              onClick={() => { if (confirm(`Slet "${live.text}"?`)) { void actions.deleteManual(live.id.replace(/^manual-/, "")); onClose(); } }}>Slet indtastet beløb</Button>
+          : <Button icon={<Scissors size={16} />} onClick={() => onSplit(live)}>Del op i flere kategorier</Button>}
+        {!live.manual && <ReceiptsField tx={live} />}
 
         <fieldset className="rounded-xl border border-border p-3">
           <legend className="flex items-center gap-1 px-1 text-sm font-medium"><Wand2 size={14} /> Lav en regel</legend>

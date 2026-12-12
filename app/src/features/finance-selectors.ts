@@ -6,15 +6,19 @@ import type { Category, FixedExpenseItem, HealthScoreResult, IsoDate, Transactio
 import type { UserData } from "@/services";
 import {
   available, detectFixedExpenses, expandSplits, forecastNextMonth, makeClassifier, manualToTransactions,
-  monthBudget, monthOf, shiftMonth, sumOut, totals, type AvailableResult,
+  elapsedFraction, monthBudget, monthOf, shiftMonth, sumOut, totals, type AvailableResult,
   type Classifier, type ForecastResult,
 } from "@/lib/finance-engine";
 import { periodRange, type Filters, type PeriodSelection } from "./finance-state";
 import { buildInsights, type Insight } from "./insights";
 import { scoreFor, type ScoreCtx } from "./score";
-import { spreadBills, type SpreadBill } from "./bill-spread";
+import { spreadBills, spreadTransactions, type SpreadBill } from "./bill-spread";
 
-export interface BudgetStatus { category: Category; spent: number; budget: number; ratio: number }
+export interface BudgetStatus {
+  category: Category; spent: number; budget: number; ratio: number;
+  /** Årsbudget: hele kalenderåret (januar → periodens slutning), `elapsed` = hvor langt året er gået. */
+  year?: number; elapsed?: number;
+}
 export interface FinanceDerived {
   classifier: Classifier;
   salaryCategoryId: string | null;
@@ -23,6 +27,8 @@ export interface FinanceDerived {
   /** Posteringer til listen i den valgte periode efter filtre (originaler, ikke foldet ud), nyeste først. */
   listTxs: Transaction[];
   periodTotals: ReturnType<typeof totals>;
+  /** Beregningsposteringer i den valgte periode (fordelte regninger med). */
+  periodCalc: Transaction[];
   fixedExpenses: FixedExpenseItem[];
   /** Disponibelt beløb – kun for den igangværende måned. */
   available: AvailableResult | null;
@@ -40,6 +46,12 @@ export interface FinanceDerived {
   prevMonths: (m: YearMonth, n: number) => YearMonth[];
   /** Regninger fordelt over månederne i budgettet. */
   spreadBills: SpreadBill[];
+  /** Posteringer før fordeling af regninger (til forslag og oprydning). */
+  rawTxs: Transaction[];
+  /** Faste udgifter ud fra de rigtige betalinger (kvartal/år som de trækkes) – til regninger på vej, abonnementer og lønningsdag. */
+  realFixed: FixedExpenseItem[];
+  /** Månedens rigtige posteringer (før fordeling). */
+  rawMonthTxs: (m: YearMonth) => Transaction[];
   /** Til scoreFor() for andre måneder (fx månedsrapporten). */
   scoreCtx: ScoreCtx;
 }
@@ -61,7 +73,11 @@ export function deriveFinance(data: UserData, period: PeriodSelection, filters: 
   const salaryCategoryId = salary?.id ?? null;
   const manual = manualToTransactions(data.manualEntries, salaryCategoryId);
   const base = [...data.transactions, ...manual];
-  const calcTxs = expandSplits(base, data.splits);
+  // Posteringer du har valgt ikke at tælle med (fx dubletter) – vises stadig i listen
+  const ignored = new Set(data.prefs?.ignoredTx ?? []);
+  const rawTxs = expandSplits(ignored.size ? base.filter((t) => !ignored.has(t.id)) : base, data.splits);
+  // Kvartals-/halvårs-/årsregninger fordeles over månederne overalt (kun Posteringer-listen viser den rigtige betaling)
+  const calcTxs = spreadTransactions(rawTxs, c, data.billCadences ?? {}, monthOf(today));
 
   // Opslag pr. måned
   const byMonth = new Map<string, Transaction[]>();
@@ -94,16 +110,26 @@ export function deriveFinance(data: UserData, period: PeriodSelection, filters: 
   }).sort(txSorter(filters.sort));
 
   // Faste udgifter og disponibelt (igangværende måned)
-  const fixedExpenses = detectFixedExpenses(calcTxs, thisMonth, c);
+  const fixedExpenses = detectFixedExpenses(calcTxs, thisMonth, c, { cats: data.prefs?.fixedCats, off: data.prefs?.fixedOff });
+  const realFixed = data.billCadences && Object.keys(data.billCadences).length
+    ? detectFixedExpenses(rawTxs, thisMonth, c, { cats: data.prefs?.fixedCats, off: data.prefs?.fixedOff }) : fixedExpenses;
+  const rawMonthTxs = (m: YearMonth) => (rawTxs === calcTxs ? monthTxs(m) : rawTxs.filter((t) => t.date.startsWith(m)));
   const isCurrent = period.gran === "month" && period.key === thisMonth;
   const prev3 = prevMonths(thisMonth, 3);
   const avail = isCurrent ? available({ monthTxs: monthTxs(thisMonth), previousIncomes: prev3.map((m) => totals(monthTxs(m), c).inc), recurring: fixedExpenses, classifier: c, today }) : null;
 
-  // Budgetter i perioden. Regninger markeret som kvartalsvise/halvårlige/årlige fordeles over månederne (kun i budgettet).
-  const spread = spreadBills(calcTxs, c, data.billCadences ?? {});
-  const spentIn = (cat: Category, months: YearMonth[]) =>
-    sumOut(months.flatMap(monthTxs).filter((t) => String(c.effCat(t)) === cat.id && !spread.isSpread(t)), c) + months.reduce((s, m) => s + spread.share(cat.id, m), 0);
+  // Budgetter i perioden (fordelte regninger er allerede delt ud på månederne i calcTxs)
+  const spread = spreadBills(rawTxs, c, data.billCadences ?? {});
+  const spentIn = (cat: Category, months: YearMonth[]) => sumOut(months.flatMap(monthTxs).filter((t) => String(c.effCat(t)) === cat.id), c);
   const budgets: BudgetStatus[] = data.categories.filter((x) => x.kind === "expense" && x.monthly_budget > 0).map((cat) => {
+    if (cat.budget_year) {
+      const y = +range.to.slice(0, 4), end = [range.to.slice(0, 7), thisMonth].sort()[0]!;
+      const months: YearMonth[] = []; for (let m = `${y}-01`; m <= end; m = shiftMonth(m, 1)) months.push(m);
+      const spent = spentIn(cat, months), budget = cat.monthly_budget;
+      const cy = +thisMonth.slice(0, 4);
+      const elapsed = y < cy ? 1 : y > cy ? 0 : end < thisMonth ? months.length / 12 : (months.length - 1 + elapsedFraction(thisMonth, today)) / 12;
+      return { category: cat, spent, budget, ratio: spent / budget, year: y, elapsed };
+    }
     const budget = range.months.reduce((s, m) => s + monthBudget(cat, m, (q2) => spentIn(cat, [q2])), 0);
     const spent = spentIn(cat, range.months);
     return { category: cat, spent, budget, ratio: budget ? spent / budget : 0 };
@@ -120,7 +146,7 @@ export function deriveFinance(data: UserData, period: PeriodSelection, filters: 
   const uncategorizedCount = base.filter((t) => t.date >= range.from && t.date <= range.to && !c.effCat(t)).length;
   const insights = buildInsights({ classifier: c, categories: data.categories, monthTxs, today, period, budgets, fixedExpenses, uncategorizedCount });
   return {
-    insights, classifier: c, salaryCategoryId, calcTxs, listTxs, periodTotals, fixedExpenses, available: avail, budgets, overBudget, score, forecast,
-    uncategorizedCount, monthsWithData, monthTxs, prevMonths, scoreCtx, spreadBills: spread.bills,
+    insights, classifier: c, salaryCategoryId, calcTxs, listTxs, periodTotals, periodCalc, fixedExpenses, available: avail, budgets, overBudget, score, forecast,
+    uncategorizedCount, monthsWithData, monthTxs, prevMonths, scoreCtx, spreadBills: spread.bills, rawTxs, realFixed, rawMonthTxs,
   };
 }

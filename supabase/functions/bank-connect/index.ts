@@ -2,6 +2,7 @@
 // action "start"  -> returnerer et link til Nordeas MitID-login
 // action "finish" -> modtager koden efter login, gemmer konti og henter posteringer
 import { admin, cors, credsFor, eb, ebToken, isOwner, json, sha, syncAll, userFromRequest, toPkcs8 } from "../_shared/common.ts";
+import { pushToUser, vapidKeys } from "../_shared/notify.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -82,6 +83,14 @@ Deno.serve(async (req) => {
       return json({ ok: true });
     }
 
+    // --- Notifikationer: offentlig nøgle til browseren og en testbesked ---
+    if (body.action === "push-key") return json({ key: vapidKeys()?.publicKey ?? null });
+    if (body.action === "push-test") {
+      if (!vapidKeys()) return json({ error: "Notifikationer er ikke sat op endnu: VAPID_PUBLIC_KEY og VAPID_PRIVATE_KEY mangler under Supabase → Edge Functions → Secrets." }, 400);
+      const sent = await pushToUser(db, user.id, [{ title: "BudgetBunkeren", body: "Det virker! Du får nu besked om løn, budgetter og ukendte trækninger. 🎉", tag: "test" }]);
+      return json({ sent });
+    }
+
     // --- Egen Enable Banking-app (fx til en partner med egne konti) ---
     if (body.action === "credentials-status") {
       const { data, error } = await db.from("eb_credentials").select("app_id, created_at").eq("user_id", user.id).maybeSingle();
@@ -154,6 +163,27 @@ Deno.serve(async (req) => {
     }
 
     // Fjern adgang: træk samtykket tilbage hos Enable Banking. Posteringerne bevares.
+    // --- Slet min konto (GDPR): luk bankforbindelser, fjern kvitteringer, slet brugeren (alle rækker følger med) ---
+    if (body.action === "delete-account") {
+      if (body.confirm !== "SLET") return json({ error: "Skriv SLET for at bekræfte." }, 400);
+      if (owner) return json({ error: "Ejerens konto kan ikke slettes her – den bærer appens opsætning for de inviterede." }, 400);
+      const { data: sessions } = await db.from("bank_sessions").select("id").eq("user_id", user.id);
+      for (const s of sessions ?? []) {
+        try { await eb(`/sessions/${encodeURIComponent(s.id)}`, { method: "DELETE" }, creds); }
+        catch (e) { console.warn("Kunne ikke lukke bankforbindelsen (måske udløbet)", e); }
+      }
+      try {   // kvitteringer: <bruger>/<postering>/<fil>
+        const store = db.storage.from("receipts"), { data: dirs } = await store.list(user.id, { limit: 1000 });
+        for (const d of dirs ?? []) {
+          const { data: files } = await store.list(`${user.id}/${d.name}`, { limit: 1000 });
+          if (files?.length) await store.remove(files.map((f) => `${user.id}/${d.name}/${f.name}`));
+        }
+      } catch (e) { console.warn("Kunne ikke rydde kvitteringer", e); }
+      const { error } = await db.auth.admin.deleteUser(user.id);
+      if (error) return json({ error: `Kontoen kunne ikke slettes: ${error.message}` }, 500);
+      return json({ ok: true });
+    }
+
     if (body.action === "disconnect") {
       const { data: s } = await db.from("bank_sessions").select("id, user_id").eq("id", body.session_id).maybeSingle();
       if (!s || s.user_id !== user.id) return json({ error: "Forbindelsen blev ikke fundet" }, 404);

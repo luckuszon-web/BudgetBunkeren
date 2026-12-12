@@ -11,11 +11,11 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ZodError } from "zod";
-import type { BillCadence, Category, CategoryRule, IsoDate, ManualEntry, Transaction, TxSplit } from "@/types/finance";
+import type { BillCadence, UserPrefs, Category, CategoryRule, IsoDate, ManualEntry, Transaction, TxSplit } from "@/types/finance";
 import { matchesRule } from "@/lib/finance-engine";
 import {
   AccountRow, CadenceRow, CategoryInput, CategoryRow, ManualEntryInput, ManualRow, RuleKeywordInput, RuleRow, SplitRow, TransactionPatchInput,
-  TransactionRow, CadenceInput, parseRows, validateSplits, type Account, type CategoryDraft, type TransactionPatch,
+  TransactionRow, CadenceInput, parseRows, validateSplits, type Account, type CategoryDraft, type TransactionPatch, UserPrefsSchema,
 } from "./schemas";
 import type { OfflineCache } from "./offline-cache";
 
@@ -52,6 +52,8 @@ export interface UserData {
   accounts: Account[];
   /** Regninger markeret som kvartalsvise/halvårlige/årlige (nøgle = modtager). Mangler i ældre cache. */
   billCadences?: Record<string, BillCadence>;
+  /** Personlige indstillinger fra databasen. `undefined` = tabellen findes ikke endnu (databaseopdatering 023). */
+  prefs?: UserPrefs;
   /** Rækker, der ikke bestod valideringen (bør være 0). */
   rejected: number;
   fetchedAt: string;
@@ -79,7 +81,7 @@ export function createFinanceRepository(sb: SupabaseClient, cache?: OfflineCache
         const t = new Date(`${d}T00:00:00Z`);
         if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || Number.isNaN(t.getTime()) || t.toISOString().slice(0, 10) !== d) throw new RepositoryError(`Ugyldig dato: ${d}`, "validation");
       }
-      const [cats, rules, txs, splits, manual, accounts, cadences] = await Promise.all([
+      const [cats, rules, txs, splits, manual, accounts, cadences, prefsRes] = await Promise.all([
         sb.from("categories").select("*").eq("user_id", userId).order("name"),
         fetchPaged((a, b) => sb.from("rules").select("id, pattern, category_id, priority").eq("user_id", userId).order("id").range(a, b)),
         fetchPaged((a, b) => sb.from("transactions").select("*").eq("user_id", userId).gte("booking_date", period.from).lte("booking_date", period.to)
@@ -88,7 +90,9 @@ export function createFinanceRepository(sb: SupabaseClient, cache?: OfflineCache
         sb.from("manual_income").select("*").eq("user_id", userId).gte("pay_date", period.from).lte("pay_date", period.to),
         sb.from("accounts").select("*").eq("user_id", userId),
         sb.from("bill_cadence").select("key, cadence").eq("user_id", userId),
+        sb.from("user_prefs").select("prefs").eq("user_id", userId).maybeSingle(),
       ]);
+      const pr = prefsRes as Result<{ prefs: unknown } | null>, parsedPrefs = pr.error ? null : UserPrefsSchema.safeParse(pr.data?.prefs ?? {});
       const C = parseRows(CategoryRow, must(cats as Result<unknown[]>)), R = parseRows(RuleRow, rules), T = parseRows(TransactionRow, txs);
       // Tabeller fra senere databaseopdateringer må gerne mangle (så er listen bare tom)
       const S = parseRows(SplitRow, (splits as Result<unknown[]>).error ? [] : (splits as Result<unknown[]>).data);
@@ -100,6 +104,7 @@ export function createFinanceRepository(sb: SupabaseClient, cache?: OfflineCache
         rules: R.items, transactions: T.items.filter((t) => !t.account_id || !hidden.has(t.account_id)),
         splits: S.items, manualEntries: M.items, accounts: A.items,
         billCadences: Object.fromEntries(parseRows(CadenceRow, (cadences as Result<unknown[]>).error ? [] : (cadences as Result<unknown[]>).data).items.map((x) => [x.key, x.cadence])),
+        ...(parsedPrefs ? { prefs: parsedPrefs.success ? parsedPrefs.data : {} } : {}),
         rejected: C.rejected + R.rejected + T.rejected + S.rejected + M.rejected + A.rejected, fetchedAt: new Date().toISOString(),
       };
       await cache?.save(userId, data);
@@ -145,6 +150,12 @@ export function createFinanceRepository(sb: SupabaseClient, cache?: OfflineCache
       else must(await sb.from("bill_cadence").delete().eq("key", k.key));
     }),
 
+    /** Gemmer de personlige indstillinger (hele objektet). Kræver databaseopdatering 023. */
+    savePrefs: (prefs: UserPrefs): Promise<void> => run(async () => {
+      const p = UserPrefsSchema.parse(prefs);
+      must(await sb.from("user_prefs").upsert({ prefs: p, updated_at: new Date().toISOString() }, { onConflict: "user_id" }).select("user_id"));
+    }),
+
     /** Opretter et indtastet beløb (løn eller kontantkøb). */
     saveManualEntry: (input: unknown): Promise<ManualEntry> => run(async () => {
       const e = ManualEntryInput.parse(input);
@@ -178,7 +189,9 @@ export function createFinanceRepository(sb: SupabaseClient, cache?: OfflineCache
       if (c.icon !== undefined) row.icon = c.icon || null;
       if (c.monthly_budget !== undefined) row.monthly_budget = c.monthly_budget || null;
       if (c.budget_week !== undefined) row.budget_week = c.budget_week;
+      if (c.budget_year !== undefined) row.budget_year = c.budget_year;
       if (c.rollover_from !== undefined) row.rollover_from = c.rollover_from;
+      if (c.pinned !== undefined) row.pinned = c.pinned;
       const res = c.id ? await sb.from("categories").update(row).eq("id", Number(c.id)).select("*").single() : await sb.from("categories").insert(row).select("*").single();
       return CategoryRow.parse(must(res));
     }),

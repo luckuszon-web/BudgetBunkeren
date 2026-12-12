@@ -8,3 +8,6 @@ verify_jwt = false
 
 [functions.advisor]
 verify_jwt = false
+
+[functions.markets]
+verify_jwt = false

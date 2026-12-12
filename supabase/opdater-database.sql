@@ -1,4 +1,4 @@
--- ALLE DATABASEOPDATERINGER I ÉN FIL (002–018).
+-- ALLE DATABASEOPDATERINGER I ÉN FIL (002–024).
 -- Kør hele filen i Supabase → SQL Editor. Den kan køres flere gange uden problemer.
 
 -- ===== 002_budget =====
@@ -730,4 +730,105 @@ create table if not exists public.bill_cadence (
 alter table public.bill_cadence enable row level security;
 do $$ begin
   create policy own_bill_cadence on public.bill_cadence for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+exception when duplicate_object then null; end $$;
+
+-- ===== 019_push_receipts =====
+-- Notifikationer på telefonen (Web Push) og kvitteringer på posteringer. Kan køres flere gange.
+
+-- Én række pr. enhed, der har slået notifikationer til
+create table if not exists public.push_subscriptions (
+  id bigint generated always as identity primary key,
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  endpoint text not null unique check (char_length(endpoint) between 10 and 1000),
+  p256dh text not null check (char_length(p256dh) between 20 and 200),
+  auth text not null check (char_length(auth) between 10 and 100),
+  created_at timestamptz not null default now()
+);
+alter table public.push_subscriptions enable row level security;
+do $$ begin
+  create policy own_push_subscriptions on public.push_subscriptions for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+exception when duplicate_object then null; end $$;
+
+-- Valg (hvilke beskeder) og hvad der allerede er sendt
+create table if not exists public.push_state (
+  user_id uuid primary key default auth.uid() references auth.users on delete cascade,
+  prefs jsonb not null default '{"salary": true, "budget": true, "unknown": true}',
+  last_run timestamptz,
+  budget_sent jsonb not null default '{}'
+);
+alter table public.push_state enable row level security;
+do $$ begin
+  create policy own_push_state on public.push_state for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+exception when duplicate_object then null; end $$;
+
+-- Kvitteringer: privat lager, mappe pr. bruger (<bruger-id>/<postering>/<fil>.jpg), højst 5 MB pr. billede
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('receipts', 'receipts', false, 5242880, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do nothing;
+do $$ begin
+  create policy receipts_select on storage.objects for select using (bucket_id = 'receipts' and (storage.foldername(name))[1] = auth.uid()::text);
+exception when duplicate_object then null; end $$;
+do $$ begin
+  create policy receipts_insert on storage.objects for insert with check (bucket_id = 'receipts' and (storage.foldername(name))[1] = auth.uid()::text);
+exception when duplicate_object then null; end $$;
+do $$ begin
+  create policy receipts_delete on storage.objects for delete using (bucket_id = 'receipts' and (storage.foldername(name))[1] = auth.uid()::text);
+exception when duplicate_object then null; end $$;
+
+-- ===== 020_noon_digest =====
+-- Forbrugsoversigt som notifikation kl. 12 dansk tid. Kan køres flere gange.
+-- Genbruger den natlige hentnings opsætning (adresse og hemmelig nøgle) – du skal ikke indsætte noget selv.
+-- pg_cron kører i UTC: jobbet starter kl. 10 og 11 UTC, og serveren sender kun den gang, klokken er 12 i Danmark.
+do $$
+declare cmd text;
+begin
+  if exists (select 1 from cron.job where jobname = 'noon-digest') then perform cron.unschedule('noon-digest'); end if;
+  select command into cmd from cron.job where jobname = 'nightly-bank-sync';
+  if cmd is null or position('''{}''::jsonb' in cmd) = 0 then
+    raise notice 'Den natlige hentning (nightly-bank-sync) blev ikke fundet – forbrugsoversigten kl. 12 er ikke sat op.';
+  else
+    perform cron.schedule('noon-digest', '0 10,11 * * *', replace(cmd, '''{}''::jsonb', '''{"action":"digest"}''::jsonb'));
+  end if;
+exception when undefined_table or invalid_schema_name then
+  raise notice 'pg_cron findes ikke – forbrugsoversigten kl. 12 er ikke sat op.';
+end $$;
+
+-- ===== 021_category_pinned =====
+-- Fremhævede budgetposter (vises øverst under Budget). Kan køres flere gange.
+alter table public.categories add column if not exists pinned boolean not null default false;
+
+-- ===== 022_budget_year =====
+-- Årsbudget: budgettet på kategorien gælder for hele kalenderåret (fx rejser, gaver) i stedet for pr. måned. Kan køres flere gange.
+alter table public.categories add column if not exists budget_year boolean not null default false;
+
+-- ===== 023_user_prefs =====
+-- Personlige indstillinger, der følger dig på alle enheder: forsidens opsætning, butiksnavne, budgetgrupper,
+-- skjulte kategorier og månedens tjek. Én række pr. bruger. Kan køres flere gange.
+create table if not exists public.user_prefs (
+  user_id uuid primary key default auth.uid() references auth.users on delete cascade,
+  prefs jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.user_prefs enable row level security;
+do $$ begin
+  create policy own_user_prefs on public.user_prefs for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+exception when duplicate_object then null; end $$;
+
+-- ===== 024_receipt_scans =====
+-- Scannede kvitteringer: hvad AI læste på kvitteringen (butik, dato, varelinjer med gruppe og kategori).
+-- Bruges til "Hvad går pengene til" under Værktøjer → Kvitteringer. Billedet gemmes ikke her. Kan køres flere gange.
+create table if not exists public.receipt_scans (
+  id bigint generated always as identity primary key,
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  tx_id text,                                   -- posteringen kvitteringen hører til (hvis fundet)
+  store text not null default '',
+  scan_date date,
+  total numeric(12, 2) not null default 0,
+  items jsonb not null default '[]'::jsonb,     -- [{ name, amount, group, category_id }]
+  created_at timestamptz not null default now()
+);
+create index if not exists receipt_scans_user on public.receipt_scans (user_id, scan_date);
+alter table public.receipt_scans enable row level security;
+do $$ begin
+  create policy own_receipt_scans on public.receipt_scans for all using (user_id = auth.uid()) with check (user_id = auth.uid());
 exception when duplicate_object then null; end $$;
