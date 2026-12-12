@@ -20,7 +20,7 @@ export interface AppServices {
   settings: ReturnType<typeof createSettingsRepository>;
   server: ReturnType<typeof createServerApi>;
   receipts: ReturnType<typeof createReceiptsRepository>;
-  /** Offentlige samfundstal fra Danmarks Statistik (ingen personlige data). */
+  /** Offentlige samfundstal fra Danmarks Statistik, ECB og FRED (ingen personlige data). */
   macro: ReturnType<typeof createMacroRepository>;
 }
 let services: AppServices | null = null;
@@ -30,9 +30,11 @@ export function getServices() {
   const sb = getSupabase();
   const cache = createOfflineCache<UserData>();
   const repo = createFinanceRepository(sb, cache);
+  const server = createServerApi(sb);
   services = {
     repo, auth: createAuthService(sb, () => cache.clearAll()), plan: createPlanRepository(sb), pots: createPotRepository(sb),
-    settings: createSettingsRepository(sb), server: createServerApi(sb), receipts: createReceiptsRepository(sb), macro: createMacroRepository(),
+    settings: createSettingsRepository(sb), server, receipts: createReceiptsRepository(sb),
+    macro: createMacroRepository(undefined, undefined, undefined, () => server.markets()),
   };
   return services;
 }

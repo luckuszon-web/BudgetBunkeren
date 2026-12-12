@@ -35,14 +35,14 @@ export function MacroPage() {
           <MacroKeyCards lines={lines} />
           <h2 className={h2}>Hvad betyder det for dig?</h2>
           <MacroPersonal cards={cards} />
-          <h2 className={h2}>Kæden: fra Nationalbanken til din pengepung</h2>
-          <p className="mb-3 text-sm text-muted-foreground">Renten sættes øverst og breder sig ned gennem økonomien. Tryk på et led for at se forklaring og udvikling de seneste 5 år.</p>
+          <h2 className={h2}>Kæden: fra centralbankerne til din pengepung</h2>
+          <p className="mb-3 text-sm text-muted-foreground">Renten sættes af ECB og Nationalbanken og breder sig ned gennem økonomien. Tryk på et led for at se forklaring og udvikling de seneste 5 år.</p>
           <MacroChain lines={lines} />
           <h2 className={h2}>Ordbog</h2>
           <MacroGlossary />
           <p className="mt-4 text-xs text-muted-foreground">
-            Kilde: Danmarks Statistik og Nationalbanken (statistikbanken.dk). Hentet {when(data.data!.fetchedAt)}.
-            {data.data!.failed.length > 0 && ` ${data.data!.failed.length} tal kunne ikke hentes – viser de seneste gemte.`} Tallene opdateres af Danmarks Statistik månedligt eller kvartalsvis.
+            Kilder: Danmarks Statistik og Nationalbanken (statistikbanken.dk), ECB (data.ecb.europa.eu) og Federal Reserve Bank of St. Louis (FRED). Hentet {when(data.data!.fetchedAt)}.
+            {data.data!.failed.length > 0 && ` ${data.data!.failed.length} tal kunne ikke hentes – viser de seneste gemte.`} Tallene opdateres månedligt eller kvartalsvis.
           </p>
           <button type="button" onClick={() => void refresh()} disabled={busy} className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-primary">
             <RefreshCw size={14} className={busy ? "animate-spin" : ""} />Hent nyeste tal

@@ -1,5 +1,10 @@
 /** "Nyt i appen" – nyeste først. `id` stiger (dato + løbenummer); nye punkter vises én gang efter en opdatering. */
 export const CHANGELOG: { id: string; date: string; title: string; items: string[] }[] = [
+  { id: "2026-12-20-1", date: "2026-12-20", title: "Samfundsøkonomi: ECB, USA og aktier", items: [
+    "Nyt første led i kæden: ECB's rente og euro-inflationen ved siden af Nationalbanken og Danmark – plus Fed-renten og inflationen i USA.",
+    "Nyt led \"Finansmarkederne\": tyske og amerikanske statsrenter, danske og amerikanske aktier, dollarkursen og om Fed strammer (QT) eller lemper (QE).",
+    "Graferne er lettere at læse: årstal, hjælpelinjer med værdier og seneste tal under hver graf. Hold fingeren på en graf for at se tallene.",
+  ] },
   { id: "2026-12-19-1", date: "2026-12-19", title: "Ny side: Samfundsøkonomi", items: [
     "Under Mere: renten, inflationen, boligpriserne i København, ledigheden m.m. – hentet direkte fra Danmarks Statistik og Nationalbanken.",
     "\"Hvad betyder det for dig\": din løn mod priserne, hvad +1 procentpoint i rente koster dig, og hvad inflationen tager af din opsparing.",

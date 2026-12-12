@@ -52,6 +52,17 @@ export function multiplier(m1: readonly MacroPoint[], base: readonly MacroPoint[
   return m1.flatMap((x) => { const h = b.get(x.p); return h ? [{ p: x.p, v: x.v / 1000 / h }] : []; });
 }
 
+/** a − b for perioder, hvor begge findes (fx rentespænd). */
+export function diff(a: readonly MacroPoint[], b: readonly MacroPoint[]): MacroPoint[] {
+  const m = map(b);
+  return a.flatMap((x) => { const y = m.get(x.p); return y == null ? [] : [{ p: x.p, v: x.v - y }]; });
+}
+/** Dollarkurs i kr.: (kr. pr. 100 euro ÷ 100) ÷ dollar pr. euro. */
+export function dkkPerUsd(eur: readonly MacroPoint[], usdEur: readonly MacroPoint[]): MacroPoint[] {
+  const m = map(usdEur);
+  return eur.flatMap((x) => { const u = m.get(x.p); return u ? [{ p: x.p, v: x.v / 100 / u }] : []; });
+}
+
 export const lastPoint = (pts?: readonly MacroPoint[]) => pts?.[pts.length - 1];
 /** Ændring over ét år (i samme enhed – procentpoint for renter/procenter). */
 export function yearChange(pts?: readonly MacroPoint[]): number | null {
@@ -87,6 +98,17 @@ export function macroLines(d: MacroData): Record<string, Line> {
     L("wage", "Lønstigning, år/år", "pct", s("wage")),
     L("realWage", "Reallønsvækst (løn − inflation)", "pct", realRate(s("wage"), s("cpi"))),
     L("forced", "Tvangsauktioner pr. måned", "count", s("forced")),
+    L("ecbRate", "ECB's indlånsrente", "pct", s("ecbRate")),
+    L("spread", "Nationalbanken minus ECB", "pp", diff(s("policy"), s("ecbRate"))),
+    L("euCpi", "Inflation i euroområdet", "pct", s("euCpi")),
+    L("de10y", "Tysk 10-årig statsrente", "pct", s("de10y")),
+    L("usd", "Dollarkurs (kr. pr. dollar)", "kr", dkkPerUsd(s("eur"), s("usdEur"))),
+    L("fedRate", "USA: Fed-renten", "pct", s("fedRate")),
+    L("usCpi", "USA: inflation", "pct", s("usCpi")),
+    L("us10y", "USA: 10-årig statsrente", "pct", s("us10y")),
+    L("fedBalG", "Fed's balance, ændring på et år", "pct", yoy(s("fedBal"))),
+    L("omxDkG", "Danske aktier, år/år", "pct", yoy(s("omxDk"))),
+    L("sp500G", "USA: S&P 500, år/år", "pct", yoy(s("sp500"))),
     L("bankrupt", "Konkurser pr. måned", "count", s("bankrupt")),
   ]);
 }

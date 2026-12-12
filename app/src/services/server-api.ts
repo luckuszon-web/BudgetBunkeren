@@ -9,7 +9,7 @@ import { RepositoryError, toRepositoryError } from "./finance-repository";
 import { AppIdInput, EmailInput, PemInput } from "./schemas-plan";
 
 export function createServerApi(sb: SupabaseClient) {
-  async function call<T = Record<string, unknown>>(fn: "bank-connect" | "sync" | "advisor", body: Record<string, unknown> = {}): Promise<T> {
+  async function call<T = Record<string, unknown>>(fn: "bank-connect" | "sync" | "advisor" | "markets", body: Record<string, unknown> = {}): Promise<T> {
     try {
       const { data, error } = await sb.functions.invoke(fn, { body });
       if (error) {
@@ -63,6 +63,8 @@ export function createServerApi(sb: SupabaseClient) {
     pushKey: async () => (await bank<{ key?: string | null }>("push-key")).key ?? null,
     /** Send en testbesked til alle dine enheder. */
     pushTest: async () => (await bank<{ sent?: number }>("push-test")).sent ?? 0,
+    /** Offentlige markedstal fra FRED (USA og aktieindeks) – hentes via serveren, da FRED ikke tillader kald fra browseren. Valideres i macro-repository. */
+    markets: () => call<unknown>("markets"),
     /** Er AI-nøglen sat op på serveren? */
     advisorPing: async () => !!(await call<{ hasKey?: boolean }>("advisor", { ping: true })).hasKey,
   };

@@ -1,17 +1,23 @@
 /**
- * Samfundsøkonomiske nøgletal fra Danmarks Statistik (api.statbank.dk – åbent, gratis, uden nøgle; også Nationalbankens tal).
- * Hentes direkte fra browseren og gemmes på enheden, så siden virker offline. Ingen personlige data sendes med.
+ * Samfundsøkonomiske nøgletal. Alle kilder er åbne og uden nøgle, og ingen personlige data sendes med:
+ * - Danmarks Statistik (api.statbank.dk, også Nationalbankens tal) og ECB (data-api.ecb.europa.eu) hentes direkte fra browseren.
+ * - FRED (USA + aktieindeks) hentes via serverfunktionen `markets` (`remote`), da FRED ikke tillader kald fra browseren.
+ * Gemmes på enheden, så siden virker offline.
  */
 import { z } from "zod";
 
-export type MacroId = "policy" | "cpi" | "food" | "eur" | "m1" | "m3" | "lending" | "base" | "mortVar" | "mortFix"
+export type DstId = "policy" | "cpi" | "food" | "eur" | "m1" | "m3" | "lending" | "base" | "mortVar" | "mortFix"
   | "bankLend" | "bankDep" | "houseKbh" | "houseDk" | "confidence" | "unemp" | "gdp" | "wage" | "forced" | "bankrupt";
+export type EcbId = "ecbRate" | "euCpi" | "de10y" | "usdEur";
+/** Samme navne som FRED_SERIES i supabase/functions/_shared/fred.ts. */
+export type FredId = "fedRate" | "usCpi" | "us10y" | "sp500" | "omxDk" | "fedBal";
+export type MacroId = DstId | EcbId | FredId;
 
 interface Spec { table: string; q: Record<string, string>; n: number }
 const M = 61, Q = 21;   // 5 år + 1 periode tilbage (måned/kvartal)
 
 /** Præcis hvilke tal der hentes (tabel + værdier). Se tabellerne på statistikbanken.dk. */
-export const MACRO_SPECS: Record<MacroId, Spec> = {
+export const MACRO_SPECS: Record<DstId, Spec> = {
   policy: { table: "DNRENTM", q: { INSTRUMENT: "OIBNAA", LAND: "DK", OPGOER: "E" }, n: M },
   cpi: { table: "PRIS01", q: { VAREGR: "000000", ENHED: "300" }, n: M },
   food: { table: "PRIS01", q: { VAREGR: "011", ENHED: "300" }, n: M },
@@ -33,7 +39,18 @@ export const MACRO_SPECS: Record<MacroId, Spec> = {
   forced: { table: "TVANG1", q: { TYPE: "5520010001" }, n: M },
   bankrupt: { table: "KONK3", q: { "BNØGLE": "006" }, n: M },
 };
-export const MACRO_IDS = Object.keys(MACRO_SPECS) as MacroId[];
+const DST_IDS = Object.keys(MACRO_SPECS) as DstId[];
+
+/** ECB's statistik (serienøgler fra data.ecb.europa.eu). `steps` = rentebeslutninger (kun datoer, hvor renten ændres). */
+export const ECB_SPECS: Record<EcbId, { key: string; steps?: true }> = {
+  ecbRate: { key: "FM/B.U2.EUR.4F.KR.DFR.LEV", steps: true },   // ECB's indlånsrente
+  euCpi: { key: "HICP/M.U2.N.000000.4D0.ANR" },                 // inflation i euroområdet, år/år
+  de10y: { key: "IRS/M.DE.L.L40.CI.0000.EUR.N.Z" },             // tysk 10-årig statsrente
+  usdEur: { key: "EXR/M.USD.EUR.SP00.A" },                      // dollar pr. euro
+};
+const ECB_IDS = Object.keys(ECB_SPECS) as EcbId[];
+export const FRED_IDS: FredId[] = ["fedRate", "usCpi", "us10y", "sp500", "omxDk", "fedBal"];
+export const MACRO_IDS: MacroId[] = [...DST_IDS, ...ECB_IDS, ...FRED_IDS];
 
 const PointSchema = z.object({ p: z.string().regex(/^\d{4}(M\d{2}|K[1-4])$/), v: z.number().finite() });
 export type MacroPoint = z.infer<typeof PointSchema>;
@@ -59,7 +76,39 @@ export const macroUrl = (s: Spec) => {
   return `https://api.statbank.dk/v1/data/${s.table}/BULK?${qs}`;
 };
 
-export function createMacroRepository(fetchFn: typeof fetch = (...a) => fetch(...a), storage: Pick<Storage, "getItem" | "setItem"> | null = typeof localStorage === "undefined" ? null : localStorage, now = () => Date.now()) {
+const toPeriod = (d: Date) => `${d.getUTCFullYear()}M${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+export const ecbUrl = (id: EcbId, now: Date) => {
+  const start = ECB_SPECS[id].steps ? "2015-01" : new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 61, 1)).toISOString().slice(0, 7);
+  return `https://data-api.ecb.europa.eu/service/data/${ECB_SPECS[id].key}?${new URLSearchParams({ format: "csvdata", detail: "dataonly", startPeriod: start })}`;
+};
+
+/** ECB's CSV: kolonnerne TIME_PERIOD ("2026-11" eller "2026-06-17") og OBS_VALUE. */
+export function parseEcbCsv(text: string): { date: string; v: number }[] {
+  const [head, ...rows] = text.trim().split(/\r?\n/);
+  const cols = (head ?? "").split(","), ti = cols.indexOf("TIME_PERIOD"), vi = cols.indexOf("OBS_VALUE");
+  if (ti < 0 || vi < 0) return [];
+  return rows.flatMap((r) => {
+    const c = r.split(","), date = c[ti]?.trim() ?? "", v = Number(c[vi]);
+    return /^\d{4}-\d{2}(-\d{2})?$/.test(date) && c[vi]?.trim() && Number.isFinite(v) ? [{ date, v }] : [];
+  }).sort((a, b) => a.date.localeCompare(b.date));
+}
+/** Månedstal: "2026-11" → "2026M11". */
+export const ecbMonthly = (rows: { date: string; v: number }[]): MacroPoint[] =>
+  rows.filter((r) => r.date.length === 7).map((r) => ({ p: r.date.replace("-", "M"), v: r.v }));
+/** Rentebeslutninger → renten ved udgangen af hver måned de seneste `n` måneder (til og med `now`). */
+export function stepsToMonthly(changes: { date: string; v: number }[], now: Date, n = 61): MacroPoint[] {
+  const out: MacroPoint[] = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i + 1, 0)).toISOString().slice(0, 10);
+    let v: number | undefined;
+    for (const c of changes) if (c.date <= end) v = c.v;
+    if (v != null) out.push({ p: toPeriod(new Date(end)), v });
+  }
+  return out;
+}
+const RemoteSchema = z.object({ series: z.record(z.string(), z.array(PointSchema)) });
+
+export function createMacroRepository(fetchFn: typeof fetch = (...a) => fetch(...a), storage: Pick<Storage, "getItem" | "setItem"> | null = typeof localStorage === "undefined" ? null : localStorage, now = () => Date.now(), remote?: () => Promise<unknown>) {
   const cached = (): MacroData | null => {
     try { const r = DataSchema.safeParse(JSON.parse(storage?.getItem(KEY) ?? "null")); return r.success ? (r.data as MacroData) : null; } catch { return null; }
   };
@@ -69,19 +118,25 @@ export function createMacroRepository(fetchFn: typeof fetch = (...a) => fetch(..
     async load(force = false): Promise<MacroData> {
       const old = cached();
       if (!force && old && now() - Date.parse(old.fetchedAt) < TTL) return old;
-      const results = await Promise.all(MACRO_IDS.map(async (id) => {
-        try {
-          const res = await fetchFn(macroUrl(MACRO_SPECS[id]));
-          if (!res.ok) throw new Error(String(res.status));
-          const pts = parseBulk(await res.text());
-          if (!pts.length) throw new Error("tom");
-          return [id, pts] as const;
-        } catch { return [id, null] as const; }
-      }));
+      const get = async (url: string) => { const res = await fetchFn(url); if (!res.ok) throw new Error(String(res.status)); return res.text(); };
+      const nonEmpty = (pts: MacroPoint[]) => { if (!pts.length) throw new Error("tom"); return pts; };
+      const at = new Date(now());
+      const dst = DST_IDS.map(async (id) => [id, nonEmpty(parseBulk(await get(macroUrl(MACRO_SPECS[id]))))] as const);
+      const ecb = ECB_IDS.map(async (id) => {
+        const rows = parseEcbCsv(await get(ecbUrl(id, at)));
+        return [id, nonEmpty(ECB_SPECS[id].steps ? stepsToMonthly(rows, at) : ecbMonthly(rows))] as const;
+      });
+      const fred = (async () => {
+        if (!remote) throw new Error("ingen server");
+        const r = RemoteSchema.parse(await remote());
+        return FRED_IDS.map((id) => [id, r.series[id]?.length ? r.series[id]! : null] as const);
+      })().catch(() => FRED_IDS.map((id) => [id, null] as const));
+      const settled = await Promise.all([...dst, ...ecb].map((p, i) => p.catch(() => [[...DST_IDS, ...ECB_IDS][i]!, null] as const)));
+      const results: (readonly [MacroId, MacroPoint[] | null])[] = [...settled, ...(await fred)];
       const failed = results.filter(([, p]) => !p).map(([id]) => id);
       if (failed.length === MACRO_IDS.length) {
         if (old) return old;
-        throw new Error("Kunne ikke hente tal fra Danmarks Statistik. Tjek forbindelsen og prøv igen.");
+        throw new Error("Kunne ikke hente samfundstallene. Tjek forbindelsen og prøv igen.");
       }
       const series: MacroData["series"] = {};
       for (const [id, p] of results) { const v = p ?? old?.series[id]; if (v) series[id] = v; }
