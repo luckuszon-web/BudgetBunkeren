@@ -9,6 +9,7 @@ import { createOfflineCache } from "./offline-cache";
 import { createPlanRepository } from "./plan-repository";
 import { createPotRepository } from "./pot-repository";
 import { createReceiptsRepository } from "./receipts-repository";
+import { createReceiptScansRepository } from "./receipt-scans-repository";
 import { createServerApi } from "./server-api";
 import { createSettingsRepository } from "./settings-repository";
 
@@ -20,6 +21,8 @@ export interface AppServices {
   settings: ReturnType<typeof createSettingsRepository>;
   server: ReturnType<typeof createServerApi>;
   receipts: ReturnType<typeof createReceiptsRepository>;
+  /** Scannede kvitteringer (varelinjer, ikke billeder). */
+  receiptScans: ReturnType<typeof createReceiptScansRepository>;
   /** Offentlige samfundstal fra Danmarks Statistik, ECB og FRED (ingen personlige data). */
   macro: ReturnType<typeof createMacroRepository>;
 }
@@ -33,7 +36,7 @@ export function getServices() {
   const server = createServerApi(sb);
   services = {
     repo, auth: createAuthService(sb, () => cache.clearAll()), plan: createPlanRepository(sb), pots: createPotRepository(sb),
-    settings: createSettingsRepository(sb), server, receipts: createReceiptsRepository(sb),
+    settings: createSettingsRepository(sb), server, receipts: createReceiptsRepository(sb), receiptScans: createReceiptScansRepository(sb),
     macro: createMacroRepository(undefined, undefined, undefined, () => server.markets()),
   };
   return services;
@@ -48,5 +51,6 @@ export type { PotRepository } from "./pot-repository";
 export type { ServerApi } from "./server-api";
 export type { SettingsRepository, PushPrefs } from "./settings-repository";
 export type { ReceiptsRepository, Receipt } from "./receipts-repository";
+export type { ReceiptScansRepository } from "./receipt-scans-repository";
 export type { MacroRepository, MacroData, MacroId, MacroPoint } from "./macro-repository";
 export type { AssetDraft, ChallengeDraft, GoalDraft, PotItemDraft } from "./schemas-plan";

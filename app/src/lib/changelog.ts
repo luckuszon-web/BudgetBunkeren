@@ -1,5 +1,10 @@
 /** "Nyt i appen" – nyeste først. `id` stiger (dato + løbenummer); nye punkter vises én gang efter en opdatering. */
 export const CHANGELOG: { id: string; date: string; title: string; items: string[] }[] = [
+  { id: "2026-12-24-1", date: "2026-12-24", title: "Scan dine kvitteringer", items: [
+    "Værktøjer → Kvitteringer: tag et billede af en kvittering, så læser AI varerne og fordeler dem på dine kategorier.",
+    "Bankposteringen deles automatisk op – fx 137 kr. dagligvarer og 50 kr. husholdning fra samme Netto-tur.",
+    "\"Hvad går pengene til\" viser dine indkøb pr. varegruppe: kød, slik, husholdning, personlig pleje og så videre.",
+  ] },
   { id: "2026-12-23-1", date: "2026-12-23", title: "Rådgiveren altid ved hånden", items: [
     "Tryk på den runde chatknap nederst til venstre – så åbner rådgiveren i et lille vindue oven på den side, du står på.",
     "Samtalen er den samme som på Rådgiver-siden, og du kan åbne den i fuld størrelse med pilene øverst.",

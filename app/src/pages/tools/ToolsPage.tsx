@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { BadgePercent, BarChart3, Calculator, CalendarDays, ChevronLeft, Coins, Flag, Hash, Landmark, MessageCircle, PartyPopper, Scale, ShoppingBag, Sparkles, TrendingUp, type LucideIcon } from "lucide-react";
+import { BadgePercent, BarChart3, Calculator, CalendarDays, ChevronLeft, Coins, Flag, Hash, Landmark, MessageCircle, PartyPopper, Receipt, Scale, ShoppingBag, Sparkles, TrendingUp, type LucideIcon } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { AnnuityCalculator } from "./AnnuityCalculator";
 import { CalendarTool } from "./CalendarTool";
@@ -9,6 +9,7 @@ import { DeductionsTool } from "./DeductionsTool";
 import { DkCompareTool } from "./DkCompareTool";
 import { FeesTool } from "./FeesTool";
 import { MerchantsTool } from "./MerchantsTool";
+import { ReceiptsTool } from "./ReceiptsTool";
 import { QuarterTool } from "./QuarterTool";
 import { TagsTool } from "./TagsTool";
 import { TaxCalculator } from "./TaxCalculator";
@@ -21,6 +22,7 @@ const GROUPS: { title: string; tools: Tool[] }[] = [
   { title: "Indsigt", tools: [
     { id: "review", label: "Året der gik", text: "Din årsopsummering", icon: PartyPopper, el: <YearReviewTool /> },
     { id: "shops", label: "Butikker", text: "Hvor du handler mest", icon: ShoppingBag, el: <MerchantsTool /> },
+    { id: "receipts", label: "Kvitteringer", text: "Scan og se hvad pengene går til", icon: Receipt, el: <ReceiptsTool /> },
     { id: "fees", label: "Gebyr-jæger", text: "Gebyrer, renter, rykkere", icon: Coins, el: <FeesTool /> },
     { id: "dk", label: "Mod danskerne", text: "Dig mod danske husstande", icon: Flag, el: <DkCompareTool /> },
     { id: "tags", label: "#Projekter", text: "Rejser og projekter med #tag", icon: Hash, el: <TagsTool /> },

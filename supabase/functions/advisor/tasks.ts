@@ -31,3 +31,32 @@ export function parseNames(text: string, keys: Set<string>): Record<string, stri
     return out;
   } catch { return {}; }
 }
+
+/** Kvitteringsscanning: varegrupper (samme liste som appens features/receipt-scan.ts). */
+export const RECEIPT_GROUPS = [
+  "Frugt og grønt", "Kød og fisk", "Mejeri og æg", "Brød og bager", "Kolonial", "Frost", "Færdigmad", "Slik og snacks",
+  "Drikkevarer", "Alkohol", "Tobak", "Husholdning", "Personlig pleje", "Apotek og sundhed", "Baby og børn", "Kæledyr",
+  "Tøj og sko", "Elektronik", "Bolig og have", "Fritid og hobby", "Restaurant og café", "Transport", "Pant", "Rabat", "Andet",
+];
+
+export const RECEIPT_SYSTEM = `Du læser et foto af en kvittering for en dansk budget-app.
+Find butikkens navn, købsdatoen (YYYY-MM-DD, tom hvis den ikke kan læses), totalbeløbet i kroner og hver varelinje.
+- Varenavne skrives pænt og kort på dansk (fx "Letmælk 1 l", ikke "LETMÆLK 1L 0,5%").
+- Beløb er det betalte beløb for linjen (antal × stykpris) som positivt tal. Rabatter trækkes fra den vare, de hører til. Kan det ikke lade sig gøre, så lav en linje med gruppen "Rabat" og negativt beløb.
+- Pant er sin egen linje med gruppen "Pant".
+- Vælg den gruppe, der passer bedst til hver vare.
+- category_id: vælg den af brugerens kategorier, varen passer bedst under (fx sæbe under en husholdnings-kategori, hvis den findes, ellers samme kategori som resten af indkøbet). Brug "" kun hvis ingen passer.
+- Er billedet ikke en kvittering eller ulæseligt, så returnér tomme felter og ingen varer.`;
+
+/** JSON-skema til struktureret svar. Kategorierne er brugerens egne id'er (eller ""). */
+export function receiptSchema(categoryIds: string[]) {
+  return {
+    type: "object", additionalProperties: false, required: ["store", "date", "total", "items"],
+    properties: {
+      store: { type: "string" }, date: { type: "string" }, total: { type: "number" },
+      items: { type: "array", items: { type: "object", additionalProperties: false, required: ["name", "amount", "group", "category_id"], properties: {
+        name: { type: "string" }, amount: { type: "number" }, group: { type: "string", enum: RECEIPT_GROUPS }, category_id: { type: "string", enum: [...categoryIds, ""] },
+      } } },
+    },
+  };
+}

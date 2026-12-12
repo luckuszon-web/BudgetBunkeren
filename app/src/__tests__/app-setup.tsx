@@ -1,4 +1,5 @@
 import { render } from "@testing-library/react";
+import { createLocalReceiptScans } from "@/services/receipt-scans-repository";
 import { createMemoryHistory } from "@tanstack/react-router";
 import { vi } from "vitest";
 import { App } from "@/App";
@@ -56,6 +57,10 @@ export function setup(path = "/", { signedIn = true, mfa = false, boot, sessions
     removeCredentials: vi.fn(), listInvites: vi.fn(async () => ({ owner: true, invites: [] })), createInvite: vi.fn(async () => "ABCDE-FGHJK"),
     advisor: vi.fn(async () => "Du har brugt **mere** på restaurant.\n- Spar på Wolt"), syncNow: vi.fn(async () => ({})), finishBank: vi.fn(async () => 2), register: vi.fn(async () => ({})), recategorize: vi.fn(async () => ({ result: { updated: 3 } })), advisorPing: vi.fn(),
     explainMacro: vi.fn(async () => "Renten er **2,1 %**, fordi ECB har hævet."),
+    scanReceipt: vi.fn(async () => ({ store: "Netto", date: "2026-11-05", total: 1500, items: [
+      { name: "Letmælk 1 l", amount: 1000, group: "Mejeri og æg", category_id: "1" },
+      { name: "Opvaskemiddel", amount: 500, group: "Husholdning", category_id: "2" },
+    ] })),
     aiNames: vi.fn(async (items: { key: string; nu: string }[]) => Object.fromEntries(items.slice(0, 2).map((i) => [i.key, `AI ${i.nu}`]))),
     pushKey: vi.fn(async () => "BPUBKEY"), pushTest: vi.fn(async () => 1), deleteAccount: vi.fn(async () => ({ ok: true })),
   };
@@ -66,7 +71,8 @@ export function setup(path = "/", { signedIn = true, mfa = false, boot, sessions
   const authAll = Object.assign(auth, { userInfo: vi.fn(async () => ({ email: "me@example.com", lastSignIn: null })), mfaEnabled: vi.fn(async () => false),
     mfaEnroll: vi.fn(), mfaConfirm: vi.fn(), mfaDisable: vi.fn(), changePassword: vi.fn(async () => {}), resetPassword: vi.fn(async () => {}) });
   const macro = { cached: () => null, load: vi.fn(async () => macroFixture) };
-  render(<App services={{ auth, repo, plan, pots, server, settings, receipts, macro } as never} history={history} today={() => "2026-11-16"} boot={boot} />);
-  return { auth: authAll, repo, plan, pots, server, settings, receipts, macro };
+  const receiptScans = createLocalReceiptScans("test-scans");
+  render(<App services={{ auth, repo, plan, pots, server, settings, receipts, receiptScans, macro } as never} history={history} today={() => "2026-11-16"} boot={boot} />);
+  return { auth: authAll, repo, plan, pots, server, settings, receipts, receiptScans, macro };
 }
 

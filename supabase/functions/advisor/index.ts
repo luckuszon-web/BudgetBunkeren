@@ -1,13 +1,14 @@
 // AI-økonomisk rådgiver.
 // Grundinstruktion: prompt.ts. Satser/pejlemærker/formler: knowledge.ts.
 // Siden sender spørgsmålet + et sammendrag af din økonomi (tal pr. måned og kategori, faste udgifter, mål, formue)
-// og de nyeste samfundstal. Desuden to små opgaver (tasks.ts): mode "macro" (forklar samfundstallene) og "names" (butiksnavne).
+// og de nyeste samfundstal. Desuden små opgaver (tasks.ts): mode "macro" (forklar samfundstallene), "names" (butiksnavne)
+// og "receipt" (læs et kvitteringsfoto → varelinjer med gruppe og kategori; billedet gemmes ikke).
 // Kun indloggede brugere kan kalde funktionen. API-nøglen ligger kun her (Supabase → Edge Functions → Secrets).
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { cors, json, userFromRequest } from "../_shared/common.ts";
 import { SYSTEM } from "./prompt.ts";
 import { knowledgeFor } from "./knowledge.ts";
-import { MACRO_SYSTEM, NAMES_SYSTEM, parseNames } from "./tasks.ts";
+import { MACRO_SYSTEM, NAMES_SYSTEM, RECEIPT_SYSTEM, parseNames, receiptSchema } from "./tasks.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -15,8 +16,9 @@ Deno.serve(async (req) => {
     const user = await userFromRequest(req);
     if (!user) return json({ error: "Ikke logget ind" }, 401);
     const raw = await req.text();
-    if (raw.length > 200_000) return json({ error: "Forespørgslen er for stor." }, 413);
+    if (raw.length > 6_000_000) return json({ error: "Forespørgslen er for stor." }, 413);
     const body = JSON.parse(raw || "{}");
+    if (body.mode !== "receipt" && raw.length > 200_000) return json({ error: "Forespørgslen er for stor." }, 413);
     // Sundhedstjek fra appen: er nøglen sat op? (kalder ikke AI'en)
     if (body.ping) return json({ ok: true, hasKey: !!Deno.env.get("ANTHROPIC_API_KEY") });
     if (!Deno.env.get("ANTHROPIC_API_KEY")) {
@@ -51,6 +53,26 @@ Deno.serve(async (req) => {
         messages: [{ role: "user", content: JSON.stringify(items) }],
       });
       return json({ names: parseNames(text(r), new Set(items.map((i: { key: string }) => i.key))) });
+    }
+
+    // Kvitteringsscanning: ét foto + navnene på brugerens udgiftskategorier.
+    if (body.mode === "receipt") {
+      const media = ["image/jpeg", "image/png", "image/webp"].includes(body.media) ? body.media : null;
+      if (!media || typeof body.image !== "string" || !/^[A-Za-z0-9+/=]+$/.test(body.image)) return json({ error: "Mangler et billede." }, 400);
+      const cats = (Array.isArray(body.categories) ? body.categories : []).slice(0, 120)
+        .filter((c: { id?: unknown; name?: unknown }) => typeof c?.id === "string" && typeof c?.name === "string")
+        .map((c: { id: string; name: string }) => ({ id: c.id.slice(0, 40), name: c.name.slice(0, 60) }));
+      const r = await client.beta.messages.create({
+        model, max_tokens: 16000, output_config: { effort: "medium", format: { type: "json_schema", schema: receiptSchema(cats.map((c: { id: string }) => c.id)) } },
+        betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
+        system: [{ type: "text", text: RECEIPT_SYSTEM }],
+        messages: [{ role: "user", content: [
+          { type: "image", source: { type: "base64", media_type: media, data: body.image } },
+          { type: "text", text: "Brugerens kategorier (JSON):\n" + JSON.stringify(cats) },
+        ] }],
+      });
+      if (r.stop_reason === "refusal") return json({ error: "Kvitteringen kunne ikke læses." }, 422);
+      try { return json({ receipt: JSON.parse(text(r)) }); } catch { return json({ error: "Kvitteringen kunne ikke læses. Prøv et skarpere billede." }, 422); }
     }
 
     const history: { role: "user" | "assistant"; content: string }[] = (Array.isArray(body.messages) ? body.messages : [])

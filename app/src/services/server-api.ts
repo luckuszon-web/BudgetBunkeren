@@ -4,6 +4,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { ReceiptReadSchema } from "./schemas-receipts";
 import type { CredentialsStatus, Invite } from "@/types/plan";
 import { RepositoryError, toRepositoryError } from "./finance-repository";
 import { AppIdInput, EmailInput, PemInput } from "./schemas-plan";
@@ -70,6 +71,9 @@ export function createServerApi(sb: SupabaseClient) {
     /** AI foreslår pænere butiksnavne. Kun butikstekster sendes – ingen beløb eller datoer. Svar: nøgle → navn. */
     aiNames: async (items: { key: string; eksempler: string[]; nu: string }[]) =>
       z.record(z.string(), z.string().trim().min(1).max(60)).catch({}).parse((await call<{ names?: unknown }>("advisor", { mode: "names", items: items.slice(0, 150) })).names ?? {}),
+    /** AI læser et kvitteringsfoto (base64) → butik, dato, total og varelinjer med gruppe og en af dine kategorier. Billedet gemmes ikke. */
+    scanReceipt: async (image: string, media: string, categories: { id: string; name: string }[]) =>
+      ReceiptReadSchema.parse((await call<{ receipt?: unknown }>("advisor", { mode: "receipt", image, media, categories: categories.slice(0, 120) })).receipt ?? {}),
     /** Er AI-nøglen sat op på serveren? */
     advisorPing: async () => !!(await call<{ hasKey?: boolean }>("advisor", { ping: true })).hasKey,
   };
