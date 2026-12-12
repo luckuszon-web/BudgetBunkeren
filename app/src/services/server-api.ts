@@ -17,7 +17,8 @@ export function createServerApi(sb: SupabaseClient) {
         // Serverens egen danske fejltekst ligger i svaret
         const ctx = (error as { context?: Response }).context;
         const msg = ctx && typeof ctx.json === "function" ? ((await ctx.json().catch(() => ({}))) as { error?: string }).error : undefined;
-        throw new RepositoryError(msg ?? error.message ?? "Serveren svarede ikke.", /fetch|network/i.test(String(error.message)) ? "network" : "unknown", error);
+        const lost = /failed to send a request/i.test(String(error.message));
+        throw new RepositoryError(msg ?? (lost ? "Forbindelsen til serveren blev afbrudt. Tjek internettet og prøv igen." : error.message) ?? "Serveren svarede ikke.", /fetch|network/i.test(String(error.message)) ? "network" : "unknown", error);
       }
       return (data ?? {}) as T;
     } catch (e) { throw toRepositoryError(e); }
@@ -69,7 +70,12 @@ export function createServerApi(sb: SupabaseClient) {
     /** Aktiekurser og søgning (Yahoo Finance via serveren). Valideres i stocks-repository. */
     stocks: (body: Record<string, unknown>) => call<unknown>("stocks", body),
     /** AI-vurdering af én aktie ud fra offentlige kurs-, regnskabs-, nyheds- og markedstal. Valideres i stock-analysis-repository. */
-    analyzeStock: async (data: unknown) => (await call<{ analysis?: unknown }>("advisor", { mode: "stock", data })).analysis,
+    analyzeStock: async (data: unknown) => {
+      // Svaret streames (livstegn undervejs) – en fejl kommer derfor som { error } med status 200
+      const res = await call<{ analysis?: unknown; error?: string }>("advisor", { mode: "stock", data });
+      if (res.error || !res.analysis) throw new RepositoryError(res.error || "Analysen kom ikke tilbage. Prøv igen.", "unknown");
+      return res.analysis;
+    },
     /** AI forklarer sammenhængene i samfundstallene (kun offentlige tal sendes). */
     explainMacro: async (snapshot: unknown) => (await call<{ answer?: string }>("advisor", { mode: "macro", snapshot })).answer ?? "",
     /** AI foreslår pænere butiksnavne. Kun butikstekster sendes – ingen beløb eller datoer. Svar: nøgle → navn. */

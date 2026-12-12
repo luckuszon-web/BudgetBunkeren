@@ -57,18 +57,38 @@ Deno.serve(async (req) => {
       return json({ names: parseNames(text(r), new Set(items.map((i: { key: string }) => i.key))) });
     }
 
-    // Fuld aktieanalyse: kun offentlige data om aktien og markedet.
+    // Fuld aktieanalyse: kun offentlige data om aktien og markedet. Tager ofte over et minut, så svaret streames:
+    // et mellemrum hvert 8. sekund holder forbindelsen åben (ellers lukker proxyen efter ~100 s uden data), til sidst JSON.
     if (body.mode === "stock") {
       const data = JSON.stringify(body.data ?? {});
       if (data.length > 60_000) return json({ error: "For mange data." }, 413);
-      const r = await client.beta.messages.create({
-        model, max_tokens: 16000, output_config: { effort: "medium", format: { type: "json_schema", schema: stockSchema } },
-        betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
-        system: [{ type: "text", text: STOCK_SYSTEM }],
-        messages: [{ role: "user", content: "Data om aktien (JSON):\n" + data + "\n\nLav den samlede vurdering." }],
+      const work = (async () => {
+        try {
+          const r = await client.beta.messages.create({
+            model, max_tokens: 12000, output_config: { effort: "low", format: { type: "json_schema", schema: stockSchema } },
+            betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
+            system: [{ type: "text", text: STOCK_SYSTEM }],
+            messages: [{ role: "user", content: "Data om aktien (JSON):\n" + data + "\n\nLav den samlede vurdering." }],
+          });
+          if (r.stop_reason === "refusal") return { error: "Analysen kunne ikke laves." };
+          try { return { analysis: JSON.parse(text(r)) }; } catch { return { error: "Analysen blev ikke færdig. Prøv igen." }; }
+        } catch (e) {
+          console.error(e);
+          if (e instanceof Anthropic.RateLimitError) return { error: "AI-tjenesten er travl lige nu. Prøv igen om lidt." };
+          return { error: e instanceof Anthropic.APIError ? `AI-fejl (${e.status}): ${e.message}` : String(e instanceof Error ? e.message : e) };
+        }
+      })();
+      const enc = new TextEncoder();
+      const stream = new ReadableStream({
+        async start(ctrl) {
+          const beat = setInterval(() => { try { ctrl.enqueue(enc.encode(" ")); } catch { /* lukket */ } }, 8000);
+          const result = await work;
+          clearInterval(beat);
+          ctrl.enqueue(enc.encode(JSON.stringify(result)));
+          ctrl.close();
+        },
       });
-      if (r.stop_reason === "refusal") return json({ error: "Analysen kunne ikke laves." }, 422);
-      try { return json({ analysis: JSON.parse(text(r)) }); } catch { return json({ error: "Analysen blev ikke færdig. Prøv igen." }, 502); }
+      return new Response(stream, { headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" } });
     }
 
     // Kvitteringsscanning: ét foto + navnene på brugerens udgiftskategorier.

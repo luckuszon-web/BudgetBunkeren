@@ -1,4 +1,4 @@
-import{c as r,j as e,bi as o,as as i,X as l}from"./index-CpfqKI4J.js";import{u as n,A as d}from"./AdvisorChat-CUpQbY47.js";import"./macro-summary-BDHKgpKD.js";import"./Formatted-Df0MaB3r.js";import"./send-DDUa6T30.js";/**
+import{c as r,j as e,bi as o,as as i,X as l}from"./index-Cm-wsC9w.js";import{u as n,A as d}from"./AdvisorChat-Dg5Pz5dT.js";import"./macro-summary-BDHKgpKD.js";import"./Formatted-iqBGyOcA.js";import"./send-C_psy4me.js";/**
  * @license lucide-react v0.460.0 - ISC
  *
  * This source code is licensed under the ISC license.
