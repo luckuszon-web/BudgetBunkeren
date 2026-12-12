@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { Loader2 } from "lucide-react";
 
 type Variant = "primary" | "ghost" | "danger" | "soft";
 const styles: Record<Variant, string> = {
@@ -8,14 +9,17 @@ const styles: Record<Variant, string> = {
   danger: "border border-border bg-card text-destructive hover:bg-accent",
 };
 
-export function Button({ variant = "ghost", icon, children, className = "", ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; icon?: ReactNode }) {
+/** `busy` = drejende ikon i stedet for knappens ikon (og knappen kan ikke trykkes), så man kan se, at der arbejdes. */
+export function Button({ variant = "ghost", icon, busy = false, children, className = "", ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; icon?: ReactNode; busy?: boolean }) {
   return (
     <button
       type="button"
       {...rest}
-      className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${styles[variant]} ${className}`}
+      disabled={rest.disabled || busy}
+      aria-busy={busy || undefined}
+      className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors ${busy ? "cursor-progress" : "disabled:cursor-not-allowed disabled:opacity-40"} ${styles[variant]} ${className}`}
     >
-      {icon}
+      {busy ? <Loader2 size={16} className="animate-spin" aria-hidden /> : icon}
       {children}
     </button>
   );

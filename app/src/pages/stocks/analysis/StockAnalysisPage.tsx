@@ -20,6 +20,8 @@ import { todayIso } from "@/lib/today";
 import type { SavedAnalysis } from "@/services/schemas-stocks";
 import { AlertChanges, changeKey } from "./AlertChanges";
 import { AlertSuggestions, suggestionKey } from "./AlertSuggestions";
+import { AiCallToAction } from "./AiCallToAction";
+import { AnalysisHero } from "./AnalysisHero";
 import { ConclusionPanel } from "./ConclusionPanel";
 import { ScoreChange } from "./ScoreChange";
 import { FundamentalsPanel } from "./FundamentalsPanel";
@@ -66,19 +68,10 @@ export function StockAnalysisPage() {
       {charts.error && !chart && <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{charts.error}</p>}
       {!chart || !tech ? (!charts.error && <div className="grid gap-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-32" />)}</div>) : (
         <div className="grid gap-4">
-          <p className="text-sm text-muted-foreground">{chart.symbol} · {chart.exchange} · <b className="text-foreground num">{fmtPrice(chart.price, chart.currency)}</b> <span className={`num ${toneOf(tech.price && chart.c.length > 1 ? chart.price / chart.c[chart.c.length - 2]! - 1 : null)}`}>{fmtPct(chart.c.length > 1 ? chart.price / chart.c[chart.c.length - 2]! - 1 : null)}</span> · kurs pr. {tech.date}</p>
-          {areas && ai ? <ScorePanel areas={areas} recommendation={ai.recommendation} conflicts={conflicts(areas, tech.values.rsi, ai.recommendation)} confidence={ai.confidence.score} /> : (
-            <Card>
-              <p className="text-sm">Teknisk score: <b className="num">{tech.score}/100</b>. Den samlede vurdering lægger regnskab, nyheder, marked og værdiansættelse til og giver point, anbefaling, købspunkt og risici.</p>
-              <p className="mt-2 text-xs text-muted-foreground">AI'en får kun offentlige tal om aktien og markedet (og niveauerne på dine alarmer for aktien) – ingen af dine økonomiske data. Du får også forslag til alarmer. Tager typisk ½-1½ minut.</p>
-            </Card>
-          )}
-          <div className="flex flex-wrap items-center gap-2">
-            <Button variant="primary" icon={<Sparkles size={16} />} onClick={() => void run()} disabled={act.busy || data.loading}>{act.busy ? "Analyserer … (op til 1½ min.)" : ai ? "Lav ny vurdering" : "Lav samlet vurdering"}</Button>
-            {wl.ready && <Button icon={<Star size={16} className={watched ? "fill-current text-warning" : ""} />} onClick={() => void follow()} disabled={act.busy}>{watched ? "Følger" : "Følg"}</Button>}
-            {watched && <Link to="/aktier/watchlist" className="text-sm font-medium text-primary">Alarmer</Link>}
-            {saved && <span className="text-xs text-muted-foreground">Seneste vurdering: {saved.date} ved kurs {fmtPrice(saved.price, saved.currency)}</span>}
-          </div>
+          <AnalysisHero chart={chart} date={tech.date} watched={watched} canFollow={wl.ready} busy={act.busy} onFollow={() => void follow()} />
+          {areas && ai && <ScorePanel areas={areas} recommendation={ai.recommendation} conflicts={conflicts(areas, tech.values.rsi, ai.recommendation)} confidence={ai.confidence.score} />}
+          <AiCallToAction busy={act.busy} techScore={tech.score} hasAi={!!ai} disabled={data.loading} onRun={() => void run()}
+            savedText={saved ? `Seneste vurdering ${saved.date} ved kurs ${fmtPrice(saved.price, saved.currency)}` : undefined} />
           {act.error && <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{act.error}</p>}
           {diff && <ScoreChange d={diff} />}
           {ai && <ConclusionPanel ai={ai} currency={chart.currency} date={saved!.date} />}

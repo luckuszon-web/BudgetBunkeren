@@ -2,7 +2,6 @@
 // beregnede tekniske indikatorer (SMA 50/200, EMA 20, RSI, MACD, Bollinger), regnskabstal, nøgletal, nyhedsoverskrifter
 // med dato og samfunds-/markedstal – og evt. niveauerne på brugerens egne alarmer for aktien (ingen bank- eller budgetdata).
 // Teknisk score og vægtet samlet score beregnes i appen. Alarmforslag valideres med alarmmotorens validRule.
-import { IND_LIST, OP_LIST } from "../_shared/stock-alerts.ts";
 
 export const RECOMMENDATIONS = ["Stærkt køb", "Køb", "Afvent", "Hold", "Reducér", "Sælg"] as const;
 
@@ -62,10 +61,11 @@ const area = {
 
 const cond = {
   type: "object", additionalProperties: false, required: ["ind", "op", "value", "value2"],
-  properties: { ind: { type: "string", enum: IND_LIST }, op: { type: "string", enum: OP_LIST }, value: { type: "number" }, value2: { type: "number" } },
+  // ind/op uden enum (holder svarformatet lille nok); appen validerer med cleanAiRule og dropper ugyldige
+  properties: { ind: { type: "string" }, op: { type: "string" }, value: { type: "number" }, value2: { type: "number" } },
 };
-const ruleProps = { conds: { type: "array", items: cond }, mode: { type: "string", enum: ["all", "any", "atLeast"] }, n: { type: "integer" }, tf: { type: "string", enum: ["daily", "weekly"] } };
-const priority = { type: "string", enum: ["hoej", "normal", "lav"] };
+const ruleProps = { conds: { type: "array", items: cond }, mode: { type: "string" }, n: { type: "integer" }, tf: { type: "string" } };
+const priority = { type: "string" };
 
 /** JSON-skema til struktureret svar. Felterne A-H svarer til brugerens skabelon. */
 export const stockSchema = {
@@ -89,6 +89,12 @@ export const stockSchema = {
       properties: { title: { type: "string" }, priority, ...ruleProps, repeat: { type: "boolean" }, reason: { type: "string" }, purpose: { type: "string" }, caveat: { type: "string" }, expiresDays: { type: "integer" } } } },
     alertChanges: { type: "array", items: { type: "object", additionalProperties: false,
       required: ["alertId", "action", "priority", "conds", "mode", "n", "tf", "reason"],
-      properties: { alertId: { type: "string" }, action: { type: "string", enum: ["behold", "juster", "fjern", "prioritet"] }, priority, ...ruleProps, reason: { type: "string" } } } },
+      properties: { alertId: { type: "string" }, action: { type: "string" }, priority, ...ruleProps, reason: { type: "string" } } } },
   },
+};
+
+/** Reserve uden alarmfelterne, hvis AI-tjenesten afviser det fulde skema. */
+export const stockSchemaBasic = () => {
+  const p = { ...stockSchema.properties } as Record<string, unknown>; delete p.alerts; delete p.alertChanges;
+  return { ...stockSchema, required: stockSchema.required.filter((k) => k !== "alerts" && k !== "alertChanges"), properties: p };
 };

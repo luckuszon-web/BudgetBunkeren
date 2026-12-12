@@ -177,3 +177,10 @@ html { -webkit-text-size-adjust: 100%; }
 @layer base {
   :where(a, button, summary, select, input, textarea, [tabindex]):focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
 }
+
+/* Ubestemt fremskridt (AI arbejder, søgning) – en lysstribe glider hen over bjælken */
+@keyframes bb-indeterminate { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+.bb-indeterminate { animation: bb-indeterminate 1.4s ease-in-out infinite; }
+@keyframes bb-shimmer { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+.bb-shimmer { animation: bb-shimmer 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .bb-indeterminate, .bb-shimmer { animation-duration: 4s; } }

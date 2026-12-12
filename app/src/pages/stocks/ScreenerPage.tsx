@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { ChevronLeft, Search } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/Button";
+import { BusyPanel } from "@/components/ui/BusyPanel";
 import { Card } from "@/components/ui/Card";
 import { useFinance } from "@/features/finance-store";
 import { useAction, useServices } from "@/features/services-context";
@@ -22,19 +23,19 @@ export function ScreenerPage() {
   const wl = useStockWatch({ symbols: state.data?.prefs?.stockWatch ?? [], clear: () => actions.setPrefs({ stockWatch: [] }) }), watch = wl.symbols;
   const [sources, setSources] = useState<string[]>(last?.sources ?? ["dk", "norden", "europa", "usa"]);
   const [charts, setCharts] = useState<StockChart[] | null>(last?.charts ?? null);
-  const [uptrend, setUptrend] = useState(false), [minScore, setMinScore] = useState(0), [progress, setProgress] = useState(""), [open, setOpen] = useState<string | null>(null);
+  const [uptrend, setUptrend] = useState(false), [minScore, setMinScore] = useState(0), [progress, setProgress] = useState<{ text: string; ratio?: number } | null>(null), [open, setOpen] = useState<string | null>(null);
   const act = useAction();
   const rows = useMemo(() => (charts ? screenRows(charts, stockAnalysis.list(), { uptrend, minScore }) : []), [charts, uptrend, minScore, stockAnalysis]);
   const toggleSource = (id: string) => setSources((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   const toggleWatch = (sym: string) => { const c = charts?.find((x) => x.symbol === sym); void wl.toggle(sym, c && { name: c.name, currency: c.currency }).catch((e) => actions.notify("error", e instanceof Error ? e.message : String(e))); };
 
   const scan = () => act.run(async () => {
-    setProgress("Finder aktier …");
+    setProgress({ text: "Finder aktier i de valgte lister …" });
     const lists = await Promise.all(SCREEN_SOURCES.filter((s) => sources.includes(s.id)).map((s) => s.symbols ?? stocks.screener(s.id).catch(() => [])));
     const symbols = [...new Set(lists.flat())];
-    const found = await stocks.scan(symbols, (d, t) => setProgress(`Henter kurser … ${d} af ${t}`));
-    last = { sources, charts: found }; setCharts(found); setProgress("");
-  }).finally(() => setProgress(""));
+    const found = await stocks.scan(symbols, (d, t) => setProgress({ text: `Henter kurser og beregner score … ${d} af ${t}`, ratio: d / t }));
+    last = { sources, charts: found }; setCharts(found);
+  }).finally(() => setProgress(null));
 
   const cur = open ? rows.find((r) => r.view.chart.symbol === open)?.view : null;
   return (
@@ -56,11 +57,12 @@ export function ScreenerPage() {
               {[0, 55, 70, 85].map((v) => <option key={v} value={v}>{v ? `${v} point` : "alle"}</option>)}
             </select></label>
         </div>
-        <Button variant="primary" className="mt-3 w-full" icon={<Search size={16} />} onClick={() => void scan()} disabled={act.busy || !sources.length}>{act.busy ? progress || "Søger …" : charts ? "Søg igen" : "Find aktier"}</Button>
+        <Button variant="primary" className="mt-3 w-full" icon={<Search size={16} />} onClick={() => void scan()} busy={act.busy} disabled={!sources.length}>{act.busy ? "Søger …" : charts ? "Søg igen" : "Find aktier"}</Button>
         <p className="mt-2 text-xs text-muted-foreground">Bruger den tekniske score (kursen) – gratis og uden AI. Aktier, du har lavet en fuld analyse af, vises med samlet score. Yahoos lister dækker kun USA.</p>
       </Card>
+      {act.busy && <div className="mt-3"><BusyPanel title={progress?.text ?? "Søger …"} progress={progress?.ratio} /></div>}
       {act.error && <p role="alert" className="mt-3 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{act.error}</p>}
-      {charts && (
+      {charts && !act.busy && (
         <>
           <h2 className="mb-2 mt-6 text-base font-semibold">Højeste scorer ({rows.length} af {charts.length})</h2>
           <Card className="p-0">

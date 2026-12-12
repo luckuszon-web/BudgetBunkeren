@@ -10,7 +10,7 @@ import { cors, json, userFromRequest } from "../_shared/common.ts";
 import { SYSTEM } from "./prompt.ts";
 import { knowledgeFor } from "./knowledge.ts";
 import { MACRO_SYSTEM, NAMES_SYSTEM, RECEIPT_SYSTEM, parseNames, receiptSchema } from "./tasks.ts";
-import { STOCK_SYSTEM, stockSchema } from "./stock-task.ts";
+import { STOCK_SYSTEM, stockSchema, stockSchemaBasic } from "./stock-task.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -64,11 +64,16 @@ Deno.serve(async (req) => {
       if (data.length > 60_000) return json({ error: "For mange data." }, 413);
       const work = (async () => {
         try {
-          const r = await client.beta.messages.create({
-            model, max_tokens: 12000, output_config: { effort: "low", format: { type: "json_schema", schema: stockSchema } },
+          const ask = (schema: { [k: string]: unknown }) => client.beta.messages.create({
+            model, max_tokens: 12000, stream: false, output_config: { effort: "low", format: { type: "json_schema", schema } },
             betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
             system: [{ type: "text", text: STOCK_SYSTEM }],
             messages: [{ role: "user", content: "Data om aktien (JSON):\n" + data + "\n\nLav den samlede vurdering." }],
+          });
+          // Afviser tjenesten skemaet (fx "grammar is too large"), laves analysen uden alarmforslag i stedet for at fejle
+          const r = await ask(stockSchema).catch((e) => {
+            if (e instanceof Anthropic.BadRequestError && /grammar|schema/i.test(e.message)) { console.error("stock: fuldt skema afvist", e.message); return ask(stockSchemaBasic()); }
+            throw e;
           });
           if (r.stop_reason === "refusal") return { error: "Analysen kunne ikke laves." };
           try { return { analysis: JSON.parse(text(r)) }; } catch { return { error: "Analysen blev ikke færdig. Prøv igen." }; }
