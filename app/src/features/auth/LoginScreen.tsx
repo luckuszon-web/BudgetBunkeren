@@ -38,7 +38,7 @@ export function LoginScreen({ mode, onSignIn, onMfa, onCancelMfa, onForgot, onRe
         <div className="grid gap-3">
           {mode === "password" ? (
             <>
-              <Label text="E-mail"><Input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></Label>
+              <Label text="E-mail"><Input type="email" autoComplete="username" inputMode="email" autoCapitalize="none" value={email} onChange={(e) => setEmail(e.target.value)} required /></Label>
               <Label text="Adgangskode"><PasswordInput autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /></Label>
             </>
           ) : (
