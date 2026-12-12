@@ -16,8 +16,8 @@ export function PaydayCard() {
   const plan = useMemo(() => {
     if (!derived) return null;
     const sal = derived.salaryCategoryId;
-    return paydayPlan({ salaryTxs: sal ? derived.calcTxs.filter((t) => String(derived.classifier.effCat(t)) === sal) : [], fixedExpenses: derived.fixedExpenses,
-      monthTxs: derived.monthTxs(monthOf(today)), today });
+    return paydayPlan({ salaryTxs: sal ? derived.calcTxs.filter((t) => String(derived.classifier.effCat(t)) === sal) : [], fixedExpenses: derived.realFixed,
+      monthTxs: derived.rawMonthTxs(monthOf(today)), today });
   }, [derived, today]);
   if (!derived || state.period.gran !== "month" || state.period.key !== monthOf(today)) return null;
   if (!plan) return <Card title="Frem til lønningsdag"><p className="text-sm text-muted-foreground">Appen finder lønningsdagen, når der er posteringer i kategorien "Løn".</p></Card>;

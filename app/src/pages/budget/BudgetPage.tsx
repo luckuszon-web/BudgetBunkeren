@@ -19,6 +19,7 @@ import { CategoryDialog } from "@/pages/settings/CategoryDialog";
 import { BudgetRow } from "./BudgetRow";
 import { isPinned, localPins } from "@/features/local-pins";
 import { SpreadBillsCard } from "./SpreadBillsCard";
+import { BudgetAccountCard } from "./BudgetAccountCard";
 import { UpcomingBillsCard } from "@/pages/dashboard/UpcomingBillsCard";
 import { SubscriptionsCard } from "./SubscriptionsCard";
 
@@ -99,7 +100,7 @@ export function BudgetPage() {
           )}
         </Card>
       </div>
-      <div className="mt-4 grid gap-4 lg:grid-cols-2"><UpcomingBillsCard /><SpreadBillsCard /><SubscriptionsCard /></div>
+      <div className="mt-4 grid gap-4 lg:grid-cols-2"><UpcomingBillsCard /><SpreadBillsCard /><BudgetAccountCard /><SubscriptionsCard /></div>
       <GroupDialog open={groupsOpen} categories={derived.budgets.filter((b) => !b.year).map((b) => b.category)} onClose={() => setGroupsOpen(false)} />
       <SuggestAllDialog open={suggestAll} categories={without.map((w) => w.c)} onClose={() => setSuggestAll(false)} />
       <CategoryDialog open={!!edit} category={edit?.category ?? null} onClose={() => setEdit(null)} />

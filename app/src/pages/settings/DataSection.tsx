@@ -52,7 +52,7 @@ export function DataSection() {
         <div className="mt-2 grid gap-2">
           <Button icon={<Printer size={16} />} disabled={!derived} onClick={() => printYear(year, derived!.calcTxs, derived!.classifier)}>Årsoversigt som PDF (udskriv)</Button>
           <Button icon={<CalendarPlus size={16} />} disabled={!derived} onClick={() => downloadFile("faste-betalinger.ics",
-            fixedIcs(derived!.fixedExpenses, derived!.forecast ? { amount: derived!.forecast.salary.expected, day: derived!.forecast.salary.day } : null, todayIso()), "text/calendar;charset=utf-8")}>
+            fixedIcs(derived!.realFixed, derived!.forecast ? { amount: derived!.forecast.salary.expected, day: derived!.forecast.salary.day } : null, todayIso()), "text/calendar;charset=utf-8")}>
             Faste betalinger som kalenderfil (.ics)
           </Button>
         </div>

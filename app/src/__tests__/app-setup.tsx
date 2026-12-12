@@ -13,7 +13,7 @@ window.confirm = () => true;
 /** Testenes "i dag" er 16. nov. 2026 – også for de dele af appen, der læser uret direkte (kun Date forfalskes, ikke timere). */
 vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-16T12:00:00") });
 
-export function setup(path = "/", { signedIn = true, mfa = false, boot, sessions = [] }: { signedIn?: boolean; mfa?: boolean; boot?: BootParams; sessions?: { id: string; bank: string; valid_until: string }[] } = {}) {
+export function setup(path = "/", { signedIn = true, mfa = false, boot, sessions = [], data }: { signedIn?: boolean; mfa?: boolean; boot?: BootParams; sessions?: { id: string; bank: string; valid_until: string }[]; data?: ReturnType<typeof sampleData> } = {}) {
   let user = signedIn ? { id: "me", email: "me@example.com" } : null;
   const auth = {
     currentUser: vi.fn(async () => user),
@@ -24,7 +24,7 @@ export function setup(path = "/", { signedIn = true, mfa = false, boot, sessions
     onChange: vi.fn(() => () => {}),
   };
   const repo = {
-    fetchAllUserData: vi.fn(async () => sampleData()),
+    fetchAllUserData: vi.fn(async () => data ?? sampleData()),
     loadCached: vi.fn(async () => null),
     saveTransaction: vi.fn(async () => {}),
     saveSplits: vi.fn(async (id: string, parts: { category_id: string; amount: number }[]) => parts.map((p, i) => ({ id: `s${i}`, transaction_id: id, ...p }))),

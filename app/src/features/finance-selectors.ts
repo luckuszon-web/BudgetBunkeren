@@ -44,6 +44,12 @@ export interface FinanceDerived {
   prevMonths: (m: YearMonth, n: number) => YearMonth[];
   /** Regninger fordelt over månederne i budgettet. */
   spreadBills: SpreadBill[];
+  /** Posteringer før fordeling af regninger (til forslag og oprydning). */
+  rawTxs: Transaction[];
+  /** Faste udgifter ud fra de rigtige betalinger (kvartal/år som de trækkes) – til regninger på vej, abonnementer og lønningsdag. */
+  realFixed: FixedExpenseItem[];
+  /** Månedens rigtige posteringer (før fordeling). */
+  rawMonthTxs: (m: YearMonth) => Transaction[];
   /** Til scoreFor() for andre måneder (fx månedsrapporten). */
   scoreCtx: ScoreCtx;
 }
@@ -65,7 +71,9 @@ export function deriveFinance(data: UserData, period: PeriodSelection, filters: 
   const salaryCategoryId = salary?.id ?? null;
   const manual = manualToTransactions(data.manualEntries, salaryCategoryId);
   const base = [...data.transactions, ...manual];
-  const rawTxs = expandSplits(base, data.splits);
+  // Posteringer du har valgt ikke at tælle med (fx dubletter) – vises stadig i listen
+  const ignored = new Set(data.prefs?.ignoredTx ?? []);
+  const rawTxs = expandSplits(ignored.size ? base.filter((t) => !ignored.has(t.id)) : base, data.splits);
   // Kvartals-/halvårs-/årsregninger fordeles over månederne overalt (kun Posteringer-listen viser den rigtige betaling)
   const calcTxs = spreadTransactions(rawTxs, c, data.billCadences ?? {}, monthOf(today));
 
@@ -101,6 +109,9 @@ export function deriveFinance(data: UserData, period: PeriodSelection, filters: 
 
   // Faste udgifter og disponibelt (igangværende måned)
   const fixedExpenses = detectFixedExpenses(calcTxs, thisMonth, c, { cats: data.prefs?.fixedCats, off: data.prefs?.fixedOff });
+  const realFixed = data.billCadences && Object.keys(data.billCadences).length
+    ? detectFixedExpenses(rawTxs, thisMonth, c, { cats: data.prefs?.fixedCats, off: data.prefs?.fixedOff }) : fixedExpenses;
+  const rawMonthTxs = (m: YearMonth) => (rawTxs === calcTxs ? monthTxs(m) : rawTxs.filter((t) => t.date.startsWith(m)));
   const isCurrent = period.gran === "month" && period.key === thisMonth;
   const prev3 = prevMonths(thisMonth, 3);
   const avail = isCurrent ? available({ monthTxs: monthTxs(thisMonth), previousIncomes: prev3.map((m) => totals(monthTxs(m), c).inc), recurring: fixedExpenses, classifier: c, today }) : null;
@@ -134,6 +145,6 @@ export function deriveFinance(data: UserData, period: PeriodSelection, filters: 
   const insights = buildInsights({ classifier: c, categories: data.categories, monthTxs, today, period, budgets, fixedExpenses, uncategorizedCount });
   return {
     insights, classifier: c, salaryCategoryId, calcTxs, listTxs, periodTotals, fixedExpenses, available: avail, budgets, overBudget, score, forecast,
-    uncategorizedCount, monthsWithData, monthTxs, prevMonths, scoreCtx, spreadBills: spread.bills,
+    uncategorizedCount, monthsWithData, monthTxs, prevMonths, scoreCtx, spreadBills: spread.bills, rawTxs, realFixed, rawMonthTxs,
   };
 }

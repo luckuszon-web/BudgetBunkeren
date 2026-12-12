@@ -1,5 +1,10 @@
 /** "Nyt i appen" – nyeste først. `id` stiger (dato + løbenummer); nye punkter vises én gang efter en opdatering. */
 export const CHANGELOG: { id: string; date: string; title: string; items: string[] }[] = [
+  { id: "2026-12-16-1", date: "2026-12-16", title: "Budgetkonto og oprydning", items: [
+    "Appen foreslår selv regninger, der kommer hvert kvartal, halve år eller år – ét tryk på \"Fordel\", så fordeles de over månederne.",
+    "Budgetkonto (under Budget): hvor meget du skal overføre hver måned til de store regninger, og hvor meget der bør stå nu.",
+    "Ryd op (under Posteringer): find dubletter og returvarer, og træk pengene tilbage fra købet med ét tryk.",
+  ] },
   { id: "2026-12-15-1", date: "2026-12-15", title: "Regninger fordeles over hele året", items: [
     "Kvartals-, halvårs- og årsregninger fordeles nu jævnt over månederne i hele appen – budget, overblik, til rådighed, nøgletal og grafer. Kun listen under Posteringer viser den rigtige betaling.",
     "Rettet: ældre markeringer blev ikke altid genkendt, og \"Median faste udgifter\" kunne vise 0 kr.",

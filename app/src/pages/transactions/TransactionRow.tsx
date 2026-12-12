@@ -20,6 +20,8 @@ export interface RowHandlers {
   onQuickCategory: (t: Transaction) => void;
   /** Strøg til højre: engangskøb til/fra. */
   onOneOff: (t: Transaction) => void;
+  /** Posteringer, der ikke tæller med (dubletter). */
+  ignored?: ReadonlySet<string>;
 }
 
 /** Én postering: tryk på teksten for detaljer, hurtig kategorisering, opdeling – eller afkrydsning i "Vælg flere". */
@@ -49,6 +51,7 @@ export const TransactionRow = memo(function TransactionRow({ t, categories, clas
             {t.manual && <span className="text-primary">indtastet</span>}
             {splitCount > 0 && <span className="text-primary">delt i {splitCount + 1}</span>}
             {t.one_off && <span>engangskøb</span>}
+            {h.ignored?.has(t.id) && <span>tæller ikke (dublet)</span>}
             {t.notes && <span className="flex min-w-0 items-center gap-1 truncate"><StickyNote size={12} />{t.notes}</span>}
             {saving && <span className="flex items-center gap-1"><Loader2 size={12} className="animate-spin" />gemmer</span>}
           </p>

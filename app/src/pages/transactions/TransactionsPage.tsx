@@ -16,6 +16,7 @@ import { TransactionRow, type RowHandlers } from "./TransactionRow";
 import { TxDialog } from "./TxDialog";
 import { RuleSuggestions } from "./RuleSuggestions";
 import { UncategorizedCard } from "./UncategorizedCard";
+import { CleanupCard } from "./CleanupCard";
 import { QuickCategorySheet } from "./QuickCategorySheet";
 import { SwipeHint } from "./SwipeHint";
 
@@ -33,6 +34,7 @@ export function TransactionsPage() {
     for (const s of state.data?.splits ?? []) m.set(s.transaction_id, (m.get(s.transaction_id) ?? 0) + 1);
     return m;
   }, [state.data?.splits]);
+  const ignoredTx = state.data?.prefs?.ignoredTx;
   const h: RowHandlers = useMemo(() => ({
     onCategory: (t, id) => void actions.setCategory(t.id, id),
     onSplit: (t) => { setOpenTx(null); setSplitTx(t); },
@@ -41,7 +43,8 @@ export function TransactionsPage() {
     onDeleteManual: (t) => { if (confirm(`Slet "${t.text}"?`)) void actions.deleteManual(t.id.replace(/^manual-/, "")); },
     onQuickCategory: setQuickTx,
     onOneOff: (t) => void actions.setOneOff(t.id, !t.one_off),
-  }), [actions]);
+    ignored: ignoredTx?.length ? new Set(ignoredTx) : undefined,
+  }), [actions, ignoredTx]);
   if (!derived || !state.data) return null;
 
   const list = derived.listTxs, f = state.filters;
@@ -66,6 +69,7 @@ export function TransactionsPage() {
       <PageHeader title="Posteringer" action={!f.dateFrom && !f.dateTo && !f.search.trim() ? <PeriodPicker /> : undefined}
         subtitle={derived.uncategorizedCount ? `${derived.uncategorizedCount} uden kategori i perioden` : undefined} />
       <UncategorizedCard />
+      <CleanupCard />
       <RuleSuggestions />
       <Card className="mb-4"><TransactionFilters /></Card>
       <Card>

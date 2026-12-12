@@ -14,7 +14,7 @@ const CAD = { monthly: "", quarterly: "kvartal", annual: "årlig" } as const;
 export function UpcomingBillsCard({ limit = 8 }: { limit?: number }) {
   const { derived } = useFinance();
   const sheet = useTxSheet(), today = todayIso();
-  const bills = useMemo(() => (derived ? upcomingBills(derived.fixedExpenses, today, derived.monthTxs(monthOf(today))) : []), [derived, today]);
+  const bills = useMemo(() => (derived ? upcomingBills(derived.realFixed, today, derived.rawMonthTxs(monthOf(today))) : []), [derived, today]);
   if (!derived) return null;
   const total = bills.reduce((s, b) => s + b.amount, 0);
   return (
