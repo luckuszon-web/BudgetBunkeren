@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Bell, ChevronLeft, RefreshCw, Search } from "lucide-react";
+import { Bell, RefreshCw, Search } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -41,8 +41,7 @@ export function StocksPage() {
 
   return (
     <>
-      <Link to="/samfund" className="mb-2 inline-flex items-center gap-1 text-sm text-primary"><ChevronLeft size={16} /> Samfundsøkonomi</Link>
-      <PageHeader title="Aktier" subtitle="Hold øje med kursmønstre – og lav en fuld analyse af en aktie" />
+      <PageHeader title="Aktier" subtitle="Følg aktier med alarmer, find nye emner og lav en fuld analyse" />
       {res.error && !res.data && <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{res.error}</p>}
       {!res.data ? (!res.error && <div className="grid gap-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-16" />)}</div>) : (
         <>

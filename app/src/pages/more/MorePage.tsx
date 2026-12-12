@@ -4,8 +4,8 @@ import { PageHeader } from "@/components/layout/PageHeader";
 
 const ITEMS: { to: "/vaerktoejer" | "/samfund" | "/aktier" | "/raadgiver" | "/faelles" | "/indstillinger"; title: string; text: string; icon: LucideIcon }[] = [
   { to: "/vaerktoejer", title: "Værktøjer", text: "Året der gik, butikker, gebyrer, kalender, beregnere …", icon: Calculator },
+  { to: "/aktier", title: "Aktier", text: "Watchlist med alarmer, find aktier og fuld analyse", icon: CandlestickChart },
   { to: "/samfund", title: "Samfundsøkonomi", text: "Renter, inflation, boligpriser – og hvad det betyder for dig", icon: Landmark },
-  { to: "/aktier", title: "Aktier", text: "Hold øje med – aktier der gør noget usædvanligt", icon: CandlestickChart },
   { to: "/raadgiver", title: "Rådgiver", text: "Spørg om din økonomi", icon: MessageCircle },
   { to: "/faelles", title: "Fælles post", text: "Del udgifter med en anden", icon: Users },
   { to: "/indstillinger", title: "Indstillinger", text: "Bank, kategorier, notifikationer, sikkerhed", icon: Settings },

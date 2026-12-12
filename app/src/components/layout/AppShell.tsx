@@ -1,5 +1,5 @@
 import { Link, Outlet, useRouterState } from "@tanstack/react-router";
-import { Calculator, LayoutDashboard, LayoutGrid, ListChecks, MessageCircle, PieChart, Settings, Target, Users, type LucideIcon, Landmark } from "lucide-react";
+import { Calculator, CandlestickChart, LayoutDashboard, LayoutGrid, ListChecks, MessageCircle, PieChart, Settings, Target, Users, type LucideIcon, Landmark } from "lucide-react";
 import { Toasts } from "@/components/ui/Toasts";
 import type { BootParams } from "@/lib/boot-params";
 import { BankCallback } from "./BankCallback";
@@ -17,7 +17,7 @@ import { AdvisorFab } from "./AdvisorFab";
 import { TxSheetProvider } from "@/features/tx-sheet";
 import { WelcomeSheet } from "./WelcomeSheet";
 
-type To = "/" | "/posteringer" | "/budget" | "/planlaeg" | "/faelles" | "/vaerktoejer" | "/samfund" | "/raadgiver" | "/indstillinger" | "/mere";
+type To = "/" | "/posteringer" | "/budget" | "/planlaeg" | "/faelles" | "/vaerktoejer" | "/aktier" | "/samfund" | "/raadgiver" | "/indstillinger" | "/mere";
 /** De 4 hovedsider (bundmenu på mobil) – resten står i sidebaren og nås på mobil via "Mere". */
 const NAV: { to: To; label: string; icon: LucideIcon }[] = [
   { to: "/", label: "Overblik", icon: LayoutDashboard },
@@ -28,6 +28,7 @@ const NAV: { to: To; label: string; icon: LucideIcon }[] = [
 const MORE: { to: To; label: string; icon: LucideIcon }[] = [
   { to: "/faelles", label: "Fælles post", icon: Users },
   { to: "/vaerktoejer", label: "Værktøjer", icon: Calculator },
+  { to: "/aktier", label: "Aktier", icon: CandlestickChart },
   { to: "/samfund", label: "Samfundsøkonomi", icon: Landmark },
   { to: "/raadgiver", label: "Rådgiver", icon: MessageCircle },
   { to: "/indstillinger", label: "Indstillinger", icon: Settings },
