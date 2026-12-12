@@ -15,6 +15,8 @@ describe("Velkomstguide", () => {
   });
   it("vises på Overblik med fremskridt og kan skjules", async () => {
     setup("/");
+    // Uden forbundet bank vises bankguiden først; lukkes den, kommer tjeklisten
+    fireEvent.click(await screen.findByRole("button", { name: "Skjul vejledningen" }));
     const card = await screen.findByRole("region", { name: "Kom godt i gang" });
     expect(within(card).getByText(/af \d+ trin klaret/)).toBeTruthy();
     fireEvent.click(within(card).getByRole("button", { name: "Skjul guiden" }));

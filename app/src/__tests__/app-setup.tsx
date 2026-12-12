@@ -15,7 +15,7 @@ window.confirm = () => true;
 /** Testenes "i dag" er 16. nov. 2026 – også for de dele af appen, der læser uret direkte (kun Date forfalskes, ikke timere). */
 vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-16T12:00:00") });
 
-export function setup(path = "/", { signedIn = true, mfa = false, boot, sessions = [], data }: { signedIn?: boolean; mfa?: boolean; boot?: BootParams; sessions?: { id: string; bank: string; valid_until: string }[]; data?: ReturnType<typeof sampleData> } = {}) {
+export function setup(path = "/", { signedIn = true, mfa = false, boot, sessions = [], data, serverPatch = {} }: { signedIn?: boolean; mfa?: boolean; boot?: BootParams; serverPatch?: Record<string, unknown>; sessions?: { id: string; bank: string; valid_until: string }[]; data?: ReturnType<typeof sampleData> } = {}) {
   let user = signedIn ? { id: "me", email: "me@example.com" } : null;
   const auth = {
     currentUser: vi.fn(async () => user),
@@ -64,6 +64,7 @@ export function setup(path = "/", { signedIn = true, mfa = false, boot, sessions
     aiNames: vi.fn(async (items: { key: string; nu: string }[]) => Object.fromEntries(items.slice(0, 2).map((i) => [i.key, `AI ${i.nu}`]))),
     pushKey: vi.fn(async () => "BPUBKEY"), pushTest: vi.fn(async () => 1), deleteAccount: vi.fn(async () => ({ ok: true })),
   };
+  Object.assign(server, serverPatch);
   const settings = { subMarks: vi.fn(async () => ({})), markSub: vi.fn(async () => {}), sessions: vi.fn(async () => sessions), renameAccount: vi.fn(), setAccountHidden: vi.fn(), deleteCategory: vi.fn(async () => 2), deleteRule: vi.fn(),
     pushPrefs: vi.fn(async () => ({ salary: true, budget: true, unknown: true, digest: "off" })), setPushPrefs: vi.fn(async () => {}), savePushSubscription: vi.fn(async () => {}), deletePushSubscription: vi.fn(async () => {}) };
   const receipts = { list: vi.fn(async () => [{ path: "me/t1/1.jpg", url: "blob:kvittering", created: null }]), upload: vi.fn(async () => {}), remove: vi.fn(async () => {}) };

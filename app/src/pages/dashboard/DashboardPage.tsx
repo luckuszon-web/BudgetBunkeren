@@ -21,6 +21,7 @@ import { InsightsCard } from "./InsightsCard";
 import { ScoreCard } from "./ScoreCard";
 import { SpendHeatmapCard } from "./SpendHeatmapCard";
 import { AlertBar } from "./AlertBar";
+import { BankSetupGuide } from "@/pages/setup/BankSetupGuide";
 import { DonutCard } from "./DonutCard";
 import { PaceCard } from "./PaceCard";
 import { PaydayCard } from "./PaydayCard";
@@ -73,7 +74,7 @@ export function DashboardPage() {
         </button>
         <div className="basis-full md:basis-auto"><PeriodPicker /></div>
       </div>
-      {!editing && <><MonthCheckCard /><GettingStartedCard /><AlertBar /><ReportCard /></>}
+      {!editing && <><MonthCheckCard /><BankSetupGuide fallback={<GettingStartedCard />} /><AlertBar /><ReportCard /></>}
       <DashGrid dash={dash} cards={cards} editing={editing} />
       <ManualDialog open={cash} onClose={() => setCash(false)} />
       {editing ? <>
