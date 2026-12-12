@@ -1,7 +1,7 @@
 /** Samfundsøkonomi: afledte nøgletal (realrente, pengemængde, multiplikator, realløn) og "kæden" fra centralbank til økonomien. Rene funktioner. */
 import type { MacroData, MacroId, MacroPoint } from "@/services/macro-repository";
 
-export type Unit = "pct" | "pp" | "idx" | "count" | "x" | "kr";
+export type Unit = "pct" | "pp" | "idx" | "count" | "x" | "kr" | "mio";
 export interface Line { id: string; name: string; unit: Unit; points: MacroPoint[] }
 
 const nf1 = new Intl.NumberFormat("da-DK", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -14,6 +14,7 @@ export function fmtUnit(v: number, unit: Unit, signed = false): string {
   if (unit === "pp") return `${s}${nf1.format(a)} pp.`;
   if (unit === "x") return `${s}${nf2.format(a)}×`;
   if (unit === "kr") return `${s}${nf2.format(a)} kr.`;
+  if (unit === "mio") return `${s}${nf2.format(a / 1e6)} mio. kr.`;
   return `${s}${unit === "idx" ? nf1.format(a) : nf0.format(a)}`;
 }
 

@@ -1,5 +1,10 @@
 /** "Nyt i appen" – nyeste først. `id` stiger (dato + løbenummer); nye punkter vises én gang efter en opdatering. */
 export const CHANGELOG: { id: string; date: string; title: string; items: string[] }[] = [
+  { id: "2027-01-05-1", date: "2027-01-05", title: "Samfundsøkonomi og nyt ikon", items: [
+    "Tryk på et nøgletal øverst på Samfundsøkonomi for at se en stor graf (1, 3 eller 5 år), laveste/højeste værdi, om tallet er ekstraordinært højt eller lavt – og hvad du skal være obs på.",
+    "Boligpriser rundt i landet: gennemsnitspris og stigning for huse, ejerlejligheder og sommerhuse i alle landsdele og regioner. Tilføj dine egne og sammenlign dem i én graf.",
+    "Nyt, glødende app-ikon – og tryk på \"BudgetBunkeren\" i hjørnet for at komme tilbage til forsiden.",
+  ] },
   { id: "2027-01-04-1", date: "2027-01-04", title: "Ejer, Watchlist og Stjerne", items: [
     "Markér aktier på tre måder: Ejer (dine egne aktier), Watchlist (kursalarmer) og Stjerne (står øverst i dit overblik). Knapperne findes i aktiens vindue og på analysen.",
     "Ejede aktier får hver lørdag en kort AI-rapport om, hvorvidt noget kritisk er på vej. Er det kritisk, får du besked. Rapporten kan slås fra pr. aktie.",

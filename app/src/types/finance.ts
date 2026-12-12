@@ -244,6 +244,8 @@ export interface UserPrefs {
   forecastVar?: "avg" | "median";
   /** Aktier du følger under Aktier (Yahoo-symboler, fx "NOVO-B.CO"). */
   stockWatch?: string[];
+  /** Boligpriser på Samfundsøkonomi: valgte områder og boligtyper (0111 huse, 2103 lejligheder, 0801 sommerhuse). */
+  housePicks?: { area: string; type: "0111" | "2103" | "0801" }[];
   /** Måneder ("2026-11"), hvor månedens tjek er gennemført eller sprunget over. */
   monthChecks?: string[];
 }

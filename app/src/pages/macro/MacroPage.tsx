@@ -14,6 +14,7 @@ import { MacroKeyCards } from "./MacroKeyCards";
 import { MacroPersonal } from "./MacroPersonal";
 import { MacroSummaryCard } from "./MacroSummaryCard";
 import { MacroExplain } from "./MacroExplain";
+import { HousingSection } from "./HousingSection";
 import { macroSnapshot } from "@/features/macro-advisor";
 
 const h2 = "mb-2 mt-6 text-base font-semibold";
@@ -43,6 +44,8 @@ export function MacroPage() {
           <MacroKeyCards lines={lines} />
           <h2 className={h2}>Hvad betyder det for dig?</h2>
           <MacroPersonal cards={cards} />
+          <h2 className={h2}>Boligpriser rundt i landet</h2>
+          <HousingSection />
           <h2 className={h2}>Kæden: fra centralbankerne til din pengepung</h2>
           <p className="mb-3 text-sm text-muted-foreground">Renten sættes af ECB og Nationalbanken og breder sig ned gennem økonomien. Tryk på et led for at se forklaring og udvikling de seneste 5 år.</p>
           <MacroChain lines={lines} />

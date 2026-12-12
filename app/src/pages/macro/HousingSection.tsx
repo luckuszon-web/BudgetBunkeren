@@ -1,0 +1,77 @@
+import { useMemo, useState } from "react";
+import { ChevronRight, Plus, X } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Label, Select } from "@/components/ui/Field";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { useFinance } from "@/features/finance-store";
+import { AREA_HINT, DEFAULT_PICKS, HOUSE_AREAS, HOUSE_TYPES, pickKey, pickName, type HouseArea, type HousePick, type HouseType } from "@/features/house-prices";
+import { fmtUnit, lastPoint, periodLabel, type Line } from "@/features/macro";
+import { HOUSE_INFO, levelOf } from "@/features/macro-key-info";
+import { useResource } from "@/features/services-context";
+import type { HouseData } from "@/services/macro-repository";
+import { FigureDialog } from "./FigureDialog";
+import { MacroChart, Spark } from "./MacroChart";
+
+const valid = (p: { area: string; type: string }): p is HousePick => HOUSE_AREAS.some(([a]) => a === p.area) && HOUSE_TYPES.some(([t]) => t === p.type);
+const linesOf = (p: HousePick, d: HouseData): { yoy: Line; avg: Line } => ({
+  yoy: { id: `${pickKey(p)}-yoy`, name: pickName(p), unit: "pct", points: d.yoy },
+  avg: { id: `${pickKey(p)}-avg`, name: `Gennemsnitspris · ${pickName(p)}`, unit: "mio", points: d.avg },
+});
+
+/** Boligpriser i landsdele/regioner: egne nøgletal pr. område og boligtype, sammenligning og forklaring. */
+export function HousingSection() {
+  const { state, actions } = useFinance();
+  const saved = state.data?.prefs?.housePicks;
+  const picks = useMemo(() => (saved ? saved.filter(valid) : DEFAULT_PICKS), [saved]);
+  const keys = picks.map(pickKey).join(",");
+  const res = useResource((s) => Promise.all(picks.map((p) => s.macro.house(p.area, p.type).catch(() => null))), [keys]);
+  const [adding, setAdding] = useState(false), [area, setArea] = useState<HouseArea>("09"), [type, setType] = useState<HouseType>("0111"), [open, setOpen] = useState<string | null>(null);
+  const save = (next: HousePick[]) => actions.setPrefs({ housePicks: next });
+  const add = () => { const p = { area, type }; if (!picks.some((x) => pickKey(x) === pickKey(p))) save([...picks, p].slice(0, 12)); setAdding(false); };
+  const rows = picks.map((p, i) => ({ p, d: res.data?.[i] ?? null }));
+  const withData = rows.filter((r) => r.d?.yoy.length);
+  const cur = rows.find((r) => pickKey(r.p) === open);
+
+  return (
+    <>
+      <ul className="grid gap-2 sm:grid-cols-2" aria-label="Boligpriser">
+        {rows.map(({ p, d }) => {
+          const l = d ? linesOf(p, d) : null, price = lastPoint(l?.avg.points), y = lastPoint(l?.yoy.points), lvl = levelOf(HOUSE_INFO, y?.v);
+          return (
+            <li key={pickKey(p)} className="flex items-stretch rounded-2xl border border-border bg-card">
+              <button type="button" onClick={() => d && setOpen(pickKey(p))} disabled={!d} aria-label={`${pickName(p)} – se graf og forklaring`} className="min-w-0 flex-1 p-3 text-left">
+                <p className="flex items-center gap-1 text-xs text-muted-foreground"><span className="truncate">{pickName(p)}</span>{lvl && lvl !== "normal" && <span className="size-1.5 shrink-0 rounded-full bg-warning" aria-label="ekstraordinært" />}<ChevronRight size={12} className="shrink-0" aria-hidden /></p>
+                {res.loading && !d ? <Skeleton className="mt-1 h-10" /> : !d ? <p className="mt-1 text-sm text-muted-foreground">Kunne ikke hentes lige nu.</p> : <>
+                  <p className="flex flex-wrap items-baseline gap-x-2"><span className="text-xl font-semibold num">{price ? fmtUnit(price.v, "mio") : "–"}</span>
+                    {y && <span className={`text-sm num ${y.v > 0 ? "text-success" : y.v < 0 ? "text-destructive" : "text-muted-foreground"}`}>{fmtUnit(y.v, "pct", true)} på et år</span>}</p>
+                  {l && <Spark line={l.avg} />}
+                  <p className="text-[11px] text-muted-foreground">{price ? `Gns. salgspris ${periodLabel(price.p)}` : ""}</p>
+                </>}
+              </button>
+              <button type="button" onClick={() => save(picks.filter((x) => pickKey(x) !== pickKey(p)))} aria-label={`Fjern ${pickName(p)}`} className="grid w-9 shrink-0 place-items-start pt-3 text-muted-foreground hover:text-foreground"><X size={15} /></button>
+            </li>
+          );
+        })}
+      </ul>
+      {adding ? (
+        <Card className="mt-2">
+          <div className="grid grid-cols-2 gap-2">
+            <Label text="Område"><Select value={area} onChange={(e) => setArea(e.target.value as HouseArea)}>{HOUSE_AREAS.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</Select></Label>
+            <Label text="Boligtype"><Select value={type} onChange={(e) => setType(e.target.value as HouseType)}>{HOUSE_TYPES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</Select></Label>
+          </div>
+          {AREA_HINT[area] && <p className="mt-1.5 text-xs text-muted-foreground">Omfatter bl.a. {AREA_HINT[area]}.</p>}
+          <div className="mt-2 flex gap-2"><Button variant="primary" onClick={add}>Tilføj</Button><Button onClick={() => setAdding(false)}>Annuller</Button></div>
+        </Card>
+      ) : picks.length < 12 && <button type="button" onClick={() => setAdding(true)} className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-primary"><Plus size={15} />Tilføj område eller boligtype</button>}
+      {withData.length >= 2 && (
+        <Card className="mt-3"><h3 className="mb-1 text-sm font-semibold">Sammenlign: stigning på et år</h3>
+          <MacroChart lines={withData.slice(0, 5).map(({ p, d }) => linesOf(p, d!).yoy)} />
+        </Card>
+      )}
+      <p className="mt-2 text-xs text-muted-foreground">Danmarks Statistik offentliggør kun boligpriser for landsdele og regioner – ikke for de enkelte kommuner. Gennemsnitspris i almindelig fri handel; den påvirkes også af, hvilke boliger der er solgt i kvartalet.</p>
+      {cur?.d && <FigureDialog title={pickName(cur.p)} lines={[linesOf(cur.p, cur.d).yoy]} info={HOUSE_INFO} onClose={() => setOpen(null)}
+        extra={<div className="mt-3 rounded-xl bg-muted/50 p-2"><p className="mb-1 text-xs font-semibold">Gennemsnitlig salgspris</p><MacroChart lines={[linesOf(cur.p, cur.d).avg]} height={130} /></div>} />}
+    </>
+  );
+}

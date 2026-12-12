@@ -75,6 +75,8 @@ export const UserPrefsSchema = z.object({
   monthChecks: z.array(z.string().regex(/^\d{4}-\d{2}$/)).max(240).optional(),
   forecastVar: z.enum(["avg", "median"]).optional(),
   stockWatch: z.array(z.string().regex(/^[A-Za-z0-9.\-^=]{1,20}$/)).max(60).optional(),
+  /** Boligpriser på Samfundsøkonomi: valgte områder (landsdel/region) og boligtyper. */
+  housePicks: z.array(z.object({ area: z.string().regex(/^\d{2,3}$/), type: z.enum(["0111", "2103", "0801"]) })).max(12).optional(),
 });
 export const CadenceRow = z.object({ key: z.string().min(1).max(200), cadence: z.enum(["quarterly", "halfyear", "annual"]) });
 /** Validerer en liste rækker; ugyldige rækker springes over (og tælles), så én dårlig række ikke vælter appen. */

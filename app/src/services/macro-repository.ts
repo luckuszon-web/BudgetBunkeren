@@ -108,6 +108,15 @@ export function stepsToMonthly(changes: { date: string; v: number }[], now: Date
 }
 const RemoteSchema = z.object({ series: z.record(z.string(), z.array(PointSchema)) });
 
+/** Boligpriser for ét område og én boligtype: gennemsnitspris (kr., fri handel) og stigning år/år. */
+export interface HouseData { fetchedAt: string; avg: MacroPoint[]; yoy: MacroPoint[] }
+const HouseSchema = z.object({ fetchedAt: z.string(), avg: z.array(PointSchema), yoy: z.array(PointSchema) });
+const HOUSE_KEY = "bb-house-v1", HOUSE_TTL = 24 * 3600e3;
+export const houseUrls = (area: string, type: string) => ({
+  avg: macroUrl({ table: "EJEN77", q: { "OMRÅDE": area, EJENDOMSKATE: type, "BNØGLE": "3", OVERDRAG: "1" }, n: Q }),
+  yoy: macroUrl({ table: "EJ56", q: { "OMRÅDE": area, EJENDOMSKATE: type, TAL: "310" }, n: Q }),
+});
+
 export function createMacroRepository(fetchFn: typeof fetch = (...a) => fetch(...a), storage: Pick<Storage, "getItem" | "setItem"> | null = typeof localStorage === "undefined" ? null : localStorage, now = () => Date.now(), remote?: () => Promise<unknown>) {
   const cached = (): MacroData | null => {
     try { const r = DataSchema.safeParse(JSON.parse(storage?.getItem(KEY) ?? "null")); return r.success ? (r.data as MacroData) : null; } catch { return null; }
@@ -143,6 +152,25 @@ export function createMacroRepository(fetchFn: typeof fetch = (...a) => fetch(..
       const data: MacroData = { fetchedAt: new Date(now()).toISOString(), series, failed };
       try { storage?.setItem(KEY, JSON.stringify(data)); } catch { /* fuld lagerplads – tallene vises stadig */ }
       return data;
+    },
+    /** Boligpriser for et område og en boligtype (gemmes 24 t pr. valg; offline = gemte tal). */
+    async house(area: string, type: string, force = false): Promise<HouseData> {
+      const k = `${area}|${type}`;
+      let all: Record<string, unknown> = {};
+      try { all = JSON.parse(storage?.getItem(HOUSE_KEY) ?? "{}") ?? {}; } catch { /* tom */ }
+      const old = HouseSchema.safeParse(all[k]);
+      if (!force && old.success && now() - Date.parse(old.data.fetchedAt) < HOUSE_TTL) return old.data;
+      try {
+        const u = houseUrls(area, type), get = async (url: string) => { const res = await fetchFn(url); if (!res.ok) throw new Error(String(res.status)); return parseBulk(await res.text()); };
+        const [avg, yoy] = await Promise.all([get(u.avg), get(u.yoy).catch(() => [])]);
+        if (!avg.length && !yoy.length) throw new Error("tom");
+        const d: HouseData = { fetchedAt: new Date(now()).toISOString(), avg: avg.map((p) => ({ p: p.p, v: p.v * 1000 })), yoy };
+        try { storage?.setItem(HOUSE_KEY, JSON.stringify({ ...all, [k]: d })); } catch { /* fuld */ }
+        return d;
+      } catch {
+        if (old.success) return old.data;
+        throw new Error("Boligpriserne kunne ikke hentes lige nu.");
+      }
     },
   };
 }
