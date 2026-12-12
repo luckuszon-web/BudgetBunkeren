@@ -35,7 +35,8 @@ export function TransactionsPage() {
   const ignoredTx = state.data?.prefs?.ignoredTx;
   const h: RowHandlers = useMemo(() => ({
     onOpen: setOpenTx,
-    onToggle: (t) => setSel((s) => { const n = new Set(s); if (n.has(t.id)) n.delete(t.id); else n.add(t.id); return n; }),
+    // Fjernes den sidste markering, går listen tilbage til almindelig visning
+    onToggle: (t) => setSel((s) => { const n = new Set(s); if (n.has(t.id)) n.delete(t.id); else n.add(t.id); if (!n.size) setSelectMode(false); return n; }),
     onLongPress: (t) => { navigator.vibrate?.(15); setSelectMode(true); setSel(new Set([t.id])); },
     onQuickCategory: setQuickTx,
     onOneOff: (t) => void actions.setOneOff(t.id, !t.one_off),

@@ -58,6 +58,11 @@ describe("Nye funktioner", () => {
     fireEvent.pointerDown(row);
     await act(async () => { await new Promise((r) => setTimeout(r, 650)); });
     expect(screen.getAllByRole("checkbox", { checked: true }).length).toBe(1);
+    // Fjern markeringen igen → tilbage til visning
+    fireEvent.click(screen.getAllByRole("checkbox", { checked: true })[0]!);
+    expect(screen.queryByRole("region", { name: "Valgte posteringer" })).toBeNull();
+    fireEvent.pointerDown(row);
+    await act(async () => { await new Promise((r) => setTimeout(r, 650)); });
     fireEvent.click(screen.getAllByRole("button", { name: /^Vælg alle \d+$/ })[0]!);
     const bar = screen.getByRole("region", { name: "Valgte posteringer" });
     expect(bar.textContent).toMatch(/Fravælg alle/);
