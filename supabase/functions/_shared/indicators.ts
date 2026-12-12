@@ -153,3 +153,11 @@ export function technicalAnalysis(chart: { c: number[]; d: string[]; price: numb
     values: { sma50: r(sma50), sma200: r(sma200), ema20: r(ema20), rsi: r(rsi, 1), macd: r(mv, 3), signal: r(sv, 3), hist: r(hv, 3), upper: r(up), lower: r(lo), pctB: r(pctB), bandwidth: r(bw, 3), squeeze },
   };
 }
+
+/** Seneste dags volumen i forhold til snittet af de foregående `n` dage (1,5 = 50 % mere end normalt). Null uden volumendata. */
+export function volumeRatio(v: readonly number[] | undefined, n = 50): number | null {
+  if (!v || v.length < 21) return null;
+  const last = v[v.length - 1]!, prev = v.slice(-n - 1, -1).filter((x) => x > 0);
+  if (!(last > 0) || prev.length < 20) return null;
+  return Math.round((last / (prev.reduce((a, b) => a + b, 0) / prev.length)) * 100) / 100;
+}

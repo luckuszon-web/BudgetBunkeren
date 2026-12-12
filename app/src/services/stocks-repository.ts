@@ -8,7 +8,8 @@ import { RepositoryError } from "./finance-repository";
 export const ChartSchema = z.object({
   symbol: z.string().min(1).max(20), name: z.string().max(80).catch(""), currency: z.string().max(10).catch(""), exchange: z.string().max(60).catch(""),
   price: z.number().finite(), d: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)).max(800), c: z.array(z.number().finite()).max(800),
-}).refine((x) => x.d.length === x.c.length && x.c.length > 0);
+  v: z.array(z.number().finite()).max(800).optional(),
+}).refine((x) => x.d.length === x.c.length && x.c.length > 0).transform((x) => (x.v && x.v.length !== x.c.length ? { ...x, v: undefined } : x));
 export type StockChart = z.infer<typeof ChartSchema> & { fetchedAt: string };
 export const HitSchema = z.object({ symbol: z.string().max(20), name: z.string().max(80), exchange: z.string().max(60).catch(""), type: z.string().max(20).catch("") });
 export type StockHit = z.infer<typeof HitSchema>;

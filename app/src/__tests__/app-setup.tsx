@@ -2,6 +2,7 @@ import { render } from "@testing-library/react";
 import { createLocalReceiptScans } from "@/services/receipt-scans-repository";
 import { createStocksRepository } from "@/services/stocks-repository";
 import { createLocalStockWatch } from "@/services/stock-watch-repository";
+import type { ScanRow } from "@/services/stock-scan-repository";
 import { createStockAnalysisRepository } from "@/services/stock-analysis-repository";
 import { createMemoryHistory } from "@tanstack/react-router";
 import { vi } from "vitest";
@@ -18,7 +19,7 @@ window.confirm = () => true;
 /** Testenes "i dag" er 16. nov. 2026 – også for de dele af appen, der læser uret direkte (kun Date forfalskes, ikke timere). */
 vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-16T12:00:00") });
 
-export function setup(path = "/", { signedIn = true, mfa = false, boot, sessions = [], data, serverPatch = {} }: { signedIn?: boolean; mfa?: boolean; boot?: BootParams; serverPatch?: Record<string, unknown>; sessions?: { id: string; bank: string; valid_until: string }[]; data?: ReturnType<typeof sampleData> } = {}) {
+export function setup(path = "/", { signedIn = true, mfa = false, boot, sessions = [], data, serverPatch = {}, scanRows }: { scanRows?: ScanRow[]; signedIn?: boolean; mfa?: boolean; boot?: BootParams; serverPatch?: Record<string, unknown>; sessions?: { id: string; bank: string; valid_until: string }[]; data?: ReturnType<typeof sampleData> } = {}) {
   let user = signedIn ? { id: "me", email: "me@example.com" } : null;
   const auth = {
     currentUser: vi.fn(async () => user),
@@ -77,6 +78,7 @@ export function setup(path = "/", { signedIn = true, mfa = false, boot, sessions
   const macro = { cached: () => null, load: vi.fn(async () => macroFixture) };
   const receiptScans = createLocalReceiptScans("test-scans");
   const stockWatch = createLocalStockWatch("test-watch");
+  const stockScan = { list: vi.fn(async (): Promise<ScanRow[] | null> => scanRows ?? null) };
   // Falske kurser: Novo falder 40 % (signal), resten stiger roligt
   const fakeChart = (symbol: string) => {
     const n = 300, d = Array.from({ length: n }, (_, i) => new Date(Date.UTC(2025, 8, 1) + i * 864e5).toISOString().slice(0, 10));
@@ -103,7 +105,7 @@ export function setup(path = "/", { signedIn = true, mfa = false, boot, sessions
     buyZone: { low: 300, high: 320, text: "Ved tidligere støtte." }, confidence: { score: 6, text: "Rimelige data." },
     news: [{ title: "Novo cuts outlook", impact: "negativ", horizon: "lang", kind: "fakta" }], missing: ["Ordrebeholdning"],
   }; }), localStorage);
-  render(<App services={{ auth, repo, plan, pots, server, settings, receipts, receiptScans, macro, stocks, stockAnalysis, stockWatch } as never} history={history} today={() => "2026-11-16"} boot={boot} />);
-  return { auth: authAll, repo, plan, pots, server, settings, receipts, receiptScans, macro, stocks, stockAnalysis, stockWatch };
+  render(<App services={{ auth, repo, plan, pots, server, settings, receipts, receiptScans, macro, stocks, stockAnalysis, stockWatch, stockScan } as never} history={history} today={() => "2026-11-16"} boot={boot} />);
+  return { auth: authAll, repo, plan, pots, server, settings, receipts, receiptScans, macro, stocks, stockAnalysis, stockWatch, stockScan };
 }
 

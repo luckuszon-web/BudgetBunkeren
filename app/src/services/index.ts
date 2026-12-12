@@ -15,6 +15,7 @@ import { createSettingsRepository } from "./settings-repository";
 import { createStocksRepository } from "./stocks-repository";
 import { createStockAnalysisRepository } from "./stock-analysis-repository";
 import { createStockWatchRepository } from "./stock-watch-repository";
+import { createStockScanRepository } from "./stock-scan-repository";
 
 export interface AppServices {
   repo: ReturnType<typeof createFinanceRepository>;
@@ -34,6 +35,8 @@ export interface AppServices {
   stockAnalysis: ReturnType<typeof createStockAnalysisRepository>;
   /** Smart Watchlist: fulgte aktier og alarmer (serveren tjekker dem efter børsernes lukning). */
   stockWatch: ReturnType<typeof createStockWatchRepository>;
+  /** Nattens scanning af ca. 700 aktier til "Find aktier" (offentlige kursdata). */
+  stockScan: ReturnType<typeof createStockScanRepository>;
 }
 let services: AppServices | null = null;
 
@@ -50,6 +53,7 @@ export function getServices() {
     stocks: createStocksRepository((b) => server.stocks(b)),
     stockAnalysis: createStockAnalysisRepository((b) => server.stocks(b), (d) => server.analyzeStock(d)),
     stockWatch: createStockWatchRepository(sb),
+    stockScan: createStockScanRepository(sb),
   };
   return services;
 }

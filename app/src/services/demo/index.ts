@@ -28,7 +28,7 @@ function demoServer(): ServerApi {
 }
 
 /** Erstat datatjenesterne med fiktive data. `today` styrer, hvilke måneder demodata dækker. */
-export function withDemo<T extends Pick<AppServices, "repo" | "plan" | "pots" | "settings" | "server" | "receipts" | "receiptScans" | "stockWatch"> & { auth: object }>(real: T, today: string): T {
+export function withDemo<T extends Pick<AppServices, "repo" | "plan" | "pots" | "settings" | "server" | "receipts" | "receiptScans" | "stockWatch" | "stockScan"> & { auth: object }>(real: T, today: string): T {
   const sb = createMemorySupabase(demoTables(today), null).client;
   const auth = real.auth as Partial<AppServices["auth"]>;
   return {
@@ -36,6 +36,7 @@ export function withDemo<T extends Pick<AppServices, "repo" | "plan" | "pots" | 
     repo: createFinanceRepository(sb), plan: createPlanRepository(sb), pots: createPotRepository(sb), settings: createSettingsRepository(sb), server: demoServer(),
     receiptScans: createLocalReceiptScans("bb-receipt-scans:demo"),
     stockWatch: createLocalStockWatch("bb-stock-watch:demo") as unknown as AppServices["stockWatch"],
+    stockScan: { list: async () => null },
     receipts: { list: async () => [], upload: blocked, remove: blocked } as unknown as AppServices["receipts"],
     auth: Object.assign(Object.create(Object.getPrototypeOf(real.auth)), real.auth, auth.userInfo
       ? { userInfo: async () => ({ email: "demo@eksempel.dk", lastSignIn: (await auth.userInfo!()).lastSignIn }) } : {}),

@@ -1,5 +1,10 @@
 /** "Nyt i appen" – nyeste først. `id` stiger (dato + løbenummer); nye punkter vises én gang efter en opdatering. */
 export const CHANGELOG: { id: string; date: string; title: string; items: string[] }[] = [
+  { id: "2026-12-31-1", date: "2026-12-31", title: "Find aktier: natlig scanning af 700 aktier + volumen", items: [
+    "Hver hverdagsaften scanner serveren ca. 700 aktier – hele S&P 500, Danmark, Norden og Europa – så Find aktier viser dem med det samme. Dagen efter henter den kun de nye kurser.",
+    "Nyt filter: \"Høj volumen\" – aktier, der blev handlet mindst 1,5 gange så meget som normalt. Ofte et tegn på, at der sker noget.",
+    "Volumen indgår også i den fulde analyse. Kræver en databaseopdatering (opdater.html); indtil da søger appen selv som før.",
+  ] },
   { id: "2026-12-30-1", date: "2026-12-30", title: "Find aktier: flere aktier og bedre filtre", items: [
     "Find aktier gennemgår nu over 300 aktier – også danske mellemstore, flere nordiske, europæiske og amerikanske – plus Yahoos skiftende lister som \"Dagens vindere\" og \"Små vækstselskaber\".",
     "Filtrene viser antal, så du kan se, hvor mange der har fx 70+ eller er i optrend, før du vælger. Giver et filter ingen, står der hvorfor.",

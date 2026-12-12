@@ -6,7 +6,7 @@ import type { StockChart } from "@/services/stocks-repository";
 import type { AnalysisData } from "@/services/schemas-stocks";
 import type { KeyFinancials } from "./stock-fundamentals";
 import { stockStats } from "./stock-signals";
-import type { Technical } from "./stock-technical";
+import { volumeRatio, type Technical } from "./stock-technical";
 import type { StockAlert } from "@/services/schemas-stock-watch";
 import { describeRule } from "../../../supabase/functions/_shared/stock-alerts.ts";
 
@@ -29,6 +29,7 @@ export function analysisPayload(o: {
       appens_score_0_100: tech.score, trend: tech.trend, indikatorer: tech.values,
       vurdering: tech.items.map((i) => ({ indikator: i.title, point: `${i.points}/${i.max}`, tekst: i.text })),
       støtte: tech.levels.support, modstand: tech.levels.resistance,
+      volumen_seneste_dag_mod_50_dages_snit: volumeRatio(chart.v),
     },
     regnskab: fin ? {
       valuta: fin.currency, beløb_i: "mio.",

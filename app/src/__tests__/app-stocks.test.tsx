@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DK_C25 } from "../../../supabase/functions/_shared/stock-lists.ts";
+import { ScanRowSchema } from "@/services/stock-scan-repository";
 import { setup } from "./app-setup";
+import { resetScreener } from "@/pages/stocks/ScreenerPage";
 
-beforeEach(() => localStorage.clear());
+beforeEach(() => { localStorage.clear(); resetScreener(); });
 afterEach(cleanup);
 
 describe("Aktier – hold øje med", () => {
@@ -100,5 +103,19 @@ describe("Aktier – hold øje med", () => {
     // Søg igen henter nye kurser
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Søg igen med nye kurser" })); });
     expect(await screen.findByText(/aktier gennemgået/)).toBeTruthy();
+  });
+  it("screener med nattens scanning: faste lister vises med det samme, kun det manglende hentes nu, og høj volumen kan filtreres", async () => {
+    const scanRows = DK_C25.slice(1).map((symbol, i) => ScanRowSchema.parse({ symbol, name: symbol, currency: "DKK", price: 100 + i, bar: "2026-11-13", score: 40 + i, trend: i % 2 ? "op" : "ned", vol_ratio: i === 3 ? 2.4 : 1 }));
+    const { stocks } = setup("/aktier/find", { scanRows });
+    const scan = vi.spyOn(stocks, "scan");
+    expect(await screen.findByText(/Nattens scanning dækker 24 aktier/, undefined, { timeout: 5000 })).toBeTruthy();
+    // Kun Danmark C25: slå de andre standardlister fra
+    for (const n of [/^Danmark – mellemstore/, /^Norden/, /^Europa/, /^USA – store/, /^USA – S&P 500/]) fireEvent.click(screen.getByRole("button", { name: n }));
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Find aktier" })); });
+    expect(await screen.findByText(/24 aktier fra nattens scanning \(lukkekurser 2026-11-13\) \+ 1 hentet nu/)).toBeTruthy();
+    expect(scan.mock.calls[0]![0]).toEqual([DK_C25[0]]);
+    fireEvent.click(screen.getByRole("button", { name: /^Høj volumen \(1\)/ }));
+    expect(screen.getAllByRole("button", { name: /^\d+ (samlet|teknisk) / })).toHaveLength(1);
+    expect(screen.getByText("vol. 2,4×")).toBeTruthy();
   });
 });
