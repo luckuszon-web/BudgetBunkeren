@@ -74,7 +74,7 @@ describe("Ny app – resten", () => {
   it("Menuen har alle sider", async () => {
     setup("/");
     await screen.findByRole("heading", { name: "Overblik" });
-    for (const n of ["Planlæg", "Fælles post", "Værktøjer", "Indstillinger"]) expect(screen.getAllByRole("link", { name: n }).length).toBeGreaterThan(0);
+    for (const n of ["Planlæg", "Aktier", "Fælles post", "Værktøjer", "Indstillinger"]) expect(screen.getAllByRole("link", { name: n }).length).toBeGreaterThan(0);
   });
 });
 

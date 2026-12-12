@@ -95,7 +95,7 @@ describe("Nye funktioner", () => {
       fireEvent.click(screen.getByRole("button", { name: "Alle værktøjer" }));
     }
   });
-  it("Planlæg: faner for formue, mål (med udfordringer) og gæld – og Mere i bundmenuen", async () => {
+  it("Planlæg: faner for formue, mål (med udfordringer) og gæld – og Mere i menuen", async () => {
     setup("/planlaeg");
     expect(await screen.findByText("Nettoformue")).toBeTruthy();
     expect(screen.getByRole("tab", { name: "Formue", selected: true })).toBeTruthy();

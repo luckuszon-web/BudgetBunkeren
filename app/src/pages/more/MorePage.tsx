@@ -1,10 +1,10 @@
 import { Link } from "@tanstack/react-router";
-import { Calculator, CandlestickChart, ChevronRight, Landmark, MessageCircle, Settings, Users, type LucideIcon } from "lucide-react";
+import { Calculator, ChevronRight, Target, Landmark, MessageCircle, Settings, Users, type LucideIcon } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 
-const ITEMS: { to: "/vaerktoejer" | "/samfund" | "/aktier" | "/raadgiver" | "/faelles" | "/indstillinger"; title: string; text: string; icon: LucideIcon }[] = [
+const ITEMS: { to: "/vaerktoejer" | "/samfund" | "/planlaeg" | "/raadgiver" | "/faelles" | "/indstillinger"; title: string; text: string; icon: LucideIcon }[] = [
   { to: "/vaerktoejer", title: "Værktøjer", text: "Året der gik, butikker, gebyrer, kalender, beregnere …", icon: Calculator },
-  { to: "/aktier", title: "Aktier", text: "Watchlist med alarmer, find aktier og fuld analyse", icon: CandlestickChart },
+  { to: "/planlaeg", title: "Planlæg", text: "Formue, mål, udfordringer og gæld", icon: Target },
   { to: "/samfund", title: "Samfundsøkonomi", text: "Renter, inflation, boligpriser – og hvad det betyder for dig", icon: Landmark },
   { to: "/raadgiver", title: "Rådgiver", text: "Spørg om din økonomi", icon: MessageCircle },
   { to: "/faelles", title: "Fælles post", text: "Del udgifter med en anden", icon: Users },

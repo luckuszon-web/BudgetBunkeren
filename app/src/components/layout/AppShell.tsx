@@ -18,17 +18,17 @@ import { TxSheetProvider } from "@/features/tx-sheet";
 import { WelcomeSheet } from "./WelcomeSheet";
 
 type To = "/" | "/posteringer" | "/budget" | "/planlaeg" | "/faelles" | "/vaerktoejer" | "/aktier" | "/samfund" | "/raadgiver" | "/indstillinger" | "/mere";
-/** De 4 hovedsider (bundmenu på mobil) – resten står i sidebaren og nås på mobil via "Mere". */
+/** De 4 hovedsider (Overblik, Posteringer, Budget, Aktier – bundmenu på mobil) – resten står i sidebaren og nås på mobil via "Mere". */
 const NAV: { to: To; label: string; icon: LucideIcon }[] = [
   { to: "/", label: "Overblik", icon: LayoutDashboard },
   { to: "/posteringer", label: "Posteringer", icon: ListChecks },
   { to: "/budget", label: "Budget", icon: PieChart },
-  { to: "/planlaeg", label: "Planlæg", icon: Target },
+  { to: "/aktier", label: "Aktier", icon: CandlestickChart },
 ];
 const MORE: { to: To; label: string; icon: LucideIcon }[] = [
   { to: "/faelles", label: "Fælles post", icon: Users },
   { to: "/vaerktoejer", label: "Værktøjer", icon: Calculator },
-  { to: "/aktier", label: "Aktier", icon: CandlestickChart },
+  { to: "/planlaeg", label: "Planlæg", icon: Target },
   { to: "/samfund", label: "Samfundsøkonomi", icon: Landmark },
   { to: "/raadgiver", label: "Rådgiver", icon: MessageCircle },
   { to: "/indstillinger", label: "Indstillinger", icon: Settings },

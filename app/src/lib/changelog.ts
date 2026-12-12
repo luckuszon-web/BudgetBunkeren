@@ -1,5 +1,8 @@
 /** "Nyt i appen" – nyeste først. `id` stiger (dato + løbenummer); nye punkter vises én gang efter en opdatering. */
 export const CHANGELOG: { id: string; date: string; title: string; items: string[] }[] = [
+  { id: "2026-12-31-2", date: "2026-12-31", title: "Aktier i hovedmenuen", items: [
+    "Aktier har fået Planlægs plads i bundmenuen. Planlæg finder du nu under \"Mere\".",
+  ] },
   { id: "2026-12-31-1", date: "2026-12-31", title: "Find aktier: natlig scanning af 700 aktier + volumen", items: [
     "Hver hverdagsaften scanner serveren ca. 700 aktier – hele S&P 500, Danmark, Norden og Europa – så Find aktier viser dem med det samme. Dagen efter henter den kun de nye kurser.",
     "Nyt filter: \"Høj volumen\" – aktier, der blev handlet mindst 1,5 gange så meget som normalt. Ofte et tegn på, at der sker noget.",
