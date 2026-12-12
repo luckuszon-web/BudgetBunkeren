@@ -1,5 +1,9 @@
 /** "Nyt i appen" – nyeste først. `id` stiger (dato + løbenummer); nye punkter vises én gang efter en opdatering. */
 export const CHANGELOG: { id: string; date: string; title: string; items: string[] }[] = [
+  { id: "2026-12-23-1", date: "2026-12-23", title: "Rådgiveren altid ved hånden", items: [
+    "Tryk på den runde chatknap nederst til venstre – så åbner rådgiveren i et lille vindue oven på den side, du står på.",
+    "Samtalen er den samme som på Rådgiver-siden, og du kan åbne den i fuld størrelse med pilene øverst.",
+  ] },
   { id: "2026-12-22-1", date: "2026-12-22", title: "Nye ikoner til kategorierne", items: [
     "Alle kategorier har fået appens egne, enkle ikoner i kategoriens farve – de vælges automatisk ud fra navnet.",
     "Vil du have et andet ikon, så tryk på blyanten ved kategorien under Budget og vælg et nyt.",

@@ -49,4 +49,19 @@ describe("AI-hjælp", () => {
     expect(Object.values(names)).toHaveLength(1);
     expect(Object.values(names)[0]).toMatch(/^AI /);
   });
+
+  it("Chatknappen nederst til venstre åbner rådgiveren i et lille vindue (samme samtale som siden)", async () => {
+    const { server } = setup("/budget");
+    const fab = await screen.findByRole("button", { name: "Spørg rådgiveren" }, { timeout: 5000 });
+    await act(async () => { fireEvent.click(fab); });
+    const win = await screen.findByRole("dialog", { name: "Rådgiver" });
+    const box = within(win).getByLabelText("Dit spørgsmål");
+    fireEvent.change(box, { target: { value: "Hvordan går det?" } });
+    await act(async () => { fireEvent.click(within(win).getByRole("button", { name: "Send" })); });
+    await waitFor(() => expect(server.advisor).toHaveBeenCalled());
+    expect(await within(win).findByText("Spar på Wolt")).toBeTruthy();
+    fireEvent.click(within(win).getByRole("button", { name: "Luk rådgiver" }));
+    expect(screen.queryByRole("dialog", { name: "Rådgiver" })).toBeNull();
+    expect(JSON.parse(localStorage.getItem("advisorChat") ?? "[]")).toHaveLength(2);
+  });
 });

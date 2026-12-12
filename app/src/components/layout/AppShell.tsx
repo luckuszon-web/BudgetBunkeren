@@ -13,6 +13,7 @@ import { UpdateBar } from "./UpdateBar";
 import { NewsSheet } from "./NewsSheet";
 import { PullToRefresh } from "./PullToRefresh";
 import { TxSheet } from "./TxSheet";
+import { AdvisorFab } from "./AdvisorFab";
 import { TxSheetProvider } from "@/features/tx-sheet";
 import { WelcomeSheet } from "./WelcomeSheet";
 
@@ -106,6 +107,7 @@ export function AppShell({ bank = null }: { onSignOut?: () => void; bank?: BootP
       <NewsSheet />
       <PullToRefresh />
       <TxSheet />
+      <AdvisorFab />
     </div>
     </TxSheetProvider>
   );
