@@ -29,12 +29,19 @@ describe("Aktier – hold øje med", () => {
     await act(async () => { fireEvent.click(within(dlg).getByRole("button", { name: "Ejer" })); });
     await waitFor(async () => expect((await stockWatch.load()).watch[0]).toMatchObject({ status: "stjerne", starred: true }));
   });
-  it("søg og følg en ny aktie", async () => {
+  it("søg: tryk på rækken viser aktien, og de tre knapper markerer den", async () => {
     const { stockWatch } = setup("/aktier");
     fireEvent.change(await screen.findByLabelText("Søg efter aktie", undefined, { timeout: 5000 }), { target: { value: "vestas" } });
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Søg" })); });
-    await act(async () => { fireEvent.click(await screen.findByRole("button", { name: "Følg Vestas Wind Systems A/S" })); });
+    await act(async () => { fireEvent.click(await screen.findByRole("button", { name: "Watchlist: Vestas Wind Systems A/S" })); });
     await waitFor(async () => expect((await stockWatch.load()).watch.map((w) => w.symbol)).toEqual(["VWS.CO"]), { timeout: 2000 });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Stjerne: Vestas Wind Systems A/S" })); });
+    await waitFor(async () => expect((await stockWatch.load()).watch[0]).toMatchObject({ status: "interessant", starred: true }));
+    expect(screen.getByRole("button", { name: "Stjerne: Vestas Wind Systems A/S" }).getAttribute("aria-pressed")).toBe("true");
+    // Tryk på rækken åbner graf og info
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Vis Vestas Wind Systems A/S" })); });
+    const dlg = await screen.findByRole("dialog");
+    expect(within(dlg).getByRole("group", { name: "Markér aktien" })).toBeTruthy();
   });
   it("fuld analyse: teknisk med det samme, samlet vurdering med point, konflikter og konklusion – og gemmes til sammenligning", async () => {
     setup("/aktier/analyse?s=NOVO-B.CO");

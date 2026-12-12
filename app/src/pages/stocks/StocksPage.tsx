@@ -9,7 +9,7 @@ import { useResource, useServices } from "@/features/services-context";
 import { STOCK_TERMS } from "@/features/stock-signals";
 import { STOCK_GROUPS, STOCK_INDEXES, STOCK_UNIVERSE } from "@/features/stock-universe";
 import { listScores, rankByScore } from "@/features/stock-ranking";
-import { fmtPct, toneOf, viewOf, watchList } from "@/features/stock-view";
+import { fmtPct, toneOf, viewOf, watchList, type StockView } from "@/features/stock-view";
 import { useStockWatch } from "@/features/stock-watch";
 import { markRank } from "@/features/stock-marks";
 import { StockDialog } from "./StockDialog";
@@ -35,10 +35,15 @@ export function StocksPage() {
   const scores = useMemo(() => listScores(views.values(), stockAnalysis.list()), [views, stockAnalysis]);
   const byScore = (syms: readonly string[]) => (sort === "score" ? rankByScore(syms.map((s) => ({ chart: { symbol: s } })), scores).map((x) => x.chart.symbol) : [...syms]);
   const filtered = onlyNew ? list.filter((v) => v.fresh <= 3) : list, shown = sort === "score" ? rankByScore(filtered, scores) : filtered;
-  const toggle = (sym: string) => { const c = views.get(sym)?.chart; return wl.toggle(sym, c && { name: c.name, currency: c.currency }).catch((e) => actions.notify("error", e instanceof Error ? e.message : String(e))); };
+  const fail = (e: unknown) => actions.notify("error", e instanceof Error ? e.message : String(e));
+  const [extra, setExtra] = useState<Map<string, StockView>>(new Map());
+  const openHit = async (sym: string) => {
+    if (!views.has(sym) && !extra.has(sym)) { try { const [c] = await stocks.load([sym]); if (!c) return actions.notify("error", "Kursen kunne ikke hentes lige nu."); setExtra((m) => new Map(m).set(sym, viewOf(c))); } catch (e) { return fail(e); } }
+    setOpen(sym);
+  };
   const refresh = async () => { setBusy(true); try { res.setData(await stocks.load(symbols, true)); } catch { /* beholder de gemte */ } finally { setBusy(false); } };
   const row = (sym: string, showSignals = true) => { const v = views.get(sym); return v ? <StockRow key={sym} v={v} mark={wl.mark(sym)} onOpen={() => setOpen(sym)} showSignals={showSignals} score={scores.get(sym)} /> : null; };
-  const cur = open ? views.get(open) : null;
+  const cur = open ? views.get(open) ?? extra.get(open) : null;
 
   return (
     <>
@@ -64,7 +69,7 @@ export function StocksPage() {
           </div>
           <h2 className={h2}>Dine aktier <Link to="/aktier/watchlist" className="ml-1 text-sm font-medium text-primary">Alarmer</Link></h2>
           <Card className="p-0">
-            <StockSearch have={watch} onAdd={(s) => { void toggle(s); actions.notify("success", "Tilføjet til din watchlist – kurserne hentes nu."); }} />
+            <StockSearch markOf={wl.mark} onOpen={(h) => void openHit(h.symbol)} onMark={(h, k, on) => void wl.setMark(h.symbol, k, on, { name: h.name, currency: views.get(h.symbol)?.chart.currency ?? extra.get(h.symbol)?.chart.currency }).catch(fail)} />
             {!!watch.length && <ul className="divide-y divide-border border-t border-border">{[...byScore(watch)].sort((a, b) => markRank(wl.mark(a)) - markRank(wl.mark(b))).map((s) => row(s))}</ul>}
           </Card>
           <SavedAnalyses />
@@ -98,7 +103,7 @@ export function StocksPage() {
           <button type="button" onClick={() => void refresh()} disabled={busy} className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-primary"><RefreshCw size={14} className={busy ? "animate-spin" : ""} />Hent nyeste kurser</button>
         </>
       )}
-      {cur && <StockDialog v={cur} mark={wl.mark(cur.chart.symbol)} onMark={(k, on) => { const c = cur.chart; void wl.setMark(c.symbol, k, on, { name: c.name, currency: c.currency }).catch((e) => actions.notify("error", e instanceof Error ? e.message : String(e))); }} onClose={() => setOpen(null)} />}
+      {cur && <StockDialog v={cur} mark={wl.mark(cur.chart.symbol)} onMark={(k, on) => { const c = cur.chart; void wl.setMark(c.symbol, k, on, { name: c.name, currency: c.currency }).catch(fail); }} onClose={() => setOpen(null)} />}
     </>
   );
 }

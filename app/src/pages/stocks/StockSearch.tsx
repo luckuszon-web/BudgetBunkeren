@@ -1,11 +1,14 @@
 import { useState } from "react";
-import { Loader2, Plus, Search } from "lucide-react";
+import { Bell, Briefcase, ChevronRight, Loader2, Search, Star } from "lucide-react";
+import type { Mark, MarkKind } from "@/features/stock-marks";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useServices } from "@/features/services-context";
 import type { StockHit } from "@/services/stocks-repository";
 
-/** Søg efter en aktie eller fond og følg den. */
-export function StockSearch({ onAdd, have }: { onAdd: (symbol: string) => void; have: readonly string[] }) {
+const MARKS: [MarkKind, string, typeof Star][] = [["owned", "Ejer", Briefcase], ["watch", "Watchlist", Bell], ["star", "Stjerne", Star]];
+
+/** Søg efter en aktie eller fond: tryk på rækken = graf og info, de tre knapper = Ejer · Watchlist · Stjerne. */
+export function StockSearch({ markOf, onMark, onOpen }: { markOf: (symbol: string) => Mark; onMark: (h: StockHit, k: MarkKind, on: boolean) => void; onOpen: (h: StockHit) => void }) {
   const { stocks } = useServices();
   const [q, setQ] = useState(""), [hits, setHits] = useState<StockHit[] | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null);
   const run = async () => {
@@ -36,10 +39,17 @@ export function StockSearch({ onAdd, have }: { onAdd: (symbol: string) => void; 
       {!busy && !!hits?.length && (
         <ul className="mt-2 divide-y divide-border">
           {hits.map((h) => (
-            <li key={h.symbol} className="flex items-center gap-2 py-2 text-sm">
-              <span className="min-w-0 flex-1"><span className="block truncate">{h.name}</span><span className="block text-xs text-muted-foreground">{h.symbol} · {h.exchange}</span></span>
-              <button type="button" disabled={have.includes(h.symbol)} onClick={() => onAdd(h.symbol)} aria-label={`Følg ${h.name}`}
-                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-sm font-medium text-primary disabled:text-muted-foreground"><Plus size={14} />{have.includes(h.symbol) ? "Følger" : "Følg"}</button>
+            <li key={h.symbol} className="flex items-center gap-1 py-1.5 text-sm">
+              <button type="button" onClick={() => onOpen(h)} aria-label={`Vis ${h.name}`} className="flex min-w-0 flex-1 items-center gap-1 rounded-lg py-1 pr-1 text-left hover:bg-accent/40">
+                <span className="min-w-0 flex-1"><span className="block truncate">{h.name}</span><span className="block truncate text-xs text-muted-foreground">{h.symbol} · {h.exchange}</span></span>
+                <ChevronRight size={16} className="shrink-0 text-muted-foreground" aria-hidden />
+              </button>
+              {MARKS.map(([k, label, Icon]) => { const on = markOf(h.symbol)[k]; return (
+                <button key={k} type="button" aria-pressed={on} aria-label={`${label}: ${h.name}`} title={label} onClick={() => onMark(h, k, !on)}
+                  className={`grid size-9 shrink-0 place-items-center rounded-lg border transition-colors ${on ? (k === "star" ? "border-warning/50 bg-warning/15" : "border-primary/50 bg-primary/15") : "border-border text-muted-foreground hover:text-foreground"}`}>
+                  <Icon size={15} aria-hidden className={on ? (k === "star" ? "fill-current text-warning" : "text-primary") : ""} />
+                </button>
+              ); })}
             </li>
           ))}
         </ul>

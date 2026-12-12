@@ -4,6 +4,7 @@ export const CHANGELOG: { id: string; date: string; title: string; items: string
     "Markér aktier på tre måder: Ejer (dine egne aktier), Watchlist (kursalarmer) og Stjerne (står øverst i dit overblik). Knapperne findes i aktiens vindue og på analysen.",
     "Ejede aktier får hver lørdag en kort AI-rapport om, hvorvidt noget kritisk er på vej. Er det kritisk, får du besked. Rapporten kan slås fra pr. aktie.",
     "Aktieanalysen har fået \"Om virksomheden\": hvad de laver, hvad de gør godt, deres USP'er og konkurrenter.",
+    "Søgning: tryk på en aktie for at se graf og info, og markér den direkte med Ejer, Watchlist eller Stjerne.",
     "Watchlist hedder nu \"Mine aktier\" med filtre for Ejede, Watchlist, Stjerne og Kritisk.",
   ] },
   { id: "2027-01-03-1", date: "2027-01-03", title: "Lettere at finde rundt", items: [
