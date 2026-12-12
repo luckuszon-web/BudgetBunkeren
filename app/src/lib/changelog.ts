@@ -1,5 +1,10 @@
 /** "Nyt i appen" – nyeste først. `id` stiger (dato + løbenummer); nye punkter vises én gang efter en opdatering. */
 export const CHANGELOG: { id: string; date: string; title: string; items: string[] }[] = [
+  { id: "2027-01-02-2", date: "2027-01-02", title: "Ny opbygning af aktieanalysen", items: [
+    "Analysen har faner: Overblik, Teknisk, Regnskab og Nyheder. Overblik viser vurderingen øverst – samlet score, anbefaling, konklusion og muligt købspunkt – og en knap til ny vurdering.",
+    "Foreslåede alarmer vises nu altid som kort: købsniveau, RSI, MACD, kursmål og stop-loss med ét tryk for at aktivere. Har AI'en egne forslag, bruges de.",
+    "Resten af vurderingen (risici, kort og lang sigt m.m.) er foldet sammen under \"Hele vurderingen\".",
+  ] },
   { id: "2027-01-02-1", date: "2027-01-02", title: "Nyt, blødere design", items: [
     "Mere dybde og lys: svag grøn glød i baggrunden, kort der løfter sig, og \"Til rådighed\" har fået farveovergang som sidens blikfang.",
     "Bevægelse: sider og kort glider blødt ind, tal tæller op, og bjælker, søjler og cirkler vokser ind. Slået fra, hvis din telefon er sat til \"reducer bevægelse\".",

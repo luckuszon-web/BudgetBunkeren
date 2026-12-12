@@ -1,9 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, useSearch } from "@tanstack/react-router";
-import { ChevronLeft, Sparkles, Star } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { macroLines } from "@/features/macro";
 import { macroSnapshot } from "@/features/macro-advisor";
@@ -27,7 +25,9 @@ import { ScoreChange } from "./ScoreChange";
 import { FundamentalsPanel } from "./FundamentalsPanel";
 import { MarketPanel } from "./MarketPanel";
 import { NewsPanel } from "./NewsPanel";
-import { ScorePanel } from "./ScorePanel";
+import { VerdictCard } from "./VerdictCard";
+import { AnalysisTabs, type AnalysisTab } from "./AnalysisTabs";
+import { alertIdeas, alreadyActive } from "@/features/stock-alert-ideas";
 import { TechnicalPanel } from "./TechnicalPanel";
 
 /** Fuld analyse af én aktie: teknisk (beregnet i appen), regnskab, nyheder, marked og en samlet AI-vurdering med point. */
@@ -41,6 +41,7 @@ export function StockAnalysisPage() {
   const [saved, setSaved] = useState<SavedAnalysis | null>(() => stockAnalysis.list().find((a) => a.symbol === symbol) ?? null);
   const act = useAction(), wl = useStockWatch(), watched = wl.has(symbol);
   const [diff, setDiff] = useState<ReturnType<typeof scoreDiff> | null>(null);
+  const [tab, setTab] = useState<AnalysisTab>("overblik"), [skipped, setSkipped] = useState<string[]>([]);
   const tech = useMemo(() => (chart ? technicalAnalysis(chart) : null), [chart]);
   const fin = useMemo(() => (chart && data.data?.fundamentals?.annual.length ? keyFinancials(data.data.fundamentals, chart.price, chart.currency, data.data.fx) : null), [chart, data.data]);
   const ai = saved?.ai ?? null;
@@ -57,7 +58,12 @@ export function StockAnalysisPage() {
     // Følger man aktien, gemmes et sammendrag på watchlisten (score, anbefaling, kurs) – fejl her stopper ikke analysen
     if (wl.has(symbol)) await wl.saveWatch({ symbol, last_analysis: { date: a.date, score: totalScore(areaScores(tech.score, res)), technical: tech.score, recommendation: res.recommendation, price: chart.price, suggestions: res.alerts } }).catch(() => undefined);
   });
-  const handle = (keys: string[]) => { if (!saved) return; const n = { ...saved, handled: [...saved.handled, ...keys] }; stockAnalysis.save(n); setSaved(n); };
+  const handle = (keys: string[]) => { setSkipped((k) => [...k, ...keys]); if (!saved) return; const n = { ...saved, handled: [...saved.handled, ...keys] }; stockAnalysis.save(n); setSaved(n); };
+  // Alarmforslag: AI'ens, hvis analysen har dem – ellers appens egne ud fra niveauer og signaler (virker også uden AI)
+  const fromAi = !!ai?.alerts.length;
+  const ideas = useMemo(() => (tech ? (fromAi ? ai!.alerts : alertIdeas(tech, ai)) : []), [tech, ai, fromAi]);
+  const done = new Set([...skipped, ...(saved?.handled ?? [])]), mine = wl.alertsFor(symbol);
+  const shown = ideas.filter((x) => !done.has(suggestionKey(x)) && !alreadyActive(x, mine));
   const follow = () => act.run(async () => { if (chart) await wl.toggle(symbol, { name: chart.name, currency: chart.currency }); });
 
   if (!symbol) return <p className="text-sm text-muted-foreground">Vælg en aktie under <Link to="/aktier" className="text-primary">Aktier</Link>.</p>;
@@ -69,18 +75,23 @@ export function StockAnalysisPage() {
       {!chart || !tech ? (!charts.error && <div className="grid gap-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-32" />)}</div>) : (
         <div className="grid gap-4">
           <AnalysisHero chart={chart} date={tech.date} watched={watched} canFollow={wl.ready} busy={act.busy} onFollow={() => void follow()} />
-          {areas && ai && <ScorePanel areas={areas} recommendation={ai.recommendation} conflicts={conflicts(areas, tech.values.rsi, ai.recommendation)} confidence={ai.confidence.score} />}
-          <AiCallToAction busy={act.busy} techScore={tech.score} hasAi={!!ai} disabled={data.loading} onRun={() => void run()}
-            savedText={saved ? `Seneste vurdering ${saved.date} ved kurs ${fmtPrice(saved.price, saved.currency)}` : undefined} />
-          {act.error && <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{act.error}</p>}
-          {diff && <ScoreChange d={diff} />}
-          {ai && <ConclusionPanel ai={ai} currency={chart.currency} date={saved!.date} />}
-          {ai && saved && <AlertChanges list={ai.alertChanges.filter((c) => !saved.handled.includes(changeKey(c)))} currency={chart.currency} wl={wl} onHandled={handle} />}
-          {ai && saved && <AlertSuggestions list={ai.alerts.filter((x) => !saved.handled.includes(suggestionKey(x)))} symbol={symbol} name={chart.name} currency={chart.currency} date={saved.date} techScore={tech.score} wl={wl} onHandled={handle} />}
-          <TechnicalPanel chart={chart} tech={tech} />
-          {data.loading && !data.data ? <Skeleton className="h-40" /> : <NewsPanel news={data.data?.news ?? []} ai={ai?.news} area={area("nyheder")} />}
-          {data.loading && !data.data ? <Skeleton className="h-60" /> : <FundamentalsPanel fin={fin} area={area("regnskab")} value={area("vaerdi")} />}
-          <MarketPanel indexes={indexes} area={area("marked")} />
+          <AnalysisTabs tab={tab} onTab={setTab} />
+          <div className="grid gap-4" hidden={tab !== "overblik"}>
+            {ai && areas && saved && !act.busy && <VerdictCard ai={ai} areas={areas} conflicts={conflicts(areas, tech.values.rsi, ai.recommendation)} currency={chart.currency} disabled={data.loading}
+              savedText={`Vurderet ${saved.date} ved kurs ${fmtPrice(saved.price, saved.currency)}`} onRun={() => void run()} />}
+            <AiCallToAction busy={act.busy} techScore={tech.score} hasAi={!!ai} disabled={data.loading} onRun={() => void run()} />
+            {act.error && <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{act.error}</p>}
+            {diff && <ScoreChange d={diff} />}
+            {ai && saved && <AlertChanges list={ai.alertChanges.filter((c) => !saved.handled.includes(changeKey(c)))} currency={chart.currency} wl={wl} onHandled={handle} />}
+            {wl.ready && <AlertSuggestions list={shown} fromAi={fromAi} symbol={symbol} name={chart.name} currency={chart.currency} date={saved?.date ?? tech.date} techScore={tech.score} wl={wl} onHandled={handle} />}
+            {ai && <ConclusionPanel ai={ai} />}
+          </div>
+          <div hidden={tab !== "teknisk"}><TechnicalPanel chart={chart} tech={tech} /></div>
+          <div hidden={tab !== "regnskab"}>{data.loading && !data.data ? <Skeleton className="h-60" /> : <FundamentalsPanel fin={fin} area={area("regnskab")} value={area("vaerdi")} />}</div>
+          <div className="grid gap-4" hidden={tab !== "nyheder"}>
+            {data.loading && !data.data ? <Skeleton className="h-40" /> : <NewsPanel news={data.data?.news ?? []} ai={ai?.news} area={area("nyheder")} />}
+            <MarketPanel indexes={indexes} area={area("marked")} />
+          </div>
           <p className="text-xs text-muted-foreground">Analysen er et beslutningsstøtteværktøj – ikke personlig investeringsrådgivning, og ingen garanti for fremtidigt afkast. Kurser, regnskaber og nyheder fra Yahoo Finance (uofficielt, kan være forsinket eller mangelfuldt). Den tekniske analyse beregnes af appen; resten vurderes af AI ud fra de viste data.</p>
         </div>
       )}

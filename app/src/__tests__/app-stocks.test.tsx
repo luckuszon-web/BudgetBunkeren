@@ -45,13 +45,28 @@ describe("Aktier – hold øje med", () => {
     expect(screen.getByText((_, el) => el?.tagName === "P" && /negativ · langsigtet · fakta/.test(el.textContent ?? ""))).toBeTruthy();
     expect(JSON.parse(localStorage.getItem("bb-stock-analyses")!)[0].symbol).toBe("NOVO-B.CO");
   });
+  it("alarmforslag uden AI: købsniveau, RSI, MACD, kursmål og stop-loss som kort – ét tryk aktiverer", async () => {
+    const { stockWatch } = setup("/aktier/analyse?s=NOVO-B.CO");
+    expect(await screen.findByText("Foreslåede alarmer", undefined, { timeout: 5000 })).toBeTruthy();
+    expect(screen.getByText("1. Interessant købsniveau")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Aktivér købsalarm" })).toBeTruthy();
+    expect(screen.getByText("MACD bullish crossover")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Aktivér kursmålsalarm" })).toBeTruthy();
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Aktivér MACD-alarm" })); });
+    await waitFor(async () => expect((await stockWatch.load()).alerts.map((a) => a.rule.conds[0]!.ind)).toEqual(["macd"]));
+    expect(screen.queryByText("MACD bullish crossover")).toBeNull();
+    expect(screen.getByRole("status").textContent).toMatch(/1 alarm er aktiveret/);
+    fireEvent.click(screen.getByRole("tab", { name: "Teknisk" }));
+    expect(screen.getByRole("tab", { name: "Teknisk", selected: true })).toBeTruthy();
+  });
   it("AI-forslag til alarmer: ret tal, aktivér alle (aktien følges) – ny analyse foreslår ændringer og viser hvad der flyttede sig", async () => {
     const { stockWatch } = setup("/aktier/analyse?s=NOVO-B.CO");
     await screen.findByText("EV/EBITDA", undefined, { timeout: 5000 });
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Lav samlet vurdering" })); });
     expect(await screen.findByText("Foreslåede alarmer")).toBeTruthy();
     expect(screen.queryByText("Ugyldig")).toBeNull();
-    expect(screen.getByText("RSI krydser op over 30 OG MACD: positivt kryds (bullish) · hver gang")).toBeTruthy();
+    expect(screen.getByText("RSI krydser op over 30 OG MACD: positivt kryds (bullish)")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Ret tal for Købszone" }));
     fireEvent.change(screen.getByLabelText("Købszone: tal 1"), { target: { value: "305" } });
     expect(screen.getByText("Kurs mellem 305 DKK og 320 DKK")).toBeTruthy();
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Aktivér alle anbefalede alarmer" })); });
@@ -63,7 +78,7 @@ describe("Aktier – hold øje med", () => {
 
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Lav ny vurdering" })); });
     expect(await screen.findByText("Forslag til dine alarmer")).toBeTruthy();
-    expect(screen.getByRole("status").textContent).toMatch(/samlet score \d+ → \d+/);
+    expect(screen.getAllByRole("status").some((e) => /samlet score \d+ → \d+/.test(e.textContent ?? ""))).toBe(true);
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Godkend" })); });
     await waitFor(async () => expect((await stockWatch.load()).alerts.some((a) => a.rule.conds[0]!.value === 280)).toBe(true));
     expect(screen.queryByText("Forslag til dine alarmer")).toBeNull();
