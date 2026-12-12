@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { CategoryIcon } from "@/components/ui/CategoryIcon";
 import { useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
@@ -52,7 +53,7 @@ export function MonthCheckDialog({ month, onClose }: { month: string; onClose: (
         <ul className="divide-y divide-border">
           {r.over.map((o) => (
             <li key={o.category.id} className="flex items-center gap-3 py-2 text-sm">
-              <span className="min-w-0 flex-1 truncate">{o.category.icon ? `${o.category.icon} ` : ""}{o.category.name}</span>
+              <span className="min-w-0 flex-1 truncate"><CategoryIcon category={o.category} inline />{o.category.name}</span>
               <span className="text-xs text-muted-foreground num">{formatKr(o.spent)} af {formatKr(o.budget)}</span>
               <span className="font-medium text-destructive num">+{formatKr(o.spent - o.budget)}</span>
             </li>

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { CategoryIcon } from "@/components/ui/CategoryIcon";
 import { Modal } from "@/components/ui/Modal";
 import { Money } from "@/components/ui/Money";
 import { useFinance } from "@/features/finance-store";
@@ -10,7 +11,7 @@ import { CategorySelect } from "./CategorySelect";
 const chip = (c: Category, on: boolean, pick: (id: string) => void) => (
   <button key={c.id} type="button" onClick={() => pick(c.id)}
     className={`rounded-full border px-3 py-2 text-sm ${on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:bg-accent"}`}>
-    {c.icon ? `${c.icon} ` : ""}{c.name}
+    <CategoryIcon category={c} inline />{c.name}
   </button>
 );
 

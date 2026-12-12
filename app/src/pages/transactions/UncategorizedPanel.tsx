@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { CategoryIcon } from "@/components/ui/CategoryIcon";
 import { ListFilter } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Money } from "@/components/ui/Money";
@@ -50,7 +51,7 @@ export function UncategorizedPanel({ queue }: { queue: ReturnType<typeof useUnca
         <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Forslag">
           {cur.suggestions.map((id) => { const c = name(id); return c ? (
             <button key={id} type="button" onClick={() => void pick(id)} className="rounded-full border border-border bg-card px-3 py-1.5 text-sm hover:bg-accent">
-              {c.icon ? `${c.icon} ` : ""}{c.name}
+              <CategoryIcon category={c} inline />{c.name}
             </button>) : null; })}
           <CategorySelect categories={cats} value={null} emptyLabel="Anden …" aria-label={`Anden kategori til ${who}`} onChange={(id) => void pick(id)} className="max-w-40 rounded-full py-1.5" />
         </div>

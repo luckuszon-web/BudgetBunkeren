@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { CategoryIcon } from "@/components/ui/CategoryIcon";
 import { Modal } from "@/components/ui/Modal";
 import { Money } from "@/components/ui/Money";
 import { Button } from "@/components/ui/Button";
@@ -34,7 +35,7 @@ export function FixedDialog({ onClose }: { onClose: () => void }) {
         {expense.map((c) => (
           <li key={c.id}><label className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-muted">
             <input type="checkbox" className={box} checked={cats.has(c.id)} onChange={() => actions.setPrefs({ fixedCats: toggle(cats, c.id) })} />
-            <span className="min-w-0 flex-1 truncate">{c.icon ? `${c.icon} ` : ""}{c.name}</span>
+            <span className="min-w-0 flex-1 truncate"><CategoryIcon category={c} inline />{c.name}</span>
             {cats.has(c.id) ? (counted(c.id) != null ? <span className="shrink-0 text-xs font-medium text-success">tæller <Money value={counted(c.id)!} />/md.</span>
               : <span className="shrink-0 text-xs text-warning">ingen betalinger de sidste 3 mdr.</span>)
               : lastMonth(c.id) > 0 && <Money value={lastMonth(c.id)} className="shrink-0 text-xs text-muted-foreground" />}

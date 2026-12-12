@@ -47,8 +47,8 @@ export const TransactionRow = memo(function TransactionRow({ t, classifier, spli
         </button>
       ) : (
         <button type="button" disabled={t.manual || selectMode} onClick={() => h.onQuickCategory(t)} aria-label={`Skift kategori for ${t.text}`}
-          className={`grid size-10 shrink-0 place-items-center rounded-full ${cat ? "bg-muted" : "border border-dashed border-warning text-warning"}`}>
-          {cat ? <CategoryIcon category={classifier.catById(cat) ?? { id: cat }} /> : <Tags size={16} />}
+          className={`grid size-10 shrink-0 place-items-center rounded-xl ${cat ? "" : "border border-dashed border-warning text-warning"}`}>
+          {cat ? <CategoryIcon category={classifier.catById(cat) ?? { id: cat }} large /> : <Tags size={16} />}
         </button>
       )}
       <button type="button" className="min-w-0 flex-1 select-none text-left [-webkit-touch-callout:none]"

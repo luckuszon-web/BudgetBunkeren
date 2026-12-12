@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { CategoryIcon } from "@/components/ui/CategoryIcon";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Money } from "@/components/ui/Money";
@@ -31,7 +32,7 @@ export function SuggestAllDialog({ open, categories, onClose }: { open: boolean;
             <li key={c.id}>
               <label className="flex items-center gap-3 py-2 text-sm">
                 <input type="checkbox" checked={!off.has(c.id)} onChange={() => setOff((o) => { const n = new Set(o); if (n.has(c.id)) n.delete(c.id); else n.add(c.id); return n; })} className="h-4 w-4 accent-[var(--color-primary)]" />
-                <span className="min-w-0 flex-1 truncate">{c.icon ? `${c.icon} ` : ""}{c.name}</span>
+                <span className="min-w-0 flex-1 truncate"><CategoryIcon category={c} inline />{c.name}</span>
                 <Money value={s!.amount} className="text-sm font-medium" /><span className="text-xs text-muted-foreground">/md.</span>
               </label>
             </li>

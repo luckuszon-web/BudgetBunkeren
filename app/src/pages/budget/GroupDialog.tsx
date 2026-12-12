@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { CategoryIcon } from "@/components/ui/CategoryIcon";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input, Label } from "@/components/ui/Field";
@@ -34,7 +35,7 @@ export function GroupDialog({ open, categories, onClose }: { open: boolean; cate
               <li key={c.id}>
                 <label className={`flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm ${taken.has(c.id) ? "opacity-50" : "hover:bg-accent"}`}>
                   <input type="checkbox" disabled={taken.has(c.id)} checked={edit.categoryIds.includes(c.id)} onChange={() => toggle(c.id)} className="h-4 w-4 accent-[var(--color-primary)]" />
-                  {c.icon ? `${c.icon} ` : ""}{c.name}{taken.has(c.id) && <span className="text-xs text-muted-foreground">(i en anden gruppe)</span>}
+                  <CategoryIcon category={c} inline />{c.name}{taken.has(c.id) && <span className="text-xs text-muted-foreground">(i en anden gruppe)</span>}
                 </label>
               </li>
             ))}

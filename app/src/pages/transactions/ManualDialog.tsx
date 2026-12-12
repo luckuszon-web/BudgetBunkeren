@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { CategoryIcon } from "@/components/ui/CategoryIcon";
 import { addDays } from "@/lib/finance-engine";
 import { Button } from "@/components/ui/Button";
 import { Input, Label } from "@/components/ui/Field";
@@ -56,7 +57,7 @@ export function ManualDialog({ open, direction: initial = "out", onClose }: { op
             {top.map((c) => (
               <button key={c.id} type="button" aria-pressed={cat === c.id} onClick={() => setCat(c.id)}
                 className={`rounded-full border px-3 py-1 text-sm ${cat === c.id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:bg-accent"}`}>
-                {c.icon ? `${c.icon} ` : ""}{c.name}
+                <CategoryIcon category={c} inline />{c.name}
               </button>
             ))}
           </div>

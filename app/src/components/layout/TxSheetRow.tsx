@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CategoryIcon } from "@/components/ui/CategoryIcon";
 import { ArrowRightLeft } from "lucide-react";
 import { Money } from "@/components/ui/Money";
 import { displayName } from "@/lib/display-name";
@@ -40,7 +41,7 @@ export function TxSheetRow({ t, catId, categories, open, onToggle, siblings, onM
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Flyt til">
             {targets.slice(0, 12).map((c) => (
               <button key={c.id} type="button" onClick={() => onMove(c.id, all)} className="rounded-full border border-border bg-card px-3 py-1.5 text-sm hover:bg-accent">
-                {c.icon ? `${c.icon} ` : ""}{c.name}
+                <CategoryIcon category={c} inline />{c.name}
               </button>
             ))}
             <CategorySelect categories={categories.filter((c) => c.id !== catId)} value={null} emptyLabel="Anden …" aria-label={`Anden kategori til ${who}`}

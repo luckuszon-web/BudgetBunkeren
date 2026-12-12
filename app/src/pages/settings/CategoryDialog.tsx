@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input, Label, Select } from "@/components/ui/Field";
+import { IconPicker } from "./IconPicker";
 import { Modal } from "@/components/ui/Modal";
 import { useFinance } from "@/features/finance-store";
 import { useAction, useServices } from "@/features/services-context";
@@ -30,7 +31,7 @@ export function CategoryDialog({ open, category, onClose }: { open: boolean; cat
   useEffect(() => {
     if (!open) return;
     act.setError(null); setDeleting(false); setMoveTo(null);
-    setF({ name: category?.name ?? "", icon: category?.icon ?? "", kind: category?.kind ?? "expense", budget: category?.monthly_budget ? krInput(category.monthly_budget) : "", period: periodOf(category), rollover: !!category?.rollover_from });
+    setF({ name: category?.name ?? "", icon: category?.icon?.startsWith("bb:") ? category.icon : "", kind: category?.kind ?? "expense", budget: category?.monthly_budget ? krInput(category.monthly_budget) : "", period: periodOf(category), rollover: !!category?.rollover_from });
   }, [open, category]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function save() {
@@ -67,10 +68,8 @@ export function CategoryDialog({ open, category, onClose }: { open: boolean; cat
         </div>
       ) : (
         <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); void save(); }}>
-          <div className="grid grid-cols-[4rem_1fr] gap-3">
-            <Label text="Ikon"><Input value={f.icon} maxLength={4} onChange={(e) => setF({ ...f, icon: e.target.value })} /></Label>
-            <Label text="Navn"><Input value={f.name} maxLength={60} onChange={(e) => setF({ ...f, name: e.target.value })} required /></Label>
-          </div>
+          <Label text="Navn"><Input value={f.name} maxLength={60} onChange={(e) => setF({ ...f, name: e.target.value })} required /></Label>
+          <IconPicker value={f.icon} name={f.name} onChange={(icon) => setF({ ...f, icon })} />
           <Label text="Type">
             <Select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as CategoryKind })}>
               {(Object.keys(KIND_TEXT) as CategoryKind[]).map((k) => <option key={k} value={k}>{KIND_TEXT[k]}</option>)}
