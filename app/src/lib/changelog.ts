@@ -1,6 +1,7 @@
 /** "Nyt i appen" – nyeste først. `id` stiger (dato + løbenummer); nye punkter vises én gang efter en opdatering. */
 export const CHANGELOG: { id: string; date: string; title: string; items: string[] }[] = [
-  { id: "2026-12-28-1", date: "2026-12-28", title: "Score direkte på aktielisten", items: [
+  { id: "2026-12-28-1", date: "2026-12-28", title: "Score på aktielisten + Find aktier", items: [
+    "Ny screener: Aktier → \"Find aktier\" gennemgår over 100 aktier i Danmark, Norden, Europa og USA (+ Yahoos lister som \"undervurderet vækst\") og viser dem med de højeste scorer – emner at kigge nærmere på.",
     "Hver aktie viser nu sin score i listen: samlet score, hvis du har lavet en fuld analyse – ellers den tekniske score ud fra kursen.",
     "Vælg \"Højeste score\" øverst under Aktier for at rangere dem med den bedste score først.",
   ] },

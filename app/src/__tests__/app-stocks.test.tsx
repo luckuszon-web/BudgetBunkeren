@@ -55,4 +55,17 @@ describe("Aktier – hold øje med", () => {
     const nums = rows.slice(1).map((r) => Number(/^(\d+)/.exec(r.textContent ?? "")![1]));
     expect(nums).toEqual([...nums].sort((a, b) => b - a));
   });
+  it("screener: finder aktier i de valgte lister og viser de højeste scorer først", async () => {
+    const { stocks } = setup("/aktier/find");
+    fireEvent.click(await screen.findByRole("button", { name: "Europa" }, { timeout: 5000 }));
+    fireEvent.click(screen.getByRole("button", { name: "USA – store" }));
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Find aktier" })); });
+    expect(await screen.findByText(/Højeste scorer \(\d+ af \d+\)/)).toBeTruthy();
+    const rows = screen.getAllByRole("button", { name: /^\d+ (samlet|teknisk) / });
+    const nums = rows.map((r) => Number(/^(\d+)/.exec(r.textContent ?? "")![1]));
+    expect(nums).toEqual([...nums].sort((a, b) => b - a));
+    expect(stocks).toBeTruthy();
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "85" } });
+    expect(screen.queryAllByRole("button", { name: /^\d+ (samlet|teknisk) / }).length).toBeLessThan(rows.length);
+  });
 });
