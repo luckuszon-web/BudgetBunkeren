@@ -11,14 +11,17 @@ import { macroSummary } from "@/features/macro-summary";
 import { useAction, useResource, useServices } from "@/features/services-context";
 import { analysisPayload } from "@/features/stock-analysis-payload";
 import { keyFinancials } from "@/features/stock-fundamentals";
-import { areaScores, conflicts, totalScore } from "@/features/stock-score";
+import { areaScores, conflicts, scoreDiff, totalScore } from "@/features/stock-score";
 import { technicalAnalysis } from "@/features/stock-technical";
 import { STOCK_INDEXES } from "@/features/stock-universe";
 import { useStockWatch } from "@/features/stock-watch";
 import { fmtPct, fmtPrice, shortName, toneOf } from "@/features/stock-view";
 import { todayIso } from "@/lib/today";
 import type { SavedAnalysis } from "@/services/schemas-stocks";
+import { AlertChanges, changeKey } from "./AlertChanges";
+import { AlertSuggestions, suggestionKey } from "./AlertSuggestions";
 import { ConclusionPanel } from "./ConclusionPanel";
+import { ScoreChange } from "./ScoreChange";
 import { FundamentalsPanel } from "./FundamentalsPanel";
 import { MarketPanel } from "./MarketPanel";
 import { NewsPanel } from "./NewsPanel";
@@ -35,6 +38,7 @@ export function StockAnalysisPage() {
   const macro = useResource((sv) => sv.macro.load().catch(() => sv.macro.cached()));
   const [saved, setSaved] = useState<SavedAnalysis | null>(() => stockAnalysis.list().find((a) => a.symbol === symbol) ?? null);
   const act = useAction(), wl = useStockWatch(), watched = wl.has(symbol);
+  const [diff, setDiff] = useState<ReturnType<typeof scoreDiff> | null>(null);
   const tech = useMemo(() => (chart ? technicalAnalysis(chart) : null), [chart]);
   const fin = useMemo(() => (chart && data.data?.fundamentals?.annual.length ? keyFinancials(data.data.fundamentals, chart.price, chart.currency, data.data.fx) : null), [chart, data.data]);
   const ai = saved?.ai ?? null;
@@ -44,13 +48,14 @@ export function StockAnalysisPage() {
   const run = () => act.run(async () => {
     if (!chart || !tech) return;
     const m = macro.data ? (() => { const l = macroLines(macro.data!); return macroSnapshot(l, macroSummary(l)); })() : null;
-    const payload = analysisPayload({ chart, tech, fin, data: data.data, indexes, macro: m, today: todayIso() });
+    const payload = analysisPayload({ chart, tech, fin, data: data.data, indexes, macro: m, today: todayIso(), alerts: wl.alertsFor(symbol) });
     const res = await stockAnalysis.analyze(payload);
-    const a: SavedAnalysis = { symbol, name: shortName(chart), currency: chart.currency, date: todayIso(), price: chart.price, technical: tech.score, ai: res };
-    stockAnalysis.save(a); setSaved(a);
+    const a: SavedAnalysis = { symbol, name: shortName(chart), currency: chart.currency, date: todayIso(), price: chart.price, technical: tech.score, ai: res, handled: [] };
+    stockAnalysis.save(a); setDiff(saved ? scoreDiff(saved, a) : null); setSaved(a);
     // Følger man aktien, gemmes et sammendrag på watchlisten (score, anbefaling, kurs) – fejl her stopper ikke analysen
-    if (wl.has(symbol)) await wl.saveWatch({ symbol, last_analysis: { date: a.date, score: totalScore(areaScores(tech.score, res)), technical: tech.score, recommendation: res.recommendation, price: chart.price } }).catch(() => undefined);
+    if (wl.has(symbol)) await wl.saveWatch({ symbol, last_analysis: { date: a.date, score: totalScore(areaScores(tech.score, res)), technical: tech.score, recommendation: res.recommendation, price: chart.price, suggestions: res.alerts } }).catch(() => undefined);
   });
+  const handle = (keys: string[]) => { if (!saved) return; const n = { ...saved, handled: [...saved.handled, ...keys] }; stockAnalysis.save(n); setSaved(n); };
   const follow = () => act.run(async () => { if (chart) await wl.toggle(symbol, { name: chart.name, currency: chart.currency }); });
 
   if (!symbol) return <p className="text-sm text-muted-foreground">Vælg en aktie under <Link to="/aktier" className="text-primary">Aktier</Link>.</p>;
@@ -65,7 +70,7 @@ export function StockAnalysisPage() {
           {areas && ai ? <ScorePanel areas={areas} recommendation={ai.recommendation} conflicts={conflicts(areas, tech.values.rsi, ai.recommendation)} confidence={ai.confidence.score} /> : (
             <Card>
               <p className="text-sm">Teknisk score: <b className="num">{tech.score}/100</b>. Den samlede vurdering lægger regnskab, nyheder, marked og værdiansættelse til og giver point, anbefaling, købspunkt og risici.</p>
-              <p className="mt-2 text-xs text-muted-foreground">AI'en får kun offentlige tal om aktien og markedet – ingen af dine data. Tager typisk ½-1½ minut.</p>
+              <p className="mt-2 text-xs text-muted-foreground">AI'en får kun offentlige tal om aktien og markedet (og niveauerne på dine alarmer for aktien) – ingen af dine økonomiske data. Du får også forslag til alarmer. Tager typisk ½-1½ minut.</p>
             </Card>
           )}
           <div className="flex flex-wrap items-center gap-2">
@@ -75,7 +80,10 @@ export function StockAnalysisPage() {
             {saved && <span className="text-xs text-muted-foreground">Seneste vurdering: {saved.date} ved kurs {fmtPrice(saved.price, saved.currency)}</span>}
           </div>
           {act.error && <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{act.error}</p>}
+          {diff && <ScoreChange d={diff} />}
           {ai && <ConclusionPanel ai={ai} currency={chart.currency} date={saved!.date} />}
+          {ai && saved && <AlertChanges list={ai.alertChanges.filter((c) => !saved.handled.includes(changeKey(c)))} currency={chart.currency} wl={wl} onHandled={handle} />}
+          {ai && saved && <AlertSuggestions list={ai.alerts.filter((x) => !saved.handled.includes(suggestionKey(x)))} symbol={symbol} name={chart.name} currency={chart.currency} date={saved.date} techScore={tech.score} wl={wl} onHandled={handle} />}
           <TechnicalPanel chart={chart} tech={tech} />
           {data.loading && !data.data ? <Skeleton className="h-40" /> : <NewsPanel news={data.data?.news ?? []} ai={ai?.news} area={area("nyheder")} />}
           {data.loading && !data.data ? <Skeleton className="h-60" /> : <FundamentalsPanel fin={fin} area={area("regnskab")} value={area("vaerdi")} />}

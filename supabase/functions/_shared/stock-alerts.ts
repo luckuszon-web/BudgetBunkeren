@@ -167,3 +167,15 @@ export function analysisChange(prev: Signal | null, now: { score: number; trend:
   if (prev.trend && prev.trend !== now.trend && now.trend !== "blandet") out.push(now.trend === "op" ? "Trenden er vendt op (kurs og SMA 50 over SMA 200)" : "Trenden er vendt ned (kurs og SMA 50 under SMA 200)");
   return out.length ? out.join(" · ") : null;
 }
+
+/** AI-svar har altid value/value2 (0 = bruges ikke). Fjern dem, hvor betingelsen ikke bruger dem, og afvis 0 hvor der skal et tal. */
+export function cleanAiRule(x: { conds?: unknown; mode?: unknown; n?: unknown; tf?: unknown }): Rule | null {
+  if (!Array.isArray(x?.conds)) return null;
+  const conds = (x.conds as Partial<Cond>[]).map((c) => {
+    const two = c?.op === "between" || c?.op === "outside", one = two || NEEDS_VALUE.includes(c?.ind as Ind);
+    if (one && !(Number(c.value) > 0)) return null;
+    if (two && !(Number(c.value2) > 0)) return null;
+    return { ind: c.ind, op: c.op, ...(one ? { value: c.value } : {}), ...(two ? { value2: c.value2 } : {}) };
+  });
+  return conds.some((c) => !c) ? null : validRule({ conds, mode: x.mode, n: x.n, tf: x.tf });
+}

@@ -42,6 +42,29 @@ describe("Aktier – hold øje med", () => {
     expect(screen.getByText((_, el) => el?.tagName === "P" && /negativ · langsigtet · fakta/.test(el.textContent ?? ""))).toBeTruthy();
     expect(JSON.parse(localStorage.getItem("bb-stock-analyses")!)[0].symbol).toBe("NOVO-B.CO");
   });
+  it("AI-forslag til alarmer: ret tal, aktivér alle (aktien følges) – ny analyse foreslår ændringer og viser hvad der flyttede sig", async () => {
+    const { stockWatch } = setup("/aktier/analyse?s=NOVO-B.CO");
+    await screen.findByText("EV/EBITDA", undefined, { timeout: 5000 });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Lav samlet vurdering" })); });
+    expect(await screen.findByText("Foreslåede alarmer")).toBeTruthy();
+    expect(screen.queryByText("Ugyldig")).toBeNull();
+    expect(screen.getByText("RSI krydser op over 30 OG MACD: positivt kryds (bullish) · hver gang")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Købszone: tal 1"), { target: { value: "305" } });
+    expect(screen.getByText("Kurs mellem 305 DKK og 320 DKK")).toBeTruthy();
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Aktivér alle anbefalede alarmer" })); });
+    await waitFor(() => expect(screen.queryByText("Foreslåede alarmer")).toBeNull());
+    const d = await stockWatch.load();
+    expect(d.watch.map((w) => w.symbol)).toEqual(["NOVO-B.CO"]);
+    expect(d.alerts.map((a) => [a.title, a.source, a.priority, a.expires_at])).toEqual(expect.arrayContaining([["Købszone", "ai", "hoej", "2027-02-14"], ["Momentum vender", "ai", "normal", null]]));
+    expect(d.alerts.find((a) => a.title === "Købszone")!.rule.conds[0]).toEqual({ ind: "price", op: "between", value: 305, value2: 320 });
+
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Lav ny vurdering" })); });
+    expect(await screen.findByText("Forslag til dine alarmer")).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toMatch(/samlet score \d+ → \d+/);
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Godkend" })); });
+    await waitFor(async () => expect((await stockWatch.load()).alerts.some((a) => a.rule.conds[0]!.value === 280)).toBe(true));
+    expect(screen.queryByText("Forslag til dine alarmer")).toBeNull();
+  }, 15000);
   it("score på oversigten og sortering efter højeste score (samlet før teknisk)", async () => {
     localStorage.setItem("bb-stock-analyses", JSON.stringify([{ symbol: "DSV.CO", name: "DSV", currency: "DKK", date: "2026-11-10", price: 1, technical: 90,
       ai: { recommendation: "Køb", summary: "", areas: Object.fromEntries(["regnskab", "nyheder", "marked", "vaerdi"].map((k) => [k, { score: 90, data: "god", text: "" }])),

@@ -47,3 +47,11 @@ export function conflicts(areas: readonly AreaScore[], rsi: number | null, recom
   if ((buy && total < 55) || (sell && total >= 70)) out.push("Anbefalingen afviger fra den samlede score – læs begrundelsen nøje.");
   return out;
 }
+
+/** Hvad har flyttet sig siden sidste vurdering? Samlet score, anbefaling og områder med mindst 5 points ændring (største først). */
+export function scoreDiff(prev: { technical: number; ai: AiStock; date: string }, now: { technical: number; ai: AiStock }) {
+  const a = areaScores(prev.technical, prev.ai), b = areaScores(now.technical, now.ai);
+  const areas = b.flatMap((x, i) => { const p = a[i]!.score, n = x.score; return p != null && n != null && Math.abs(n - p) >= 5 ? [{ label: x.label, from: p, to: n }] : []; })
+    .sort((x, y) => Math.abs(y.to - y.from) - Math.abs(x.to - x.from));
+  return { date: prev.date, from: totalScore(a), to: totalScore(b), recFrom: prev.ai.recommendation, recTo: now.ai.recommendation, areas };
+}

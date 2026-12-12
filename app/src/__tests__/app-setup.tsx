@@ -90,13 +90,19 @@ export function setup(path = "/", { signedIn = true, mfa = false, boot, sessions
   const stockAnalysis = createStockAnalysisRepository(vi.fn(async () => ({
     fundamentals: { currency: "DKK", annual: [fundRow("2024-12-31", 1), fundRow("2025-12-31", 1.1)], quarterly: [], evEbitda: 12.5, evEbitdaDate: "2026-11-10" },
     news: [{ date: "2026-11-12", publisher: "Reuters", title: "Novo cuts outlook", link: "https://example.com/a" }], fx: null,
-  })), vi.fn(async () => ({
+  })), vi.fn(async (raw: unknown) => { const d = raw as { eksisterende_alarmer?: { id: string }[] }; return {
+    alerts: [
+      { title: "Købszone", priority: "hoej", conds: [{ ind: "price", op: "between", value: 300, value2: 320 }], mode: "all", n: 1, tf: "daily", repeat: false, reason: "Tidligere støtte.", purpose: "Køb", caveat: "Fanger ikke nyheder.", expiresDays: 90 },
+      { title: "Momentum vender", priority: "normal", conds: [{ ind: "rsi", op: "crossUp", value: 30, value2: 0 }, { ind: "macd", op: "bullishCross", value: 0, value2: 0 }], mode: "all", n: 2, tf: "daily", repeat: true, reason: "RSI og MACD.", purpose: "Trendskifte", caveat: "", expiresDays: 0 },
+      { title: "Ugyldig", priority: "lav", conds: [{ ind: "price", op: "below", value: 0, value2: 0 }], mode: "all", n: 1, tf: "daily", repeat: false, reason: "", purpose: "", caveat: "", expiresDays: 0 },
+    ],
+    alertChanges: (d.eksisterende_alarmer ?? []).slice(0, 1).map((a) => ({ alertId: a.id, action: "juster", priority: "normal", conds: [{ ind: "price", op: "between", value: 280, value2: 300 }], mode: "all", n: 1, tf: "daily", reason: "Støtten er flyttet." })),
     recommendation: "Afvent", summary: "Stærk virksomhed i en teknisk nedtur.",
     areas: { regnskab: { score: 80, data: "god", text: "Høj overskudsgrad." }, nyheder: { score: 35, data: "begrænset", text: "Nedjusteret forventning." }, marked: { score: 50, data: "god", text: "Neutralt marked." }, vaerdi: { score: 30, data: "god", text: "Dyr i forhold til væksten." } },
     technical: "Nedtrend.", fundamental: "Solid.", shortTerm: "Usikkert.", longTerm: "Moderat.", risks: ["Konkurrence", "Priser", "Regulering"],
     buyZone: { low: 300, high: 320, text: "Ved tidligere støtte." }, confidence: { score: 6, text: "Rimelige data." },
     news: [{ title: "Novo cuts outlook", impact: "negativ", horizon: "lang", kind: "fakta" }], missing: ["Ordrebeholdning"],
-  })), localStorage);
+  }; }), localStorage);
   render(<App services={{ auth, repo, plan, pots, server, settings, receipts, receiptScans, macro, stocks, stockAnalysis, stockWatch } as never} history={history} today={() => "2026-11-16"} boot={boot} />);
   return { auth: authAll, repo, plan, pots, server, settings, receipts, receiptScans, macro, stocks, stockAnalysis, stockWatch };
 }

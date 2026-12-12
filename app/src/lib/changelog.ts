@@ -1,5 +1,10 @@
 /** "Nyt i appen" – nyeste først. `id` stiger (dato + løbenummer); nye punkter vises én gang efter en opdatering. */
 export const CHANGELOG: { id: string; date: string; title: string; items: string[] }[] = [
+  { id: "2026-12-29-2", date: "2026-12-29", title: "AI foreslår alarmer", items: [
+    "Efter en fuld analyse foreslår AI 3-5 alarmer ud fra analysens niveauer og signaler – med begrundelse, formål og hvad alarmen ikke fanger.",
+    "Ret tallene, aktivér dem én ad gangen eller \"Aktivér alle anbefalede alarmer\". Intet slås til af sig selv.",
+    "Laver du en ny analyse af en aktie med alarmer, foreslår AI at beholde, justere eller fjerne dem – du godkender hver ændring. Du ser også, hvordan scoren har flyttet sig siden sidst.",
+  ] },
   { id: "2026-12-29-1", date: "2026-12-29", title: "Watchlist med alarmer", items: [
     "Aktier → \"Watchlist og alarmer\": de aktier, du følger, med status (interessant, afventer køb, ejer), note, købspris, kursmål og stop-loss.",
     "Lav alarmer på kurs, RSI, MACD, glidende gennemsnit, Bollinger, trend, teknisk score og nyheder – også kombineret (OG/ELLER/mindst N), dagligt eller ugentligt, én gang eller hver gang.",

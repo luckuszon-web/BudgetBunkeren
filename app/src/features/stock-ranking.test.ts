@@ -7,7 +7,7 @@ const days = (n: number) => Array.from({ length: n }, (_, i) => new Date(Date.UT
 const chart = (symbol: string, f: (i: number) => number) => { const c = Array.from({ length: 300 }, (_, i) => f(i)); return { symbol, name: symbol, currency: "DKK", exchange: "", price: c[299]!, d: days(300), c, fetchedAt: "" }; };
 const area = (score: number) => ({ score, data: "god" as const, text: "" });
 const saved = (symbol: string, s: number): SavedAnalysis => ({ symbol, name: symbol, currency: "DKK", date: "2026-12-01", price: 1, technical: s,
-  ai: { recommendation: "Hold", summary: "", areas: { regnskab: area(s), nyheder: area(s), marked: area(s), vaerdi: area(s) }, technical: "", fundamental: "", shortTerm: "", longTerm: "", risks: [], buyZone: { low: 0, high: 0, text: "" }, confidence: { score: 5, text: "" }, news: [], missing: [] } });
+  ai: { recommendation: "Hold", summary: "", areas: { regnskab: area(s), nyheder: area(s), marked: area(s), vaerdi: area(s) }, technical: "", fundamental: "", shortTerm: "", longTerm: "", risks: [], buyZone: { low: 0, high: 0, text: "" }, confidence: { score: 5, text: "" }, news: [], missing: [], alerts: [], alertChanges: [] }, handled: [] });
 
 describe("score og rangering på oversigten", () => {
   it("samlet score fra gemt analyse, ellers teknisk; samlede først og højest øverst", () => {

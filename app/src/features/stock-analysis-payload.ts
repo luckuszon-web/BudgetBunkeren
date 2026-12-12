@@ -7,6 +7,8 @@ import type { AnalysisData } from "@/services/schemas-stocks";
 import type { KeyFinancials } from "./stock-fundamentals";
 import { stockStats } from "./stock-signals";
 import type { Technical } from "./stock-technical";
+import type { StockAlert } from "@/services/schemas-stock-watch";
+import { describeRule } from "../../../supabase/functions/_shared/stock-alerts.ts";
 
 const r = (v: number | null | undefined, d = 2) => (v == null || !Number.isFinite(v) ? null : Math.round(v * 10 ** d) / 10 ** d);
 const mio = (v: number | null) => (v == null ? null : Math.round(v / 1e6));
@@ -14,6 +16,8 @@ const pct = (v: number | null) => (v == null ? null : r(v * 100, 1));
 
 export function analysisPayload(o: {
   chart: StockChart; tech: Technical; fin: KeyFinancials | null; data: AnalysisData | null; indexes: StockChart[]; macro: unknown; today: string;
+  /** Brugerens alarmer på aktien (kun regler/niveauer) – så AI kan foreslå at beholde, justere eller fjerne dem. */
+  alerts?: readonly Pick<StockAlert, "id" | "title" | "rule" | "priority" | "purpose" | "active">[];
 }) {
   const { chart, tech, fin } = o, s = stockStats(chart);
   return {
@@ -44,5 +48,6 @@ export function analysisPayload(o: {
       indeks: o.indexes.map((c) => { const x = stockStats(c); return { navn: c.symbol === "^OMXC25" ? "C25" : c.symbol === "^GSPC" ? "S&P 500" : c.name, "1_måned_pct": pct(x.change1m), "1_år_pct": pct(x.change1y), over_200_dages_snit: x.ma200 == null ? null : x.price > x.ma200 }; }),
       samfundstal: o.macro ?? "Ikke hentet.",
     },
+    eksisterende_alarmer: (o.alerts ?? []).filter((a) => a.active).slice(0, 15).map((a) => ({ id: a.id, navn: a.title, regel: describeRule(a.rule, chart.currency), prioritet: a.priority, formål: a.purpose, conds: a.rule.conds, mode: a.rule.mode, tf: a.rule.tf })),
   };
 }

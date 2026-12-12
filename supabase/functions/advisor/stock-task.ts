@@ -1,6 +1,8 @@
 // "Fuld analyse" af én aktie (Aktier → aktie → Fuld analyse). Modellen får KUN offentlige data, som appen har hentet:
 // beregnede tekniske indikatorer (SMA 50/200, EMA 20, RSI, MACD, Bollinger), regnskabstal, nøgletal, nyhedsoverskrifter
-// med dato og samfunds-/markedstal. Ingen af brugerens egne data. Teknisk score og vægtet samlet score beregnes i appen.
+// med dato og samfunds-/markedstal – og evt. niveauerne på brugerens egne alarmer for aktien (ingen bank- eller budgetdata).
+// Teknisk score og vægtet samlet score beregnes i appen. Alarmforslag valideres med alarmmotorens validRule.
+import { IND_LIST, OP_LIST } from "../_shared/stock-alerts.ts";
 
 export const RECOMMENDATIONS = ["Stærkt køb", "Køb", "Afvent", "Hold", "Reducér", "Sælg"] as const;
 
@@ -32,17 +34,43 @@ Regler:
   værdiansættelse. Ingen falsk præcision – brug runde niveauer og et bredt nok interval. Sæt 0 og 0, hvis du ikke kan give et fornuftigt bud.
 - Konfidens 1-10: hvor sikker analysen er ud fra datakvalitet og hvor entydigt billedet er.
 - Skriv kort, konkret og forståeligt: 2-4 sætninger pr. felt. Fagudtryk må gerne bruges, men forklar dem kort første gang.
-- Dette er en analyse, ikke personlig rådgivning – men skriv ikke ansvarsfraskrivelser i felterne; appen viser selv en.`;
+- Dette er en analyse, ikke personlig rådgivning – men skriv ikke ansvarsfraskrivelser i felterne; appen viser selv en.
+
+Alarmer ("alerts"): Foreslå 3-5 konkrete alarmer, der hjælper brugeren med at følge aktien uden at skulle kigge hver dag.
+- Byg dem på analysens vigtigste niveauer og signaler: købszonen, støtte/modstand, SMA 50/200, RSI, MACD, Bollinger, trendskifte,
+  ændring i teknisk score og væsentlige nyheder. Mindst én kombineret alarm (2-3 betingelser), hvis det giver mening, fx
+  RSI krydser op over 30 OG MACD positivt kryds OG kurs over EMA 20 (mode "all" eller "atLeast" med n).
+- Betingelser: ind (indikator) og op (betingelse) skal passe sammen: price: above/below/crossUp/crossDown/between/outside (value, value2 kun
+  ved between/outside), change: riseBy/fallBy (procent fra nu), dayMove: moveBy (procent), rsi: above/below/crossUp/crossDown (value 0-100),
+  macd: bullishCross/bearishCross, ema20/sma50/sma200: above/below/crossUp/crossDown (kursen mod gennemsnittet), cross: golden/death,
+  bollinger: touchUpper/touchLower/breakUp/breakDown, volatility: widen/narrow, trend: turnUp/turnDown, score: above/below/riseBy/fallBy (teknisk score 0-100),
+  news: negative/positive/noNegative. Sæt value og value2 til 0, når betingelsen ikke bruger dem.
+- Kursniveauer i aktiens valuta, afrundet til et fornuftigt niveau. Kun afsluttede handelsdage tæller; tf "weekly" til langsigtede niveauer.
+- priority: "hoej" for stop/risiko og de vigtigste købsniveauer, ellers "normal" eller "lav". repeat: true kun for tilbagevendende signaler.
+- reason: hvorfor (1-2 sætninger). purpose: kort formål ("Køb", "Risiko", "Trendskifte", "Overvej gevinst"). caveat: hvad alarmen ikke fanger.
+  expiresDays: hvor længe alarmen er relevant (fx 90; 0 = ingen udløb).
+- Det er påmindelser om at kigge nærmere – ikke købs- eller salgssignaler. Skriv ikke "køb nu".
+
+Eksisterende alarmer ("alertChanges"): Har brugeren alarmer på aktien ("eksisterende_alarmer" i data), så vurder hver af dem ud fra den nye analyse:
+action "behold", "juster" (nye betingelser i conds/mode/n/tf), "fjern" eller "prioritet" (ny priority). Giv en kort reason. Lad listen være tom,
+hvis der ikke er nogen. Foreslå ikke en ny alarm i "alerts", der næsten er magen til en eksisterende.`;
 
 const area = {
   type: "object", additionalProperties: false, required: ["score", "data", "text"],
   properties: { score: { type: "integer" }, data: { type: "string", enum: ["god", "begrænset", "mangler"] }, text: { type: "string" } },
 };
 
+const cond = {
+  type: "object", additionalProperties: false, required: ["ind", "op", "value", "value2"],
+  properties: { ind: { type: "string", enum: IND_LIST }, op: { type: "string", enum: OP_LIST }, value: { type: "number" }, value2: { type: "number" } },
+};
+const ruleProps = { conds: { type: "array", items: cond }, mode: { type: "string", enum: ["all", "any", "atLeast"] }, n: { type: "integer" }, tf: { type: "string", enum: ["daily", "weekly"] } };
+const priority = { type: "string", enum: ["hoej", "normal", "lav"] };
+
 /** JSON-skema til struktureret svar. Felterne A-H svarer til brugerens skabelon. */
 export const stockSchema = {
   type: "object", additionalProperties: false,
-  required: ["recommendation", "summary", "areas", "technical", "fundamental", "shortTerm", "longTerm", "risks", "buyZone", "confidence", "news", "missing"],
+  required: ["recommendation", "summary", "areas", "technical", "fundamental", "shortTerm", "longTerm", "risks", "buyZone", "confidence", "news", "missing", "alerts", "alertChanges"],
   properties: {
     recommendation: { type: "string", enum: [...RECOMMENDATIONS] },
     summary: { type: "string" },
@@ -56,5 +84,11 @@ export const stockSchema = {
       horizon: { type: "string", enum: ["kort", "lang"] }, kind: { type: "string", enum: ["fakta", "forventning", "spekulation"] },
     } } },
     missing: { type: "array", items: { type: "string" } },
+    alerts: { type: "array", items: { type: "object", additionalProperties: false,
+      required: ["title", "priority", "conds", "mode", "n", "tf", "repeat", "reason", "purpose", "caveat", "expiresDays"],
+      properties: { title: { type: "string" }, priority, ...ruleProps, repeat: { type: "boolean" }, reason: { type: "string" }, purpose: { type: "string" }, caveat: { type: "string" }, expiresDays: { type: "integer" } } } },
+    alertChanges: { type: "array", items: { type: "object", additionalProperties: false,
+      required: ["alertId", "action", "priority", "conds", "mode", "n", "tf", "reason"],
+      properties: { alertId: { type: "string" }, action: { type: "string", enum: ["behold", "juster", "fjern", "prioritet"] }, priority, ...ruleProps, reason: { type: "string" } } } },
   },
 };
