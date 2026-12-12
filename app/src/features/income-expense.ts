@@ -1,6 +1,6 @@
 /** Indtægter mod udgifter for de seneste hele måneder + medianer for løn, faste og variable udgifter. */
 import type { FixedExpenseItem, IsoDate, Transaction, YearMonth } from "@/types/finance";
-import { monthOf, recurringKey, sumOut, totals, type Classifier } from "@/lib/finance-engine";
+import { fixedMatcher, monthOf, sumOut, totals, type Classifier } from "@/lib/finance-engine";
 
 export interface MonthBar { month: YearMonth; inc: number; out: number; fixed: number; variable: number; salary: number }
 export interface IncomeExpense {
@@ -20,12 +20,12 @@ export function incomeExpense(x: {
   c: Classifier; monthTxs: (m: YearMonth) => readonly Transaction[]; prevMonths: (m: YearMonth, n: number) => YearMonth[];
   fixedExpenses: readonly FixedExpenseItem[]; salaryCategoryId: string | null; today: IsoDate;
 }, span: number | { year: string } = 6): IncomeExpense {
-  const keys = new Set(x.fixedExpenses.map((f) => f.key));
+  const isFixed = fixedMatcher(x.fixedExpenses, x.c);
   // Kun hele måneder: de seneste n – eller alle hele måneder i et bestemt år
   const picked = typeof span === "number" ? x.prevMonths(monthOf(x.today), span) : x.prevMonths(monthOf(x.today), 120).filter((m) => m.startsWith(span.year));
   const months = picked.reverse().map((month) => {
     const tx = x.monthTxs(month), t = totals(tx, x.c);
-    const fixed = sumOut(tx.filter((q) => keys.has(recurringKey(q))), x.c);
+    const fixed = sumOut(tx.filter(isFixed), x.c);
     const salary = x.salaryCategoryId ? tx.filter((q) => String(x.c.effCat(q)) === x.salaryCategoryId && x.c.isInc(q)).reduce((s, q) => s + q.amount, 0) : 0;
     return { month, inc: t.inc, out: t.out, fixed, variable: t.out - fixed, salary };
   });

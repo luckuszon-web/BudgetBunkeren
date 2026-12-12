@@ -310,6 +310,12 @@ export function categoryFixed(txs: readonly Transaction[], baseMonth: YearMonth,
   });
 }
 
+/** Er posteringen en af de faste udgifter (fundet på modtager, eller i en kategori markeret som fast)? */
+export function fixedMatcher(fixed: readonly Pick<FixedExpenseItem, "key">[], c: Pick<Classifier, "effCat">): (t: Transaction) => boolean {
+  const keys = new Set(fixed.map((f) => f.key));
+  return (t) => keys.has(recurringKey(t)) || keys.has(catFixedKey(String(c.effCat(t) ?? "")));
+}
+
 /** Månedens andel af en fast udgift (kvartal ÷ 3, år ÷ 12) – til budgetter og prognoser. */
 export const monthlyEquivalent = (f: Pick<FixedExpenseItem, "amount" | "cadence">): Dkk =>
   f.amount / (f.cadence === "quarterly" ? 3 : f.cadence === "annual" ? 12 : 1);

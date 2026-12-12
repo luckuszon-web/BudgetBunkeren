@@ -15,7 +15,7 @@ export const FAQ: { q: string; a: string }[] = [
   { q: "Hvordan beregnes Økonomisk sundhed?",
     a: "Opsparingsrate (40 point), budgetter overholdt (30) og forbrug mod dit snit (30). Har du tilføjet konti og gæld under Planlæg, tæller buffer (20), dyr gæld (20) og formue (10) også med. Det, appen ikke kender, udelades i stedet for at tælle som 0. Tryk på en del for forklaring og tip." },
   { q: "Hvad sker der med kvartals- og årsregninger?",
-    a: "Markér regningen som kvartalsvis, halvårlig eller årlig på posteringen. Så fordeles den jævnt i budgettet, så den ikke vælter én måned." },
+    a: "Markér regningen som kvartalsvis, halvårlig eller årlig på posteringen. Så fordeles den jævnt over månederne i hele appen (budget, overblik, nøgletal), så den ikke vælter én måned. Listen under Posteringer viser stadig den rigtige betaling." },
   { q: "Er mine data sikre?",
     a: "Dataene ligger hos Supabase i EU, forbindelsen er krypteret, og databasen sikrer, at kun du kan se dine posteringer. Banken læses via Enable Banking (godkendt efter PSD2) – appen kan aldrig flytte penge. AI-rådgiveren får kun et sammendrag, ikke dine enkelte posteringer." },
   { q: "Hvordan deler jeg udgifter med min partner?",

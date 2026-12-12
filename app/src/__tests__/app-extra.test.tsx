@@ -71,10 +71,21 @@ describe("Regninger, der betales en gang imellem", () => {
     fireEvent.click((await screen.findAllByText("Boligforeningen", { selector: "p" }))[0]!);
     await act(async () => { fireEvent.change(screen.getByLabelText("Betales hver"), { target: { value: "quarterly" } }); });
     expect(repo.saveBillCadence).toHaveBeenCalledWith("boligforeningen", "quarterly");
-    expect(screen.getByText(/Fordeles i budgettet/)).toBeTruthy();
+    expect(screen.getByText(/Fordeles over månederne/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Færdig" }));
     fireEvent.click(screen.getAllByRole("link", { name: "Budget" })[0]!);
-    expect(await screen.findByText("Regninger fordelt i budgettet")).toBeTruthy();
+    expect(await screen.findByText("Regninger fordelt over månederne")).toBeTruthy();
     expect(screen.getByText(/Hvert kvartal/)).toBeTruthy();
+  });
+});
+
+describe("Forbrug gennem perioden", () => {
+  it("kan skifte mellem kun variable og alt forbrug", async () => {
+    setup("/");
+    const btn = await screen.findByRole("button", { name: "Alt forbrug" });
+    fireEvent.click(btn);
+    expect(screen.getByText(/Alt forbrug \(inkl\. faste regninger\)/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Kun variable" }));
+    expect(screen.getByText(/Variabelt forbrug \(uden faste regninger\)/)).toBeTruthy();
   });
 });

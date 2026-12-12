@@ -36,8 +36,9 @@ export function TxSheet() {
   const same = (t: (typeof rows)[number]) => rows.filter((x) => !x.manual && !x.splitOf && displayName(x) === displayName(t));
   const move = async (t: (typeof rows)[number], categoryId: string, all: boolean) => {
     setOpenId(null);
-    if (all) await actions.patchMany(same(t).map((x) => x.id), { category_id: categoryId });
-    else await actions.setCategory(t.id, categoryId);
+    // Fordelte dele af en regning flytter den rigtige betaling
+    if (all) await actions.patchMany([...new Set(same(t).map((x) => x.spreadOf ?? x.id))], { category_id: categoryId });
+    else await actions.setCategory(t.spreadOf ?? t.id, categoryId);
   };
   const openAll = () => {
     actions.setFilters({ search: query.keys?.length === 1 ? merchantName(rows[0]?.counterparty || rows[0]?.text || "") : "", kind: "all", categoryId: single,

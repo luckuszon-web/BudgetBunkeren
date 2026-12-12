@@ -27,7 +27,7 @@ export function TxSheetRow({ t, catId, categories, open, onToggle, siblings, onM
         className={`flex w-full items-center justify-between gap-3 rounded-lg px-1 py-1.5 text-left text-sm ${movable ? "hover:bg-accent" : ""} ${open ? "bg-accent" : ""}`}>
         <span className="min-w-0">
           <span className="block truncate">{who}</span>
-          <span className="text-xs text-muted-foreground">{day(t.date)}{t.notes ? ` · ${t.notes}` : ""}{t.splitOf ? " · delt op" : ""}</span>
+          <span className="text-xs text-muted-foreground">{day(t.date)}{t.notes ? ` · ${t.notes}` : ""}{t.splitOf && !t.spreadOf ? " · delt op" : ""}{t.spreadPart ? ` · fordelt ${t.spreadPart}` : ""}</span>
         </span>
         <span className="flex shrink-0 items-center gap-2">
           <Money value={t.amount} signed className={t.amount > 0 ? "text-success" : ""} />

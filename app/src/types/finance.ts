@@ -83,6 +83,9 @@ export interface Transaction {
   manual?: boolean;
   /** Sat på delene, når en opdelt postering foldes ud. */
   splitOf?: string;
+  /** Del af en kvartals-/halvårs-/årsregning, der er fordelt over månederne (original id og fx "2/6"). */
+  spreadOf?: string;
+  spreadPart?: string;
 }
 
 /** En del af en postering, der er delt i flere kategorier. Samme fortegn som posteringen. */

@@ -12,7 +12,7 @@ import {
 import { periodRange, type Filters, type PeriodSelection } from "./finance-state";
 import { buildInsights, type Insight } from "./insights";
 import { scoreFor, type ScoreCtx } from "./score";
-import { spreadBills, type SpreadBill } from "./bill-spread";
+import { spreadBills, spreadTransactions, type SpreadBill } from "./bill-spread";
 
 export interface BudgetStatus {
   category: Category; spent: number; budget: number; ratio: number;
@@ -65,7 +65,9 @@ export function deriveFinance(data: UserData, period: PeriodSelection, filters: 
   const salaryCategoryId = salary?.id ?? null;
   const manual = manualToTransactions(data.manualEntries, salaryCategoryId);
   const base = [...data.transactions, ...manual];
-  const calcTxs = expandSplits(base, data.splits);
+  const rawTxs = expandSplits(base, data.splits);
+  // Kvartals-/halvårs-/årsregninger fordeles over månederne overalt (kun Posteringer-listen viser den rigtige betaling)
+  const calcTxs = spreadTransactions(rawTxs, c, data.billCadences ?? {}, monthOf(today));
 
   // Opslag pr. måned
   const byMonth = new Map<string, Transaction[]>();
@@ -103,10 +105,9 @@ export function deriveFinance(data: UserData, period: PeriodSelection, filters: 
   const prev3 = prevMonths(thisMonth, 3);
   const avail = isCurrent ? available({ monthTxs: monthTxs(thisMonth), previousIncomes: prev3.map((m) => totals(monthTxs(m), c).inc), recurring: fixedExpenses, classifier: c, today }) : null;
 
-  // Budgetter i perioden. Regninger markeret som kvartalsvise/halvårlige/årlige fordeles over månederne (kun i budgettet).
-  const spread = spreadBills(calcTxs, c, data.billCadences ?? {});
-  const spentIn = (cat: Category, months: YearMonth[]) =>
-    sumOut(months.flatMap(monthTxs).filter((t) => String(c.effCat(t)) === cat.id && !spread.isSpread(t)), c) + months.reduce((s, m) => s + spread.share(cat.id, m), 0);
+  // Budgetter i perioden (fordelte regninger er allerede delt ud på månederne i calcTxs)
+  const spread = spreadBills(rawTxs, c, data.billCadences ?? {});
+  const spentIn = (cat: Category, months: YearMonth[]) => sumOut(months.flatMap(monthTxs).filter((t) => String(c.effCat(t)) === cat.id), c);
   const budgets: BudgetStatus[] = data.categories.filter((x) => x.kind === "expense" && x.monthly_budget > 0).map((cat) => {
     if (cat.budget_year) {
       const y = +range.to.slice(0, 4), end = [range.to.slice(0, 7), thisMonth].sort()[0]!;

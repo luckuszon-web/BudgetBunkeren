@@ -1,5 +1,10 @@
 /** "Nyt i appen" – nyeste først. `id` stiger (dato + løbenummer); nye punkter vises én gang efter en opdatering. */
 export const CHANGELOG: { id: string; date: string; title: string; items: string[] }[] = [
+  { id: "2026-12-15-1", date: "2026-12-15", title: "Regninger fordeles over hele året", items: [
+    "Kvartals-, halvårs- og årsregninger fordeles nu jævnt over månederne i hele appen – budget, overblik, til rådighed, nøgletal og grafer. Kun listen under Posteringer viser den rigtige betaling.",
+    "Rettet: ældre markeringer blev ikke altid genkendt, og \"Median faste udgifter\" kunne vise 0 kr.",
+    "Forbrug gennem perioden: vælg \"Kun variable\" eller \"Alt forbrug\" øverst på kortet.",
+  ] },
   { id: "2026-12-14-1", date: "2026-12-14", title: "Bestem selv dine faste udgifter", items: [
     "Nøgletal → Faste udgifter → \"Tilpas faste udgifter\": sæt flueben ved fx Husleje, så tæller hele kategorien altid med – også når bankteksten skifter.",
     "Fjern fluebenet ved betalinger, appen fejlagtigt har set som faste.",

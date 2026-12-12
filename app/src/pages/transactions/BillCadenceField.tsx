@@ -6,7 +6,7 @@ import { useFinance } from "@/features/finance-store";
 import { recurringKey } from "@/lib/finance-engine";
 import type { BillCadence, Transaction } from "@/types/finance";
 
-/** "Betales hver …" på en udgift. Kvartal/halve år/år fordeles over månederne i budgettet (gælder alle betalinger til modtageren). */
+/** "Betales hver …" på en udgift. Kvartal/halve år/år fordeles over månederne overalt (gælder alle betalinger til modtageren). */
 export function BillCadenceField({ tx }: { tx: Transaction }) {
   const { state, actions } = useFinance();
   const key = recurringKey(tx), cur = state.data?.billCadences?.[key] ?? "";
@@ -24,8 +24,8 @@ export function BillCadenceField({ tx }: { tx: Transaction }) {
         </Select>
       </label>
       <p className="mt-1.5 text-xs text-muted-foreground">
-        {cur ? <>Fordeles i budgettet: <b><Money value={Math.abs(tx.amount) / CADENCE_MONTHS[cur]} /></b> pr. måned. Overblikket viser stadig betalingen, når den trækkes. Gælder alle betalinger til samme modtager.</>
-          : "Vælg kvartal, halve år eller år, hvis regningen kun kommer en gang imellem – så fordeles den jævnt i budgettet."}
+        {cur ? <>Fordeles over månederne: <b><Money value={Math.abs(tx.amount) / CADENCE_MONTHS[cur]} /></b> pr. måned i budget, overblik og nøgletal. Kun listen her viser den rigtige betaling. Gælder alle betalinger til samme modtager.</>
+          : "Vælg kvartal, halve år eller år, hvis regningen kun kommer en gang imellem – så fordeles den jævnt over månederne i hele appen."}
       </p>
     </div>
   );
