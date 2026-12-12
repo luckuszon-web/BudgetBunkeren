@@ -1,5 +1,11 @@
 /** "Nyt i appen" – nyeste først. `id` stiger (dato + løbenummer); nye punkter vises én gang efter en opdatering. */
 export const CHANGELOG: { id: string; date: string; title: string; items: string[] }[] = [
+  { id: "2027-01-03-1", date: "2027-01-03", title: "Lettere at finde rundt", items: [
+    "Overblik: \"Til rådighed\" står nu næsten øverst. Månedens tjek og Kom godt i gang fylder kun én linje og viser kun dit næste trin. Advarsler, lønningsdag og kommende regninger kommer før graferne.",
+    "Periodevælgeren fylder én linje i stedet for to.",
+    "Chatknappen gemmer sig, når du ruller ned, så den ikke dækker indhold – og kommer igen, når du ruller op.",
+    "Aktier: søg og dine egne aktier står først, og \"Hold øje med\" viser de 8 vigtigste med \"Vis alle\".",
+  ] },
   { id: "2027-01-02-2", date: "2027-01-02", title: "Ny opbygning af aktieanalysen", items: [
     "Analysen har faner: Overblik, Teknisk, Regnskab og Nyheder. Overblik viser vurderingen øverst – samlet score, anbefaling, konklusion og muligt købspunkt – og en knap til ny vurdering.",
     "Foreslåede alarmer vises nu altid som kort: købsniveau, RSI, MACD, kursmål og stop-loss med ét tryk for at aktivere. Har AI'en egne forslag, bruges de.",

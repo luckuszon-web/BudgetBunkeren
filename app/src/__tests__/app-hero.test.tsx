@@ -9,7 +9,7 @@ describe("Til rådighed – fold ud", () => {
   it("hvert tal kan foldes ud og viser hvad det består af", async () => {
     setup("/");
     const hero = await screen.findByRole("region", { name: "Disponibelt beløb" });
-    for (const [label, text] of [["Forventet indkomst", /Kommet ind indtil nu/], ["Faste regninger på vej", /ikke er trukket endnu|betalt/], ["Brugt", /Brugt pr. kategori/], ["Sat til side", /opsparing|sat til side/]] as const) {
+    for (const [label, text] of [["Forventet indkomst", /Kommet ind indtil nu/], ["Regninger på vej", /ikke er trukket endnu|betalt/], ["Brugt", /Brugt pr. kategori/], ["Sat til side", /opsparing|sat til side/]] as const) {
       await act(async () => { fireEvent.click(within(hero).getByRole("button", { name: new RegExp(label) })); });
       expect(within(hero).getByRole("region", { name: "Detaljer" }).textContent).toMatch(text);
     }

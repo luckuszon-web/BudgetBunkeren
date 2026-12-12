@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Bell, RefreshCw, Search } from "lucide-react";
+import { Bell, ChevronDown, RefreshCw, Search } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -28,7 +28,7 @@ export function StocksPage() {
   const watchKey = wl.symbols.join(","), watch = useMemo(() => (watchKey ? watchKey.split(",") : []), [watchKey]);
   const symbols = useMemo(() => [...new Set([...STOCK_INDEXES, ...STOCK_UNIVERSE, ...watch])], [watch]);
   const res = useResource((s) => s.stocks.load(symbols), [symbols.join(",")]);
-  const [open, setOpen] = useState<string | null>(null), [onlyNew, setOnlyNew] = useState(false), [busy, setBusy] = useState(false), [all, setAll] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(null), [onlyNew, setOnlyNew] = useState(false), [busy, setBusy] = useState(false), [all, setAll] = useState<string | null>(null), [more, setMore] = useState(false);
   const views = useMemo(() => new Map((res.data ?? []).map((c) => [c.symbol, viewOf(c)])), [res.data]);
   const list = watchList(STOCK_UNIVERSE.concat(watch.filter((w) => !STOCK_UNIVERSE.includes(w))).flatMap((s) => (views.get(s) ? [views.get(s)!] : [])));
   const scores = useMemo(() => listScores(views.values(), stockAnalysis.list()), [views, stockAnalysis]);
@@ -61,22 +61,25 @@ export function StocksPage() {
               <span><span className="block text-sm font-semibold">Watchlist</span><span className="block text-xs text-muted-foreground">{watch.length ? `${watch.length} aktier · ${wl.alerts.filter((a) => a.active).length} alarmer` : "Følg aktier og få alarmer"}</span></span>
             </Link>
           </div>
-          <div role="radiogroup" aria-label="Sortér aktierne" className="mt-6 flex gap-1 rounded-xl bg-muted p-1 text-sm">
+          <h2 className={h2}>Dine aktier <Link to="/aktier/watchlist" className="ml-1 text-sm font-medium text-primary">Alarmer</Link></h2>
+          <Card className="p-0">
+            <StockSearch have={watch} onAdd={(s) => { void toggle(s); actions.notify("success", "Tilføjet til din watchlist – kurserne hentes nu."); }} />
+            {!!watch.length && <ul className="divide-y divide-border border-t border-border">{byScore(watch).map((s) => row(s))}</ul>}
+          </Card>
+          <SavedAnalyses />
+
+          <div className="mb-2 mt-6 flex items-center justify-between gap-2"><h2 className="text-base font-semibold">Hold øje med</h2>
+            <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={onlyNew} onChange={(e) => setOnlyNew(e.target.checked)} className="h-4 w-4 accent-[var(--color-primary)]" />Kun nye</label></div>
+          <div role="radiogroup" aria-label="Sortér aktierne" className="mb-2 flex gap-1 rounded-xl bg-muted p-1 text-sm">
             {([["nyeste", "Nyeste mønstre"], ["score", "Højeste score"]] as const).map(([k, t]) => (
               <button key={k} type="button" role="radio" aria-checked={sort === k} onClick={() => setSort(k)} className={`flex-1 rounded-lg px-3 py-1.5 font-medium ${sort === k ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}>{t}</button>
             ))}
           </div>
-          <div className="mb-2 mt-4 flex items-center justify-between gap-2"><h2 className="text-base font-semibold">Hold øje med</h2>
-            <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={onlyNew} onChange={(e) => setOnlyNew(e.target.checked)} className="h-4 w-4 accent-[var(--color-primary)]" />Kun nye</label></div>
-          <p className="mb-2 text-sm text-muted-foreground">Aktier, der lige nu gør noget usædvanligt – {sort === "score" ? "højeste score øverst" : "de nyeste øverst"}. Tal til venstre: samlet score (fuld analyse) eller teknisk score (kun kursen).</p>
-          <Card className="p-0">{shown.length ? <ul className="divide-y divide-border">{shown.map((v) => row(v.chart.symbol))}</ul> : <p className="p-4 text-sm text-muted-foreground">Ingen {onlyNew ? "nye " : ""}mønstre lige nu.</p>}</Card>
-
-          <SavedAnalyses />
-          <h2 className={h2}>Dine aktier <Link to="/aktier/watchlist" className="ml-1 text-sm font-medium text-primary">Alarmer</Link></h2>
-          <Card className="p-0">
-            {!!watch.length && <ul className="divide-y divide-border">{byScore(watch).map((s) => row(s))}</ul>}
-            <StockSearch have={watch} onAdd={(s) => { void toggle(s); actions.notify("success", "Tilføjet til din watchlist – kurserne hentes nu."); }} />
-          </Card>
+          <p className="mb-2 text-xs text-muted-foreground">Aktier, der lige nu gør noget usædvanligt. Tallet til venstre er samlet score (fuld analyse) eller teknisk score (kun kursen).</p>
+          <Card className="p-0">{shown.length ? <>
+            <ul className="divide-y divide-border">{(more ? shown : shown.slice(0, 8)).map((v) => row(v.chart.symbol))}</ul>
+            {shown.length > 8 && <button type="button" aria-expanded={more} onClick={() => setMore(!more)} className="w-full border-t border-border py-3 text-sm font-medium text-primary">{more ? "Vis færre" : `Vis alle ${shown.length}`}</button>}
+          </> : <p className="p-4 text-sm text-muted-foreground">Ingen {onlyNew ? "nye " : ""}mønstre lige nu.</p>}</Card>
 
           <h2 className={h2}>Alle aktier</h2>
           {STOCK_GROUPS.map((g) => (
@@ -86,8 +89,10 @@ export function StocksPage() {
             </Card>
           ))}
 
-          <h2 className={h2}>Sådan læser du mønstrene</h2>
-          <Card><dl className="space-y-2 text-sm">{STOCK_TERMS.map(([k, t]) => <div key={k}><dt className="font-medium">{k}</dt><dd className="text-muted-foreground">{t}</dd></div>)}</dl></Card>
+          <details className="group mt-6 rounded-2xl border border-border bg-card">
+            <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-semibold">Sådan læser du mønstrene<ChevronDown size={16} className="text-muted-foreground transition-transform group-open:rotate-180" /></summary>
+            <dl className="space-y-2 px-4 pb-4 text-sm">{STOCK_TERMS.map(([k, t]) => <div key={k}><dt className="font-medium">{k}</dt><dd className="text-muted-foreground">{t}</dd></div>)}</dl>
+          </details>
           <p className="mt-4 text-xs text-muted-foreground">Mønstrene er faste regler på lukkekurser og siger intet sikkert om fremtiden. Spred dine investeringer, og invester kun penge, du ikke skal bruge de næste år. Kurser fra Yahoo Finance (kan være forsinkede) – opdateres højst hver 6. time.</p>
           <button type="button" onClick={() => void refresh()} disabled={busy} className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-primary"><RefreshCw size={14} className={busy ? "animate-spin" : ""} />Hent nyeste kurser</button>
         </>

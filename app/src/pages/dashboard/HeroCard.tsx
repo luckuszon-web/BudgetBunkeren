@@ -27,7 +27,7 @@ export function HeroCard({ d }: { d: FinanceDerived }) {
       </div>
       <p className="mt-1 text-xs opacity-80">{Math.round(used * 100)} % af den forventede indkomst er brugt, bundet eller sat til side.</p>
       <div className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
-        {([["income", "Forventet indkomst", a.expectedIncome], ["upcoming", "Faste regninger på vej", a.upcoming], ["spent", "Brugt", a.spent], ["saved", "Sat til side", a.saved]] as const).map(([k, l, v]) => (
+        {([["income", "Forventet indkomst", a.expectedIncome], ["upcoming", "Regninger på vej", a.upcoming], ["spent", "Brugt", a.spent], ["saved", "Sat til side", a.saved]] as const).map(([k, l, v]) => (
           <div key={k} className="min-w-0">
             <button type="button" aria-expanded={open === k} aria-controls="hero-detalje" onClick={() => setOpen(open === k ? null : k)}
               className={`w-full rounded-xl px-3 py-2 text-left transition-colors ${open === k ? "bg-primary-foreground/25" : "bg-primary-foreground/10 hover:bg-primary-foreground/15"}`}>

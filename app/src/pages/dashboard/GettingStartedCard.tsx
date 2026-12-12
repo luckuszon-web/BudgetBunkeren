@@ -14,7 +14,7 @@ const KEY = "bb-guide-hidden";
 export function GettingStartedCard() {
   const { state, derived, user } = useFinance();
   const plan = useResource((s) => s.plan.fetchPlan(user?.id ?? "").catch(() => null), [user?.id]);
-  const [push, setPush] = useState<boolean | null>(null);
+  const [push, setPush] = useState<boolean | null>(null), [all, setAll] = useState(false);
   const [hidden, setHidden] = useState(() => { try { return localStorage.getItem(privateKey(KEY)) === "1"; } catch { return false; } });
   useEffect(() => { if (pushSupported()) void currentSubscription().then((s) => setPush(!!s)).catch(() => setPush(false)); }, []);
   if (hidden || !state.data || !derived) return null;
@@ -27,18 +27,18 @@ export function GettingStartedCard() {
   if (done === steps.length || plan.loading) return null;
   const hide = () => { try { localStorage.setItem(privateKey(KEY), "1"); } catch { /* ok */ } setHidden(true); };
   return (
-    <section aria-label="Kom godt i gang" className="mb-4 rounded-2xl border border-primary/40 bg-card p-5 shadow-sm">
+    <section aria-label="Kom godt i gang" className="mb-3 rounded-2xl border border-primary/40 bg-card p-4 shadow-sm">
       <div className="flex items-start gap-3">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent text-accent-foreground"><Rocket size={20} /></span>
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent text-accent-foreground"><Rocket size={18} /></span>
         <div className="min-w-0 flex-1">
-          <h2 className="font-semibold">Kom godt i gang</h2>
-          <p className="text-sm text-muted-foreground">{done} af {steps.length} trin klaret – så får du mest ud af appen.</p>
+          <h2 className="text-sm font-semibold">Kom godt i gang</h2>
+          <p className="text-xs text-muted-foreground">{done} af {steps.length} trin klaret</p>
         </div>
         <button type="button" onClick={hide} aria-label="Skjul guiden" className="-m-1 rounded-full p-1 text-muted-foreground hover:bg-muted"><X size={16} /></button>
       </div>
       <div className="mt-3"><ProgressBar ratio={done / steps.length} tone="ok" label="Fremskridt" /></div>
       <ol className="mt-3 divide-y divide-border">
-        {steps.map((s) => (
+        {(all ? steps : steps.filter((s) => !s.done).slice(0, 1)).map((s) => (
           <li key={s.id}>
             {s.done ? (
               <p className="flex items-center gap-3 py-2.5 text-sm text-muted-foreground"><CheckCircle2 size={20} className="shrink-0 text-success" /><span className="line-through">{s.title}</span></p>
@@ -52,6 +52,7 @@ export function GettingStartedCard() {
           </li>
         ))}
       </ol>
+      <button type="button" onClick={() => setAll(!all)} aria-expanded={all} className="mt-1 text-xs font-medium text-primary">{all ? "Vis kun næste trin" : `Vis alle ${steps.length} trin`}</button>
     </section>
   );
 }

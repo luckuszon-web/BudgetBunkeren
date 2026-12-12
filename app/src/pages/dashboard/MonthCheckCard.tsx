@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ClipboardCheck } from "lucide-react";
+import { ClipboardCheck, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { useFinance } from "@/features/finance-store";
 import { monthToCheck } from "@/features/month-check";
@@ -18,16 +18,14 @@ export function MonthCheckCard() {
   if (!month || ((hidden || later(month)) && !open)) return null;
   return (
     <>
-      <section aria-label="Månedens tjek" className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-primary/40 bg-card p-4">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/15 text-primary"><ClipboardCheck size={20} /></span>
-        <div className="min-w-0 flex-1 basis-56">
-          <p className="font-semibold">Månedens tjek: {monthName(month, false)}</p>
-          <p className="text-sm text-muted-foreground">Et hurtigt kig på sidste måned – manglende kategorier, budgetter og hvad du fik tilovers.</p>
+      <section aria-label="Månedens tjek" className="mb-3 flex items-center gap-3 rounded-2xl border border-primary/40 bg-card px-3.5 py-3">
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/15 text-primary"><ClipboardCheck size={18} /></span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold">Månedens tjek: {monthName(month, false)}</p>
+          <p className="truncate text-xs text-muted-foreground">Gennemgå sidste måned på 1 minut</p>
         </div>
-        <div className="flex w-full justify-end gap-2 sm:w-auto">
-          <Button onClick={() => { try { sessionStorage.setItem(LATER, month); } catch { /* ok */ } setHidden(true); }}>Senere</Button>
-          <Button variant="primary" onClick={() => setOpen(true)}>Start</Button>
-        </div>
+        <Button variant="primary" onClick={() => setOpen(true)}>Start</Button>
+        <button type="button" aria-label="Senere" title="Senere" onClick={() => { try { sessionStorage.setItem(LATER, month); } catch { /* ok */ } setHidden(true); }} className="-mr-1 grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted"><X size={16} /></button>
       </section>
       {open && <MonthCheckDialog month={month} onClose={() => setOpen(false)} />}
     </>
