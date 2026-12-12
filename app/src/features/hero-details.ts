@@ -34,3 +34,14 @@ export function heroDetails(d: Ctx, today: IsoDate): HeroDetails {
     saved: byCat(txs, c, (t) => c.kindOf(t) === "transfer", -1),
   };
 }
+
+export type PeriodKey = "inc" | "out" | "saved" | "oneoff";
+/** "Periodens resultat" for en afsluttet periode: hvad hvert af de fire tal består af, pr. kategori. */
+export function periodDetails(txs: readonly Transaction[], c: Classifier): Record<PeriodKey, Part[]> {
+  return {
+    inc: byCat(txs, c, c.isInc, 1),
+    out: byCat(txs, c, c.isExp, -1),
+    saved: byCat(txs, c, (t) => c.kindOf(t) === "transfer", -1),
+    oneoff: byCat(txs, c, (t) => c.kindOf(t) === "oneoff", -1),
+  };
+}

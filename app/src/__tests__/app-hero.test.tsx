@@ -18,4 +18,16 @@ describe("Til rådighed – fold ud", () => {
     await act(async () => { fireEvent.click(first); });
     expect(screen.getByRole("dialog")).toBeTruthy();
   });
+
+  it("periodens resultat for en tidligere måned kan foldes ud pr. kategori", async () => {
+    setup("/");
+    await screen.findByRole("region", { name: "Disponibelt beløb" });
+    await act(async () => { fireEvent.click(screen.getAllByRole("button", { name: "Forrige periode" })[0]!); });
+    const hero = await screen.findByRole("region", { name: "Periodens resultat" });
+    await act(async () => { fireEvent.click(within(hero).getByRole("button", { name: /Udgifter/ })); });
+    const det = within(hero).getByRole("region", { name: "Detaljer" });
+    expect(det.textContent).toMatch(/Udgifter pr. kategori/);
+    await act(async () => { fireEvent.click(within(det).getAllByRole("button")[0]!); });
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
 });

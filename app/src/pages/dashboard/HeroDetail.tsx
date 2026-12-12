@@ -9,7 +9,7 @@ export type HeroKey = "income" | "upcoming" | "spent" | "saved";
 const row = "flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-primary-foreground/10";
 const fmt = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("da-DK", { day: "numeric", month: "short", timeZone: "UTC" });
 
-function Parts({ parts, empty }: { parts: Part[]; empty: string }) {
+export function Parts({ parts, empty }: { parts: Part[]; empty: string }) {
   const sheet = useTxSheet();
   const [all, setAll] = useState(false), limit = all ? parts.length : 6;
   if (!parts.length) return <p className="px-2 text-sm opacity-80">{empty}</p>;

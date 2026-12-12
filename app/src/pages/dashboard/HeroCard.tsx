@@ -1,26 +1,17 @@
 import { useMemo, useState } from "react";
 import { ChevronDown, Wallet } from "lucide-react";
-import { heroDetails } from "@/features/hero-details";
+import { heroDetails, periodDetails, type PeriodKey } from "@/features/hero-details";
 import { todayIso } from "@/lib/today";
-import { HeroDetail, type HeroKey } from "./HeroDetail";
+import { HeroDetail, Parts, type HeroKey } from "./HeroDetail";
 import { Money } from "@/components/ui/Money";
 import type { FinanceDerived } from "@/features/finance-selectors";
 
 /** Disponibelt beløb og dagsbudget i den igangværende måned – ellers periodens resultat. */
 export function HeroCard({ d }: { d: FinanceDerived }) {
-  const a = d.available, t = d.periodTotals;
+  const a = d.available;
   const [open, setOpen] = useState<HeroKey | null>(null);
   const details = useMemo(() => (open ? heroDetails(d, todayIso()) : null), [d, open]);
-  if (!a) {
-    const result = t.inc - t.out - t.saved;
-    return (
-      <section className="rounded-2xl bg-primary p-5 text-primary-foreground shadow-sm md:p-6">
-        <p className="text-sm opacity-80">Periodens resultat</p>
-        <p className="mt-1 text-4xl font-semibold num"><Money value={result} signed /></p>
-        <Stats items={[["Indtægter", t.inc], ["Udgifter", t.out], ["Sat til side", t.saved], ["Engangskøb", t.oneoff]]} />
-      </section>
-    );
-  }
+  if (!a) return <PeriodResult d={d} />;
   const used = a.expectedIncome ? (a.spent + a.upcoming + a.saved) / a.expectedIncome : 0;
   return (
     <section className="rounded-2xl bg-primary p-5 text-primary-foreground shadow-sm md:p-6" aria-label="Disponibelt beløb">
@@ -51,15 +42,33 @@ export function HeroCard({ d }: { d: FinanceDerived }) {
   );
 }
 
-function Stats({ items }: { items: [string, number][] }) {
+const PERIOD_LABELS = [["inc", "Indtægter"], ["out", "Udgifter"], ["saved", "Sat til side"], ["oneoff", "Engangskøb"]] as const;
+const EMPTY: Record<PeriodKey, string> = { inc: "Ingen indtægter i perioden.", out: "Intet brugt i perioden.", saved: "Intet sat til side i perioden.", oneoff: "Ingen engangskøb i perioden." };
+
+/** Afsluttet periode: resultatet, og hvert af de fire tal kan foldes ud pr. kategori. */
+function PeriodResult({ d }: { d: FinanceDerived }) {
+  const t = d.periodTotals;
+  const [open, setOpen] = useState<PeriodKey | null>(null);
+  const parts = useMemo(() => (open ? periodDetails(d.periodCalc, d.classifier)[open] : []), [d, open]);
   return (
-    <dl className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
-      {items.map(([k, v]) => (
-        <div key={k} className="min-w-0 rounded-xl bg-primary-foreground/10 px-3 py-2">
-          <dt className="truncate text-xs opacity-80">{k}</dt>
-          <dd className="font-medium num"><Money value={v} /></dd>
-        </div>
-      ))}
-    </dl>
+    <section className="rounded-2xl bg-primary p-5 text-primary-foreground shadow-sm md:p-6" aria-label="Periodens resultat">
+      <p className="text-sm opacity-80">Periodens resultat</p>
+      <p className="mt-1 text-4xl font-semibold num"><Money value={t.inc - t.out - t.saved} signed /></p>
+      <dl className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
+        {PERIOD_LABELS.map(([k, l]) => (
+          <div key={k} className="min-w-0">
+            <button type="button" aria-expanded={open === k} aria-controls="periode-detalje" onClick={() => setOpen(open === k ? null : k)}
+              className={`w-full rounded-xl px-3 py-2 text-left transition-colors ${open === k ? "bg-primary-foreground/25" : "bg-primary-foreground/10 hover:bg-primary-foreground/15"}`}>
+              <dt className="flex items-center justify-between gap-1 text-xs opacity-80"><span className="truncate">{l}</span><ChevronDown size={14} className={`shrink-0 transition-transform ${open === k ? "rotate-180" : ""}`} /></dt>
+              <dd className="font-medium num"><Money value={t[k]} /></dd>
+            </button>
+          </div>
+        ))}
+      </dl>
+      {open && <div id="periode-detalje" role="region" aria-label="Detaljer" className="mt-3 rounded-xl bg-primary-foreground/10 p-2">
+        <p className="mb-1 px-2 text-xs font-medium opacity-80">{PERIOD_LABELS.find(([k]) => k === open)![1]} pr. kategori – tryk for posteringerne</p>
+        <Parts key={open} parts={parts} empty={EMPTY[open]} />
+      </div>}
+    </section>
   );
 }

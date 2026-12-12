@@ -27,6 +27,8 @@ export interface FinanceDerived {
   /** Posteringer til listen i den valgte periode efter filtre (originaler, ikke foldet ud), nyeste først. */
   listTxs: Transaction[];
   periodTotals: ReturnType<typeof totals>;
+  /** Beregningsposteringer i den valgte periode (fordelte regninger med). */
+  periodCalc: Transaction[];
   fixedExpenses: FixedExpenseItem[];
   /** Disponibelt beløb – kun for den igangværende måned. */
   available: AvailableResult | null;
@@ -144,7 +146,7 @@ export function deriveFinance(data: UserData, period: PeriodSelection, filters: 
   const uncategorizedCount = base.filter((t) => t.date >= range.from && t.date <= range.to && !c.effCat(t)).length;
   const insights = buildInsights({ classifier: c, categories: data.categories, monthTxs, today, period, budgets, fixedExpenses, uncategorizedCount });
   return {
-    insights, classifier: c, salaryCategoryId, calcTxs, listTxs, periodTotals, fixedExpenses, available: avail, budgets, overBudget, score, forecast,
+    insights, classifier: c, salaryCategoryId, calcTxs, listTxs, periodTotals, periodCalc, fixedExpenses, available: avail, budgets, overBudget, score, forecast,
     uncategorizedCount, monthsWithData, monthTxs, prevMonths, scoreCtx, spreadBills: spread.bills, rawTxs, realFixed, rawMonthTxs,
   };
 }
