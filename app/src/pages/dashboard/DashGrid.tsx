@@ -41,7 +41,7 @@ export function DashGrid({ dash, cards, editing }: { dash: ReturnType<typeof use
 
   return (
     <>
-      <div ref={grid} className={`grid gap-4 lg:grid-flow-dense lg:grid-cols-3 ${drag ? "select-none" : ""}`}>
+      <div ref={grid} className={`bb-stagger grid gap-4 lg:grid-flow-dense lg:grid-cols-3 ${drag ? "select-none" : ""}`}>
         {ids.map((id) => {
           const hidden = layout.hidden.includes(id), dragging = drag?.id === id;
           return (

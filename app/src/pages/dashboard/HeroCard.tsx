@@ -4,6 +4,7 @@ import { heroDetails, periodDetails, type PeriodKey } from "@/features/hero-deta
 import { todayIso } from "@/lib/today";
 import { HeroDetail, Parts, type HeroKey } from "./HeroDetail";
 import { Money } from "@/components/ui/Money";
+import { CountMoney } from "@/components/ui/CountUp";
 import type { FinanceDerived } from "@/features/finance-selectors";
 
 /** Disponibelt beløb og dagsbudget i den igangværende måned – ellers periodens resultat. */
@@ -14,15 +15,15 @@ export function HeroCard({ d }: { d: FinanceDerived }) {
   if (!a) return <PeriodResult d={d} />;
   const used = a.expectedIncome ? (a.spent + a.upcoming + a.saved) / a.expectedIncome : 0;
   return (
-    <section className="rounded-2xl bg-primary p-5 text-primary-foreground shadow-sm md:p-6" aria-label="Disponibelt beløb">
-      <div className="flex items-center gap-2 text-sm opacity-80"><Wallet size={16} /> Til rådighed resten af måneden</div>
-      <p className="mt-1 text-4xl font-semibold num md:text-5xl"><Money value={a.available} /></p>
+    <section className="bb-hero relative overflow-hidden rounded-2xl p-5 text-primary-foreground md:p-6" aria-label="Disponibelt beløb">
+      <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider opacity-80"><Wallet size={16} /> Til rådighed resten af måneden</div>
+      <p className="mt-1 font-display text-[2.6rem] leading-tight font-semibold tracking-tight num md:text-6xl"><CountMoney value={a.available} /></p>
       <p className="mt-1 text-sm opacity-90">
         {a.available > 0 ? <>Det svarer til <b className="num"><Money value={a.perDay} /></b> pr. dag i {a.daysLeft} dage.</> : "Du har brugt mere end forventet denne måned."}
       </p>
       <div className="mt-4 h-2 rounded-full bg-primary-foreground/25" role="progressbar" aria-label="Andel af indkomsten, der er brugt eller bundet"
         aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(used * 100)}>
-        <div className={`h-full rounded-full ${used > 1 ? "bg-destructive" : "bg-primary-foreground"}`} style={{ width: `${Math.min(100, used * 100)}%` }} />
+        <div className={`bb-grow-x h-full rounded-full ${used > 1 ? "bg-destructive" : "bg-primary-foreground"}`} style={{ width: `${Math.min(100, used * 100)}%` }} />
       </div>
       <p className="mt-1 text-xs opacity-80">{Math.round(used * 100)} % af den forventede indkomst er brugt, bundet eller sat til side.</p>
       <div className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
@@ -51,9 +52,9 @@ function PeriodResult({ d }: { d: FinanceDerived }) {
   const [open, setOpen] = useState<PeriodKey | null>(null);
   const parts = useMemo(() => (open ? periodDetails(d.periodCalc, d.classifier)[open] : []), [d, open]);
   return (
-    <section className="rounded-2xl bg-primary p-5 text-primary-foreground shadow-sm md:p-6" aria-label="Periodens resultat">
-      <p className="text-sm opacity-80">Periodens resultat</p>
-      <p className="mt-1 text-4xl font-semibold num"><Money value={t.inc - t.out - t.saved} signed /></p>
+    <section className="bb-hero relative overflow-hidden rounded-2xl p-5 text-primary-foreground md:p-6" aria-label="Periodens resultat">
+      <p className="text-xs font-medium uppercase tracking-wider opacity-80">Periodens resultat</p>
+      <p className="mt-1 font-display text-[2.6rem] leading-tight font-semibold tracking-tight num md:text-5xl"><CountMoney value={t.inc - t.out - t.saved} signed /></p>
       <div className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
         {PERIOD_LABELS.map(([k, l]) => (
           <div key={k} className="min-w-0">

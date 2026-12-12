@@ -8,7 +8,7 @@ export function Donut({ slices, onPick, center }: { slices: Slice[]; onPick?: (s
   let acc = 0;
   return (
     <div className="flex flex-col items-center gap-4">
-      <svg viewBox="0 0 120 120" className="h-36 w-36 shrink-0" role="img" aria-label="Fordeling pr. kategori">
+      <svg viewBox="0 0 120 120" className="bb-spin-in h-36 w-36 shrink-0" role="img" aria-label="Fordeling pr. kategori">
         {slices.map((s) => {
           const len = (s.value / total) * C, el = (
             <circle key={s.id} cx="60" cy="60" r={R} fill="none" style={{ stroke: s.color }} strokeWidth="16" strokeDasharray={`${Math.max(0, len - 1)} ${C}`}

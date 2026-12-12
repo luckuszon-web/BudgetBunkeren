@@ -5,6 +5,8 @@ import { useFinance } from "@/features/finance-store";
 import { spendByCategory, totals } from "@/lib/finance-engine";
 import { currentMonth, monthName } from "@/lib/today";
 import { pctChange } from "./tool-helpers";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { BarChart3 } from "lucide-react";
 
 const qOf = (m: string) => `${m.slice(0, 4)}-K${Math.ceil(+m.slice(5, 7) / 3)}`;
 const monthsOf = (q: string) => [1, 2, 3].map((i) => `${q.slice(0, 4)}-${String((+q.slice(6) - 1) * 3 + i).padStart(2, "0")}`);
@@ -16,7 +18,7 @@ export function QuarterTool() {
   const { derived } = useFinance();
   const qs = [...new Set((derived?.monthsWithData ?? []).map(qOf))];
   const [q, setQ] = useState(qs.find((x) => x < qOf(currentMonth())) ?? qs[0] ?? "");
-  if (!derived || !q) return <Card><p className="text-sm text-muted-foreground">Ingen data endnu.</p></Card>;
+  if (!derived || !q) return <Card><EmptyState icon={BarChart3} title="Ingen tal endnu" text="Forbind din bank eller tilføj posteringer, så kommer sammenligningen her." /></Card>;
   const c = derived.classifier, rows = (k: string) => monthsOf(k).flatMap((m) => derived.monthTxs(m));
   const T = totals(rows(q), c), P = totals(rows(prevQ(q)), c);
   const per = monthsOf(q).map((m) => ({ m, ...totals(derived.monthTxs(m), c) })).filter((x) => x.inc || x.out).sort((a, b) => (b.inc - b.out) - (a.inc - a.out));

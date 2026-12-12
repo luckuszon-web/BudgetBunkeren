@@ -1,6 +1,6 @@
 /** Grå pladsholdere, mens data hentes – så siden ikke hopper, når tallene kommer. */
 export function Skeleton({ className = "" }: { className?: string }) {
-  return <div aria-hidden className={`animate-pulse rounded-lg bg-muted ${className}`} />;
+  return <div aria-hidden className={`bb-skeleton animate-pulse rounded-lg bg-muted ${className}`} />;
 }
 
 /** En hel side under indlæsning: overskrift, et stort kort og et par mindre. */

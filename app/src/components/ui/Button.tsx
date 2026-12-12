@@ -3,7 +3,7 @@ import { Loader2 } from "lucide-react";
 
 type Variant = "primary" | "ghost" | "danger" | "soft";
 const styles: Record<Variant, string> = {
-  primary: "bg-primary text-primary-foreground hover:opacity-90",
+  primary: "bb-btn-primary bg-primary text-primary-foreground hover:brightness-110",
   soft: "bg-accent text-accent-foreground hover:opacity-90",
   ghost: "border border-border bg-card text-foreground hover:bg-accent",
   danger: "border border-border bg-card text-destructive hover:bg-accent",
@@ -17,7 +17,7 @@ export function Button({ variant = "ghost", icon, busy = false, children, classN
       {...rest}
       disabled={rest.disabled || busy}
       aria-busy={busy || undefined}
-      className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors ${busy ? "cursor-progress" : "disabled:cursor-not-allowed disabled:opacity-40"} ${styles[variant]} ${className}`}
+      className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-[color,background-color,box-shadow,transform,filter] ${busy ? "cursor-progress" : "disabled:cursor-not-allowed disabled:opacity-40"} ${styles[variant]} ${className}`}
     >
       {busy ? <Loader2 size={16} className="animate-spin" aria-hidden /> : icon}
       {children}

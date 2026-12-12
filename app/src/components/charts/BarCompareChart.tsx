@@ -48,7 +48,7 @@ export function BarCompareChart({ labels, fullLabels, bars, lines = [], caption,
         {labels.map((lab, i) => (
           <g key={lab + i}>
             {bars.map((b, j) => { const v = Math.max(0, b.values[i] ?? 0), yy = y(v), h = y(0) - yy;
-              return h > 0 && <path key={b.name} d={bar(gx(i) + j * (bw + 2), yy, bw, h)} style={{ fill: b.color }} />; })}
+              return h > 0 && <path key={b.name} className="bb-grow-y" d={bar(gx(i) + j * (bw + 2), yy, bw, h)} style={{ fill: b.color, animationDelay: `${i * 40}ms` }} />; })}
             {(i % every === 0) && <text x={P.l + i * gw + gw / 2} y={H - 6} textAnchor="middle" fontSize="11" style={{ fill: "var(--color-muted-foreground)" }}>{lab}</text>}
             <rect x={P.l + i * gw} y={0} width={gw} height={H} fill="transparent" onPointerEnter={() => setHover(i)} onPointerDown={() => setHover(i)} />
           </g>

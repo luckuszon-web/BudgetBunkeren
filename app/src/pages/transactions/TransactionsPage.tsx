@@ -17,6 +17,8 @@ import { TxList } from "./TxList";
 import { TodoCard } from "./TodoCard";
 import { QuickCategorySheet } from "./QuickCategorySheet";
 import { SwipeHint } from "./SwipeHint";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { SearchX } from "lucide-react";
 
 const PAGE = 150;
 
@@ -82,7 +84,7 @@ export function TransactionsPage() {
           <button type="button" aria-label="Tilføj kontantkøb" title="Tilføj kontantkøb" onClick={() => setManual(true)} className={iconBtn}><Plus size={18} /></button>
         </div>
         <SwipeHint />
-        {!list.length ? <p className="py-6 text-center text-sm text-muted-foreground">Ingen posteringer matcher.</p> : (
+        {!list.length ? <EmptyState icon={SearchX} title="Ingen posteringer matcher" text="Prøv en anden periode, eller ryd søgning og filtre." /> : (
           <TxList list={list.slice(0, limit)} byDay={byDay} classifier={derived.classifier} h={h} splitCount={splitCount} saving={state.saving}
             selectMode={selectMode} sel={sel} names={state.data.prefs?.merchantNames} />
         )}

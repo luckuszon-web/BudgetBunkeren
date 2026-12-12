@@ -6,6 +6,8 @@ import { useFinance } from "@/features/finance-store";
 import { amountsHidden, dailyResults, daysInMonth, formatKr, shiftMonth, upcomingFixed } from "@/lib/finance-engine";
 import { currentMonth, monthName, todayIso } from "@/lib/today";
 import { salaryFor } from "./tool-helpers";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { CalendarCheck } from "lucide-react";
 
 const short = (v: number) => { if (amountsHidden()) return "•••"; const a = Math.abs(Math.round(v)); return a >= 10000 ? `${Math.round(a / 1000)}k` : a.toLocaleString("da-DK"); };
 
@@ -64,7 +66,7 @@ export function CalendarTool() {
           <Card title={`${pick}. ${monthName(m, false)}`}>
             {res[pick - 1] !== undefined && <p className="mb-2 text-sm">Løn pr. dag <Money value={salary / dim} /> → <b><Money value={res[pick - 1]!} signed /></b></p>}
             <ul className="space-y-1 text-sm">{dayTx.map((t) => <li key={t.id} className="flex justify-between gap-2"><span className="truncate">{t.counterparty || t.text}</span><Money value={t.amount} signed /></li>)}</ul>
-            {!dayTx.length && <p className="text-sm text-muted-foreground">Ingen posteringer.</p>}
+            {!dayTx.length && <EmptyState compact icon={CalendarCheck} title="En dag uden køb" text="Ingen posteringer denne dag." />}
           </Card>
         )}
         {upcoming.length > 0 && (

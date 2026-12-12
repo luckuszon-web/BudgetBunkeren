@@ -6,6 +6,8 @@ import { useFinance } from "@/features/finance-store";
 import { useResource } from "@/features/services-context";
 import { yearReview, type YearReview } from "@/features/year-review";
 import { monthName, todayIso } from "@/lib/today";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { CalendarRange } from "lucide-react";
 
 type Slide = { title: string; body: ReactNode };
 const Big = ({ children }: { children: ReactNode }) => <p className="text-4xl font-semibold num leading-tight">{children}</p>;
@@ -42,7 +44,7 @@ export function YearReviewTool() {
   const [year, setYear] = useState(years[0] ?? today.slice(0, 4)), [i, setI] = useState(0), startX = useRef<number | null>(null);
   const r = useMemo(() => (derived ? yearReview(year, { c: derived.classifier, monthTxs: derived.monthTxs, monthsWithData: derived.monthsWithData, fixedExpenses: derived.fixedExpenses,
     today, assets: plan.data?.assets, history: plan.data?.history }) : null), [derived, year, today, plan.data]);
-  if (!r) return <Card><p className="text-sm text-muted-foreground">Ingen data for året endnu.</p></Card>;
+  if (!r) return <Card><EmptyState icon={CalendarRange} title="Intet at vise for året endnu" text="Når der er posteringer fra året, ser du dit år her." /></Card>;
   const list = slides(r, year === today.slice(0, 4)), at = Math.min(i, list.length - 1), go = (d: number) => setI(Math.max(0, Math.min(list.length - 1, at + d)));
   return (
     <Card title="Året der gik" action={years.length > 1 ? <select value={year} onChange={(e) => { setYear(e.target.value); setI(0); }} aria-label="År" className="w-auto rounded-lg border border-border bg-card px-2 py-1 text-sm">{years.map((y) => <option key={y}>{y}</option>)}</select> : undefined}>

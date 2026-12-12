@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
-import { Input, Label } from "@/components/ui/Field";
+import { Input, Label, PasswordInput } from "@/components/ui/Field";
 import { AuthLayout } from "./AuthLayout";
 
 /** Efter et link fra mailen (invitation eller glemt adgangskode): vælg adgangskode. */
@@ -19,8 +19,8 @@ export function SetPasswordScreen({ kind, onSave }: { kind: string; onSave: (pas
           <h2 className="text-lg font-semibold">{kind === "recovery" ? "Vælg en ny adgangskode" : "Vælg din adgangskode"}</h2>
           <p className="text-sm text-muted-foreground">{kind === "recovery" ? "Skriv din nye adgangskode to gange." : "Så er du klar til at bruge BudgetBunkeren."}</p>
         </div>
-        <Label text="Adgangskode (mindst 10 tegn)"><Input type="password" autoComplete="new-password" value={a} onChange={(e) => setA(e.target.value)} required autoFocus /></Label>
-        <Label text="Gentag"><Input type="password" autoComplete="new-password" value={b} onChange={(e) => setB(e.target.value)} required /></Label>
+        <Label text="Adgangskode (mindst 10 tegn)"><PasswordInput autoComplete="new-password" value={a} onChange={(e) => setA(e.target.value)} required autoFocus /></Label>
+        <Label text="Gentag"><PasswordInput autoComplete="new-password" value={b} onChange={(e) => setB(e.target.value)} required /></Label>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <Button type="submit" variant="primary" disabled={busy}>{busy ? "Gemmer …" : "Gem og fortsæt"}</Button>
       </form>

@@ -30,7 +30,7 @@ export function LineChart({ labels, series, refLines = [], height = 180, zeroBas
           return (
             <g key={s.name}>
               {s.fill && last > 0 && <path d={`${d}L${x(last)},${y(Math.max(min, 0))}L${x(0)},${y(Math.max(min, 0))}Z`} fill={`url(#${id})`} />}
-              <path d={d} fill="none" style={{ stroke: s.color }} strokeWidth={i === 0 ? 2.5 : 2} strokeDasharray={s.dashed ? "5 5" : undefined} strokeLinejoin="round" strokeLinecap="round" />
+              <path d={d} fill="none" style={{ stroke: s.color, ["--bb-len" as string]: "1" }} className={s.dashed ? undefined : "bb-draw"} pathLength={s.dashed ? undefined : 1} strokeWidth={i === 0 ? 2.5 : 2} strokeDasharray={s.dashed ? "5 5" : "1 1"} strokeLinejoin="round" strokeLinecap="round" />
             </g>
           );
         })}

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { Calculator, CandlestickChart, LayoutDashboard, LayoutGrid, ListChecks, MessageCircle, PieChart, Settings, Target, Users, type LucideIcon, Landmark } from "lucide-react";
 import { Toasts } from "@/components/ui/Toasts";
@@ -41,6 +42,25 @@ function SideLink({ to, label, icon: Icon }: { to: To; label: string; icon: Luci
       activeProps={{ className: "!bg-sidebar-accent !text-sidebar-accent-foreground font-medium" }}>
       <Icon className="h-4 w-4 shrink-0" />{label}
     </Link>
+  );
+}
+
+/** Siderne toner ind og glider op ved hvert sideskift (nøgle = sti). */
+function PageFade({ children }: { children: ReactNode }) {
+  const path = useRouterState({ select: (r) => r.location.pathname });
+  return <div key={path} className="bb-page">{children}</div>;
+}
+
+/** Glidende markering over den valgte fane i bundmenuen. */
+function TabIndicator() {
+  const path = useRouterState({ select: (r) => r.location.pathname });
+  const i = NAV.findIndex((n) => (n.to === "/" ? path === "/" : path.startsWith(n.to)));
+  const idx = i >= 0 ? i : path === "/mere" || MORE.some((m) => path.startsWith(m.to)) ? NAV.length : -1;
+  if (idx < 0) return null;
+  return (
+    <span aria-hidden className="bb-tab-indicator pointer-events-none absolute top-0 left-0 flex h-[3px] w-1/5 justify-center" style={{ transform: `translateX(${idx * 100}%)` }}>
+      <span className="h-full w-8 rounded-b-full bg-primary shadow-[0_2px_10px_var(--color-primary)]" />
+    </span>
   );
 }
 
@@ -89,11 +109,12 @@ export function AppShell({ bank = null }: { onSignOut?: () => void; bank?: BootP
 
       {/* Indhold */}
       <main className="px-4 pb-28 pt-5 md:ml-60 md:px-8 md:pb-10 md:pt-8">
-        <div className="mx-auto max-w-6xl"><UpdateBar /><DemoBar /><BankRenewalBar /><BankCallback bank={bank} /><LoadState><Outlet /></LoadState></div>
+        <div className="mx-auto max-w-6xl"><UpdateBar /><DemoBar /><BankRenewalBar /><BankCallback bank={bank} /><LoadState><PageFade><Outlet /></PageFade></LoadState></div>
       </main>
 
       {/* Mobil: bundmenu med iPhone safe-area padding */}
-      <nav aria-label="Hovedmenu" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+      <nav aria-label="Hovedmenu" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-border bg-background/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg md:hidden">
+        <TabIndicator />
         {NAV.map(({ to, label, icon: Icon }) => (
           <Link key={to} to={to} activeOptions={{ exact: to === "/" }}
             className="flex flex-col items-center gap-1 py-2.5 text-[11px] text-muted-foreground transition-colors hover:text-primary"

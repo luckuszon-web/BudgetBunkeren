@@ -1,5 +1,10 @@
 /** "Nyt i appen" – nyeste først. `id` stiger (dato + løbenummer); nye punkter vises én gang efter en opdatering. */
 export const CHANGELOG: { id: string; date: string; title: string; items: string[] }[] = [
+  { id: "2027-01-02-1", date: "2027-01-02", title: "Nyt, blødere design", items: [
+    "Mere dybde og lys: svag grøn glød i baggrunden, kort der løfter sig, og \"Til rådighed\" har fået farveovergang som sidens blikfang.",
+    "Bevægelse: sider og kort glider blødt ind, tal tæller op, og bjælker, søjler og cirkler vokser ind. Slået fra, hvis din telefon er sat til \"reducer bevægelse\".",
+    "Bundmenuen har en glidende markering, beskeder popper op, tomme skærme er venligere, og ved login kan du vise adgangskoden.",
+  ] },
   { id: "2026-12-31-3", date: "2026-12-31", title: "Rådgiveren finder aktier", items: [
     "Spørg rådgiveren fx \"Find aktier med teknisk score over 85 og en købsanbefaling\". Den gennemgår nattens scanning af ca. 700 aktier og dine AI-vurderinger.",
     "Mangler de bedste en frisk AI-vurdering, kan du lave den direkte i chatten med én knap – derefter svarer rådgiveren igen. Det er grundlag for at kigge nærmere, ikke personlig rådgivning.",

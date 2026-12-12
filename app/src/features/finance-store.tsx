@@ -114,7 +114,7 @@ export function FinanceProvider({ children, services, today = isoToday, historyM
       if (ok && !opts?.silent) toast("success", oneOff ? "Markeret som engangskøb" : "Ikke længere engangskøb", { label: "Fortryd", run: () => void actionsRef.current?.setOneOff(txId, !oneOff, { silent: true }) });
       return ok;
     },
-    setNote: (txId, note) => patchTx(txId, { notes: note.trim() || null }, () => svc.repo.saveTransaction({ id: txId, notes: note.trim() || null })),
+    setNote: async (txId, note) => { const ok = await patchTx(txId, { notes: note.trim() || null }, () => svc.repo.saveTransaction({ id: txId, notes: note.trim() || null })); if (ok) toast("success", note.trim() ? "Noten er gemt" : "Noten er fjernet"); return ok; },
 
     async splitTransaction(txId, parts) {
       const before: TxSplit[] = (stateRef.current.data?.splits ?? []).filter((s) => s.transaction_id === txId);

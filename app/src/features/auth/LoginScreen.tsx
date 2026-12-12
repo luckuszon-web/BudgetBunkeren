@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
-import { Input, Label } from "@/components/ui/Field";
+import { Input, Label, PasswordInput } from "@/components/ui/Field";
 import { RepositoryError } from "@/services";
 import { AuthLayout } from "./AuthLayout";
 import { RegisterForm } from "./RegisterForm";
@@ -39,14 +39,14 @@ export function LoginScreen({ mode, onSignIn, onMfa, onCancelMfa, onForgot, onRe
           {mode === "password" ? (
             <>
               <Label text="E-mail"><Input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></Label>
-              <Label text="Adgangskode"><Input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /></Label>
+              <Label text="Adgangskode"><PasswordInput autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /></Label>
             </>
           ) : (
             <Label text="6-cifret kode"><Input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} autoFocus required /></Label>
           )}
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           {info && <p role="status" className="text-sm text-success">{info}</p>}
-          <Button type="submit" variant="primary" disabled={busy}>{busy ? "Et øjeblik …" : mode === "mfa" ? "Bekræft" : "Log ind"}</Button>
+          <Button type="submit" variant="primary" busy={busy}>{busy ? (mode === "mfa" ? "Bekræfter …" : "Logger ind …") : mode === "mfa" ? "Bekræft" : "Log ind"}</Button>
           {mode === "mfa" && <Button onClick={onCancelMfa}>Log ud</Button>}
         </div>
         {mode === "password" && (

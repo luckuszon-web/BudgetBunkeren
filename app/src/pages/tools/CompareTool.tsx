@@ -4,13 +4,15 @@ import { Money } from "@/components/ui/Money";
 import { useFinance } from "@/features/finance-store";
 import { spendByCategory, totals } from "@/lib/finance-engine";
 import { monthName } from "@/lib/today";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { BarChart3 } from "lucide-react";
 
 /** To måneder side om side; grøn = bedre i måned A. */
 export function CompareTool() {
   const { derived } = useFinance();
   const ms = derived?.monthsWithData ?? [];
   const [a, setA] = useState(ms[1] ?? ms[0] ?? ""), [b, setB] = useState(ms[2] ?? ms[1] ?? "");
-  if (!derived || !a) return <Card><p className="text-sm text-muted-foreground">Ingen data endnu.</p></Card>;
+  if (!derived || !a) return <Card><EmptyState icon={BarChart3} title="Ingen tal endnu" text="Forbind din bank eller tilføj posteringer, så kommer sammenligningen her." /></Card>;
   const c = derived.classifier, A = totals(derived.monthTxs(a), c), B = totals(derived.monthTxs(b), c);
   const ca = spendByCategory(derived.monthTxs(a), c), cb = spendByCategory(derived.monthTxs(b), c);
   const cats = [...new Set([...ca.keys(), ...cb.keys()])].map((k) => ({ k, a: ca.get(k) ?? 0, b: cb.get(k) ?? 0 })).sort((x, y) => Math.abs(y.a - y.b) - Math.abs(x.a - x.b));

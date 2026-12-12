@@ -12,6 +12,8 @@ import { merchantName } from "@/lib/merchant-name";
 import { currentMonth } from "@/lib/today";
 import { displayName } from "@/lib/display-name";
 import { TxSheetRow } from "./TxSheetRow";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Inbox } from "lucide-react";
 
 
 /** Bundark med posteringerne bag en kategori eller fast udgift: total, antal, liste og genvej til Posteringer. */
@@ -58,7 +60,7 @@ export function TxSheet() {
           ))}
         </div>
       </div>
-      {!rows.length ? <p className="py-6 text-center text-sm text-muted-foreground">Ingen posteringer i perioden.</p> : (
+      {!rows.length ? <EmptyState compact icon={Inbox} title="Ingen posteringer i perioden" text="Der er intet at vise her endnu." /> : (
         <ul className="divide-y divide-border">
           {rows.slice(0, 150).map((t) => (
             <TxSheetRow key={t.id} t={t} catId={c.effCat(t) ? String(c.effCat(t)) : null} categories={cats} open={openId === t.id}
