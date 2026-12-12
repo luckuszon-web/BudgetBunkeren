@@ -1,9 +1,9 @@
 /**
  * Hvilket af appens egne ikoner (components/ui/glyphs.tsx) en kategori får:
- * selvvalgt ("bb:<id>" i `icon`) → ud fra navnet → kategoriens emoji → et neutralt mærke.
+ * selvvalgt ("bb:<id>" i `icon`) → ud fra navnet → kategoriens gamle emoji oversat → et neutralt mærke (aldrig emoji).
  */
 export const GLYPH_IDS = ["cart", "food", "cup", "bus", "car", "bike", "home", "bolt", "loop", "phone", "shld", "bag", "care", "gym", "fun",
-  "plane", "gift", "kid", "paw", "book", "sofa", "tool", "wage", "plus", "swap", "piggy", "gem", "fee", "tax", "card", "dots", "tag"] as const;
+  "plane", "gift", "kid", "paw", "book", "sofa", "tool", "wage", "plus", "swap", "piggy", "gem", "fee", "tax", "card", "dots", "dice", "ban", "tag"] as const;
 export type GlyphId = (typeof GLYPH_IDS)[number];
 
 const translit = (s: string) => s.toLowerCase().replace(/æ/g, "ae").replace(/ø/g, "oe").replace(/å/g, "aa");
@@ -11,6 +11,8 @@ const translit = (s: string) => s.toLowerCase().replace(/æ/g, "ae").replace(/ø
 /** Rækkefølgen betyder noget: det første ord, der passer, vinder (fx "Bil & opladning" → bil, ikke el). */
 const RULES: [RegExp, GlyphId][] = [
   [/dagligvare|supermarked|indkoeb|foedevare/, "cart"],
+  [/gambl|casino|betting|\bbet\b|lotto|odds|poker|danske spil|\bspil ?(og|&) ?lotteri|lotteri|skrabelod/, "dice"],
+  [/ignorer|udelad|taeller ikke|skjult/, "ban"],
   [/restaurant|takeaway|take away|spise ?ude|cafe|kantine|frokost|fastfood/, "food"],
   [/kaffe|bager/, "cup"],
   [/\bbil|benzin|braendstof|parkering|opladning|vaerksted/, "car"],
@@ -33,7 +35,7 @@ const RULES: [RegExp, GlyphId][] = [
   [/shopping|toej|sko\b|elektronik|toej/, "bag"],
   [/fritid|oplevelse|underholdning|hobby|biograf|koncert|spil/, "fun"],
   [/gave|julegave|foedselsdag/, "gift"],
-  [/store koeb|investeringer$|engangs/, "gem"],
+  [/st(o|oe)r+e?s? ?koeb|investeringer$|engangs|stoerre/, "gem"],
   [/opsparing|investering|pension|aktie/, "piggy"],
   [/overfoersel|egne konti|mellem konti/, "swap"],
   [/\bloen\b|^loen|lon\b|salary/, "wage"],
@@ -49,23 +51,31 @@ export function glyphForName(name: string): GlyphId | null {
   return null;
 }
 
-/** Ikonet for en kategori: et af appens ikoner – eller en emoji, hvis navnet ikke siger noget og der er valgt én. */
-export function categoryGlyph(c: { name?: string; icon?: string | null }): { glyph: GlyphId } | { emoji: string } {
+/** Gamle emoji-valg oversat til appens ikoner (bruges kun, når navnet ikke siger noget). */
+const EMOJI: Record<string, GlyphId> = {
+  "🛒": "cart", "🍔": "food", "🍕": "food", "🍽️": "food", "☕": "cup", "🚌": "bus", "🚆": "bus", "🚗": "car", "⛽": "car", "🚲": "bike", "🏠": "home", "🏡": "home",
+  "⚡": "bolt", "💡": "bolt", "🔁": "loop", "📺": "loop", "📱": "phone", "🛡️": "shld", "🛍️": "bag", "👕": "bag", "💊": "care", "💄": "care", "🏋️": "gym", "🎉": "fun", "🎬": "fun",
+  "✈️": "plane", "🎁": "gift", "👶": "kid", "🐶": "paw", "🐱": "paw", "📚": "book", "🛋️": "sofa", "🔧": "tool", "💰": "wage", "💵": "plus", "🔄": "swap", "🐷": "piggy",
+  "💎": "gem", "📈": "gem", "💸": "fee", "🏛️": "tax", "💳": "card", "🎲": "dice", "🎰": "dice", "🃏": "dice", "🚫": "ban", "🙈": "ban", "📦": "dots",
+};
+
+const bare = (e: string) => e.trim().replace(/\uFE0F/g, "");
+const EMOJI_N = new Map(Object.entries(EMOJI).map(([k, v]) => [bare(k), v]));
+
+/** Ikonet for en kategori – altid et af appens egne ikoner. */
+export function categoryGlyph(c: { name?: string; icon?: string | null }): { glyph: GlyphId } {
   const own = c.icon?.startsWith("bb:") ? (c.icon.slice(3) as GlyphId) : null;
   if (own && (GLYPH_IDS as readonly string[]).includes(own)) return { glyph: own };
   const byName = c.name ? glyphForName(c.name) : null;
   if (byName) return { glyph: byName };
-  if (c.icon && !c.icon.startsWith("bb:")) return { emoji: c.icon };
-  return { glyph: "tag" };
+  const fromEmoji = c.icon ? EMOJI_N.get(bare(c.icon)) : undefined;
+  return { glyph: fromEmoji ?? "tag" };
 }
-
-/** Emoji til tekst-steder, hvor der ikke kan stå et ikon (fx <option>). */
-export const emojiPrefix = (c: { icon?: string | null }) => (c.icon && !c.icon.startsWith("bb:") ? `${c.icon} ` : "");
 
 /** Navne til ikonvælgeren (skærmlæsere). */
 export const GLYPH_LABEL: Record<GlyphId, string> = {
   cart: "Indkøbsvogn", food: "Kniv og gaffel", cup: "Kop", bus: "Bus", car: "Bil", bike: "Cykel", home: "Hus", bolt: "Lyn", loop: "Abonnement",
   phone: "Telefon", shld: "Skjold", bag: "Pose", care: "Pille", gym: "Håndvægt", fun: "Billet", plane: "Papirfly", gift: "Gave", kid: "Barn",
   paw: "Pote", book: "Bog", sofa: "Sofa", tool: "Skruenøgle", wage: "Pung", plus: "Plus", swap: "Pile", piggy: "Sparegris", gem: "Diamant",
-  fee: "Procent", tax: "Offentlig bygning", card: "Kort", dots: "Prikker", tag: "Mærke",
+  fee: "Procent", tax: "Offentlig bygning", card: "Kort", dots: "Prikker", dice: "Terning", ban: "Forbudt", tag: "Mærke",
 };

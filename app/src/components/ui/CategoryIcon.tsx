@@ -23,13 +23,13 @@ export function CategoryIcon({ category, inline = false, large = false }: { cate
   const color = useCatColor(category.id), g = categoryGlyph(category);
   if (inline) return (
     <span className="mr-1.5 inline-grid size-4 shrink-0 place-items-center align-[-3px]" style={{ color }} aria-hidden>
-      {"glyph" in g ? <Glyph id={g.glyph} size={16} /> : <span className="text-sm leading-none">{g.emoji}</span>}
+      <Glyph id={g.glyph} size={16} />
     </span>
   );
   return (
     <span className={`grid shrink-0 place-items-center ${large ? "size-10 rounded-xl" : "size-8 rounded-[0.6rem]"}`} aria-hidden
       style={{ color, background: `color-mix(in oklch, ${color} 16%, transparent)` }}>
-      {"glyph" in g ? <Glyph id={g.glyph} size={large ? 20 : 18} /> : <span className={`${large ? "text-lg" : "text-base"} leading-none`}>{g.emoji}</span>}
+      <Glyph id={g.glyph} size={large ? 20 : 18} />
     </span>
   );
 }

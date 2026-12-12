@@ -39,6 +39,8 @@ export const GLYPHS: Record<GlyphId, ReactNode> = {
   tax: <path d="M3.5 9L12 4l8.5 5zM4.5 20h15M6.5 11.5v5.5M10 11.5v5.5M14 11.5v5.5M17.5 11.5v5.5" />,
   card: <><rect x="3" y="5" width="18" height="14" rx="2.5" /><circle cx="8.5" cy="11" r="1.8" /><path d="M5.8 16a2.7 2.7 0 0 1 5.4 0M14 10h4M14 13.5h3" /></>,
   dots: <>{dot(6, 12, 1.4)}{dot(12, 12, 1.4)}{dot(18, 12, 1.4)}</>,
+  dice: <><rect x="4" y="4" width="16" height="16" rx="3.5" />{dot(8.5, 8.5)}{dot(15.5, 8.5)}{dot(12, 12)}{dot(8.5, 15.5)}{dot(15.5, 15.5)}</>,
+  ban: <><circle cx="12" cy="12" r="8.5" /><path d="M6 6l12 12" /></>,
   tag: <><path d="M3.5 12.5v-8a1 1 0 0 1 1-1h8L21 12l-8.5 8.5z" />{dot(8, 8, 1.3)}</>,
 };
 
