@@ -5,12 +5,14 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { useFinance } from "@/features/finance-store";
 import { macroLines } from "@/features/macro";
 import { personalCards, salaryGrowth } from "@/features/macro-personal";
+import { macroSummary } from "@/features/macro-summary";
 import { useResource, useServices } from "@/features/services-context";
 import { todayIso } from "@/lib/today";
 import { MacroChain } from "./MacroChain";
 import { MacroGlossary } from "./MacroGlossary";
 import { MacroKeyCards } from "./MacroKeyCards";
 import { MacroPersonal } from "./MacroPersonal";
+import { MacroSummaryCard } from "./MacroSummaryCard";
 
 const h2 = "mb-2 mt-6 text-base font-semibold";
 const when = (iso: string) => new Date(iso).toLocaleString("da-DK", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -23,6 +25,7 @@ export function MacroPage() {
   const plan = useResource((s) => s.plan.fetchPlan(user?.id ?? "").catch(() => null), [user?.id]);
   const [busy, setBusy] = useState(false);
   const lines = useMemo(() => (data.data ? macroLines(data.data) : null), [data.data]);
+  const summary = useMemo(() => (lines ? macroSummary(lines) : null), [lines]);
   const cards = useMemo(() => (lines ? personalCards(lines, { salaryGrowth: derived ? salaryGrowth(derived, todayIso()) : null, assets: plan.data?.assets ?? null }) : []), [lines, derived, plan.data]);
   const refresh = async () => { setBusy(true); try { data.setData(await macro.load(true)); } catch { /* beholder de gamle tal */ } finally { setBusy(false); } };
 
@@ -32,6 +35,7 @@ export function MacroPage() {
       {data.error && !data.data && <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{data.error}</p>}
       {!lines ? (!data.error && <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">{[0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-32" />)}</div>) : (
         <>
+          {summary && <MacroSummaryCard s={summary} />}
           <MacroKeyCards lines={lines} />
           <h2 className={h2}>Hvad betyder det for dig?</h2>
           <MacroPersonal cards={cards} />

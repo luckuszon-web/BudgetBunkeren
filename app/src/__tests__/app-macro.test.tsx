@@ -12,6 +12,9 @@ describe("Samfundsøkonomi", () => {
     expect(within(keys).getByText("Styrerente")).toBeTruthy();
     expect(within(keys).getByText("Inflation")).toBeTruthy();
     expect(screen.getByText("Hvad betyder det for dig?")).toBeTruthy();
+    const sum = screen.getByRole("region", { name: "Sådan går det" });
+    await act(async () => { fireEvent.click(within(sum).getByRole("button", { name: /Se hvorfor/ })); });
+    expect(within(sum).getByText(/Inflationen er/)).toBeTruthy();
     const chain = screen.getByRole("list", { name: "Kæden" });
     const first = within(chain).getAllByRole("button")[0]!;
     await act(async () => { fireEvent.click(first); });

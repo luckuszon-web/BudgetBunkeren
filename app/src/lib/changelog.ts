@@ -3,6 +3,7 @@ export const CHANGELOG: { id: string; date: string; title: string; items: string
   { id: "2026-12-20-1", date: "2026-12-20", title: "Samfundsøkonomi: ECB, USA og aktier", items: [
     "Nyt første led i kæden: ECB's rente og euro-inflationen ved siden af Nationalbanken og Danmark – plus Fed-renten og inflationen i USA.",
     "Nyt led \"Finansmarkederne\": tyske og amerikanske statsrenter, danske og amerikanske aktier, dollarkursen og om Fed strammer (QT) eller lemper (QE).",
+    "\"Sådan går det\" øverst: en kort samlet vurdering af økonomien (grøn/gul/rød pr. område) med forklaring – lavet ud fra faste pejlemærker, ikke AI.",
     "Graferne er lettere at læse: årstal, hjælpelinjer med værdier og seneste tal under hver graf. Hold fingeren på en graf for at se tallene.",
   ] },
   { id: "2026-12-19-1", date: "2026-12-19", title: "Ny side: Samfundsøkonomi", items: [
