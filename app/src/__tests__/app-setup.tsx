@@ -75,7 +75,7 @@ export function setup(path = "/", { signedIn = true, mfa = false, boot, sessions
   const history = createMemoryHistory({ initialEntries: [path] });
   const authAll = Object.assign(auth, { userInfo: vi.fn(async () => ({ email: "me@example.com", lastSignIn: null })), mfaEnabled: vi.fn(async () => false),
     mfaEnroll: vi.fn(), mfaConfirm: vi.fn(), mfaDisable: vi.fn(), changePassword: vi.fn(async () => {}), resetPassword: vi.fn(async () => {}) });
-  const macro = { cached: () => null, load: vi.fn(async () => macroFixture), house: vi.fn(async (area: string) => ({ fetchedAt: "2026-11-16T00:00:00Z", avg: [{ p: "2025K2", v: 2600000 }, { p: "2026K2", v: area === "01" ? 2900000 : 2700000 }], yoy: [{ p: "2025K2", v: 3 }, { p: "2026K2", v: area === "01" ? 12.5 : 4 }] })) };
+  const macro = { cached: () => null, load: vi.fn(async () => macroFixture), house: vi.fn(async (area: string) => ({ fetchedAt: "2026-11-16T00:00:00Z", avg: [{ p: "2025K2", v: 2600000 }, { p: "2026K2", v: area === "01" ? 2900000 : 2700000 }], yoy: [{ p: "2025K2", v: 3 }, { p: "2026K2", v: area === "01" ? 12.5 : 4 }], m2: [{ p: "2025K2", v: 40000 }, { p: "2026K2", v: area === "01" ? 76054 : 44816 }] })) };
   const receiptScans = createLocalReceiptScans("test-scans");
   const stockWatch = createLocalStockWatch("test-watch");
   const stockScan = { list: vi.fn(async (): Promise<ScanRow[] | null> => scanRows ?? null) };

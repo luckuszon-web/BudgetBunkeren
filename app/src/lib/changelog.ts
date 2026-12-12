@@ -1,5 +1,9 @@
 /** "Nyt i appen" – nyeste først. `id` stiger (dato + løbenummer); nye punkter vises én gang efter en opdatering. */
 export const CHANGELOG: { id: string; date: string; title: string; items: string[] }[] = [
+  { id: "2027-01-06-1", date: "2027-01-06", title: "Pris pr. m² og kommuner", items: [
+    "Boligpriser viser nu også pris pr. m² (Finans Danmark) – både i kortene og som graf, når du trykker på et.",
+    "Du kan nu vælge din egen kommune under \"Tilføj område eller boligtype\" og følge m²-prisen og stigningen dér.",
+  ] },
   { id: "2027-01-05-1", date: "2027-01-05", title: "Samfundsøkonomi og nyt ikon", items: [
     "Tryk på et nøgletal øverst på Samfundsøkonomi for at se en stor graf (1, 3 eller 5 år), laveste/højeste værdi, om tallet er ekstraordinært højt eller lavt – og hvad du skal være obs på.",
     "Boligpriser rundt i landet: gennemsnitspris og stigning for huse, ejerlejligheder og sommerhuse i alle landsdele og regioner. Tilføj dine egne og sammenlign dem i én graf.",

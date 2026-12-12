@@ -49,7 +49,7 @@ export function getServices() {
   services = {
     repo, auth: createAuthService(sb, () => cache.clearAll()), plan: createPlanRepository(sb), pots: createPotRepository(sb),
     settings: createSettingsRepository(sb), server, receipts: createReceiptsRepository(sb), receiptScans: createReceiptScansRepository(sb),
-    macro: createMacroRepository(undefined, undefined, undefined, () => server.markets()),
+    macro: createMacroRepository(undefined, undefined, undefined, () => server.markets(), (a, t) => server.houseM2(a, t)),
     stocks: createStocksRepository((b) => server.stocks(b)),
     stockAnalysis: createStockAnalysisRepository((b) => server.stocks(b), (d) => server.analyzeStock(d)),
     stockWatch: createStockWatchRepository(sb),

@@ -42,10 +42,11 @@ describe("Samfundsøkonomi", () => {
     expect(await within(list).findByText("Ejerlejligheder · Byen København")).toBeTruthy();
     expect(within(list).getByText("Huse · Hele landet")).toBeTruthy();
     expect(await within(list).findByText("2,90 mio. kr.")).toBeTruthy();
+    expect(within(list).getByText("76.054 kr./m²")).toBeTruthy();
     expect(screen.getByText("Sammenlign: stigning på et år")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Tilføj område eller boligtype" }));
     fireEvent.change(screen.getByLabelText("Område"), { target: { value: "07" } });
-    expect(screen.getByText(/Odense/)).toBeTruthy();
+    expect(screen.getByText(/Omfatter bl\.a\. Odense/)).toBeTruthy();
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Tilføj" })); });
     expect(await within(list).findByText("Huse · Fyn")).toBeTruthy();
     expect(macro.house).toHaveBeenCalledWith("07", "0111");
@@ -54,6 +55,12 @@ describe("Samfundsøkonomi", () => {
     fireEvent.click(within(screen.getByRole("dialog")).getAllByRole("button", { name: "Luk" }).at(-1)!);
     await act(async () => { fireEvent.click(within(list).getByRole("button", { name: "Fjern Huse · Fyn" })); });
     expect(within(list).queryByText("Huse · Fyn")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Tilføj område eller boligtype" }));
+    fireEvent.change(screen.getByLabelText("Område"), { target: { value: "751" } });
+    expect(screen.getByText(/For kommuner vises pris pr\. m²/)).toBeTruthy();
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Tilføj" })); });
+    expect(await within(list).findByText("Huse · Aarhus")).toBeTruthy();
+    expect(macro.house).toHaveBeenCalledWith("751", "0111");
   });
   it("tryk på BudgetBunkeren i hjørnet går til forsiden", async () => {
     setup("/samfund");

@@ -2,9 +2,11 @@
  * Samfundsøkonomiske nøgletal. Alle kilder er åbne og uden nøgle, og ingen personlige data sendes med:
  * - Danmarks Statistik (api.statbank.dk, også Nationalbankens tal) og ECB (data-api.ecb.europa.eu) hentes direkte fra browseren.
  * - FRED (USA + aktieindeks) hentes via serverfunktionen `markets` (`remote`), da FRED ikke tillader kald fra browseren.
+ * - Kvadratmeterpriser (Finans Danmark) hentes via `markets {action:"housem2"}` (`m2Remote`) – kun områdekode og boligtype sendes.
  * Gemmes på enheden, så siden virker offline.
  */
 import { z } from "zod";
+import { FD_TYPE, fdArea, isKommune, type HouseType } from "@/features/house-prices";
 
 export type DstId = "policy" | "cpi" | "food" | "eur" | "m1" | "m3" | "lending" | "base" | "mortVar" | "mortFix"
   | "bankLend" | "bankDep" | "houseKbh" | "houseDk" | "confidence" | "unemp" | "gdp" | "wage" | "forced" | "bankrupt";
@@ -108,16 +110,23 @@ export function stepsToMonthly(changes: { date: string; v: number }[], now: Date
 }
 const RemoteSchema = z.object({ series: z.record(z.string(), z.array(PointSchema)) });
 
-/** Boligpriser for ét område og én boligtype: gennemsnitspris (kr., fri handel) og stigning år/år. */
-export interface HouseData { fetchedAt: string; avg: MacroPoint[]; yoy: MacroPoint[] }
-const HouseSchema = z.object({ fetchedAt: z.string(), avg: z.array(PointSchema), yoy: z.array(PointSchema) });
-const HOUSE_KEY = "bb-house-v1", HOUSE_TTL = 24 * 3600e3;
+/** Boligpriser for ét område og én boligtype: gennemsnitspris (kr., fri handel), stigning år/år og kvadratmeterpris (kr. pr. m²). */
+export interface HouseData { fetchedAt: string; avg: MacroPoint[]; yoy: MacroPoint[]; m2: MacroPoint[] }
+const HouseSchema = z.object({ fetchedAt: z.string(), avg: z.array(PointSchema), yoy: z.array(PointSchema), m2: z.array(PointSchema).default([]) });
+const HOUSE_KEY = "bb-house-v2", HOUSE_TTL = 24 * 3600e3;
+const M2Schema = z.object({ series: z.record(z.string(), z.array(PointSchema)) });
 export const houseUrls = (area: string, type: string) => ({
   avg: macroUrl({ table: "EJEN77", q: { "OMRÅDE": area, EJENDOMSKATE: type, "BNØGLE": "3", OVERDRAG: "1" }, n: Q }),
   yoy: macroUrl({ table: "EJ56", q: { "OMRÅDE": area, EJENDOMSKATE: type, TAL: "310" }, n: Q }),
 });
+/** Stigning i procent mod samme kvartal året før (til kommuner, hvor kun kvadratmeterprisen findes). */
+export function quarterYoy(pts: MacroPoint[]): MacroPoint[] {
+  const by = new Map(pts.map((x) => [x.p, x.v]));
+  return pts.flatMap((x) => { const b = by.get(`${+x.p.slice(0, 4) - 1}${x.p.slice(4)}`); return b ? [{ p: x.p, v: Math.round((x.v / b - 1) * 1000) / 10 }] : []; });
+}
+export type M2Remote = (areas: string[], types: string[]) => Promise<unknown>;
 
-export function createMacroRepository(fetchFn: typeof fetch = (...a) => fetch(...a), storage: Pick<Storage, "getItem" | "setItem"> | null = typeof localStorage === "undefined" ? null : localStorage, now = () => Date.now(), remote?: () => Promise<unknown>) {
+export function createMacroRepository(fetchFn: typeof fetch = (...a) => fetch(...a), storage: Pick<Storage, "getItem" | "setItem"> | null = typeof localStorage === "undefined" ? null : localStorage, now = () => Date.now(), remote?: () => Promise<unknown>, m2Remote?: M2Remote) {
   const cached = (): MacroData | null => {
     try { const r = DataSchema.safeParse(JSON.parse(storage?.getItem(KEY) ?? "null")); return r.success ? (r.data as MacroData) : null; } catch { return null; }
   };
@@ -161,10 +170,16 @@ export function createMacroRepository(fetchFn: typeof fetch = (...a) => fetch(..
       const old = HouseSchema.safeParse(all[k]);
       if (!force && old.success && now() - Date.parse(old.data.fetchedAt) < HOUSE_TTL) return old.data;
       try {
-        const u = houseUrls(area, type), get = async (url: string) => { const res = await fetchFn(url); if (!res.ok) throw new Error(String(res.status)); return parseBulk(await res.text()); };
-        const [avg, yoy] = await Promise.all([get(u.avg), get(u.yoy).catch(() => [])]);
-        if (!avg.length && !yoy.length) throw new Error("tom");
-        const d: HouseData = { fetchedAt: new Date(now()).toISOString(), avg: avg.map((p) => ({ p: p.p, v: p.v * 1000 })), yoy };
+        const kommune = isKommune(area), get = async (url: string) => { const res = await fetchFn(url); if (!res.ok) throw new Error(String(res.status)); return parseBulk(await res.text()); };
+        const m2 = (async () => {
+          if (!m2Remote || !(type in FD_TYPE)) return [];
+          const fa = fdArea(area), ft = FD_TYPE[type as HouseType];
+          return M2Schema.parse(await m2Remote([fa], [ft])).series[`${fa}|${ft}`] ?? [];
+        })().catch(() => [] as MacroPoint[]);
+        const u = houseUrls(area, type), none = Promise.resolve([] as MacroPoint[]);
+        const [avg, yoy, sqm] = await Promise.all([kommune ? none : get(u.avg).catch(() => []), kommune ? none : get(u.yoy).catch(() => []), m2]);
+        if (!avg.length && !yoy.length && !sqm.length) throw new Error("tom");
+        const d: HouseData = { fetchedAt: new Date(now()).toISOString(), avg: avg.map((p) => ({ p: p.p, v: p.v * 1000 })), yoy: kommune ? quarterYoy(sqm) : yoy, m2: sqm };
         try { storage?.setItem(HOUSE_KEY, JSON.stringify({ ...all, [k]: d })); } catch { /* fuld */ }
         return d;
       } catch {

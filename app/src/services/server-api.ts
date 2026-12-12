@@ -67,6 +67,8 @@ export function createServerApi(sb: SupabaseClient) {
     pushTest: async () => (await bank<{ sent?: number }>("push-test")).sent ?? 0,
     /** Offentlige markedstal fra FRED (USA og aktieindeks) – hentes via serveren, da FRED ikke tillader kald fra browseren. Valideres i macro-repository. */
     markets: () => call<unknown>("markets"),
+    /** Kvadratmeterpriser fra Finans Danmark (kun områdekoder og boligtyper sendes). Valideres i macro-repository. */
+    houseM2: (areas: string[], types: string[]) => call<unknown>("markets", { action: "housem2", areas, types }),
     /** Aktiekurser og søgning (Yahoo Finance via serveren). Valideres i stocks-repository. */
     stocks: (body: Record<string, unknown>) => call<unknown>("stocks", body),
     /** AI-vurdering af én aktie ud fra offentlige kurs-, regnskabs-, nyheds- og markedstal. Valideres i stock-analysis-repository. */

@@ -91,9 +91,9 @@ async function setup(page, db, log){
   await page.route('https://data-api.ecb.europa.eu/**', (route) => route.fulfill({ status: 503, body: 'offline i test' }));
   await page.addInitScript((m)=>{ if (!localStorage.getItem('bb-macro-v1')) localStorage.setItem('bb-macro-v1', m); }, fs.readFileSync(path.join(__dirname,'..','app','src','features','__tests__','macro-fixture.json'),'utf8'));
   // Boligpriser (Samfundsøkonomi): faste tal for standardområderne, da statistikbanken er blokeret i test
-  await page.addInitScript(()=>{ if (localStorage.getItem('bb-house-v1')) return; const q=['2024K2','2024K3','2024K4','2025K1','2025K2','2025K3','2025K4','2026K1','2026K2'];
-    const mk=(b,g)=>({ fetchedAt: new Date().toISOString(), avg: q.map((p,i)=>({p,v:b*(1+g*i/100)})), yoy: q.map((p,i)=>({p,v:g+Math.sin(i)*2})) });
-    localStorage.setItem('bb-house-v1', JSON.stringify({ '01|2103': mk(3100000,2.5), '000|0111': mk(2400000,1.2) })); });
+  await page.addInitScript(()=>{ if (localStorage.getItem('bb-house-v2')) return; const q=['2024K2','2024K3','2024K4','2025K1','2025K2','2025K3','2025K4','2026K1','2026K2'];
+    const mk=(b,g)=>({ fetchedAt: new Date().toISOString(), avg: q.map((p,i)=>({p,v:b*(1+g*i/100)})), yoy: q.map((p,i)=>({p,v:g+Math.sin(i)*2})), m2: q.map((p,i)=>({p,v:Math.round(b/50*(1+g*i/100))})) });
+    localStorage.setItem('bb-house-v2', JSON.stringify({ '01|2103': mk(3100000,2.5), '000|0111': mk(2400000,1.2) })); });
 }
 async function open(opts={}){
   const browser = await chromium.launch();
