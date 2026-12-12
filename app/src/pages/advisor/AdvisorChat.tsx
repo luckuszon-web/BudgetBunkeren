@@ -3,18 +3,19 @@ import { Send } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import type { useAdvisorChat } from "@/features/advisor-chat";
 import { Formatted } from "./Formatted";
+import { StockJobPanel } from "./StockJobPanel";
 
-const SUGGESTIONS = ["Hvorfor har jeg brugt mere denne måned?", "Hvor kan jeg spare 1.000 kr. om måneden?", "Hvordan når jeg mine opsparingsmål hurtigere?",
+const SUGGESTIONS = ["Hvorfor har jeg brugt mere denne måned?", "Find aktier med teknisk score over 85 og en købsanbefaling", "Hvor kan jeg spare 1.000 kr. om måneden?", "Hvordan når jeg mine opsparingsmål hurtigere?",
   "Hvilke abonnementer og faste udgifter bør jeg se på?", "Er min økonomi sund? Giv mig de tre vigtigste råd.",
   "Skal jeg binde renten på mit boliglån?", "Hvad betyder renten og inflationen for min opsparing?"];
 
 /** Selve samtalen: beskeder, forslag og skrivefelt. `compact` = i det lille chatvindue (færre forslag, ruller indeni). */
 export function AdvisorChat({ chat, initial = "", compact = false }: { chat: ReturnType<typeof useAdvisorChat>; initial?: string; compact?: boolean }) {
-  const { msgs, busy, ask } = chat;
+  const { msgs, busy, ask, pending, job, analyzePending } = chat;
   const [input, setInput] = useState(initial);
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => { end.current?.scrollIntoView?.({ behavior: "smooth", block: "end" }); }, [msgs, busy]);
-  const send = (q: string) => { if (!q.trim() || busy) return; setInput(""); void ask(q); };
+  const send = (q: string) => { if (!q.trim() || busy || job) return; setInput(""); void ask(q); };
 
   return (
     <div className={compact ? "flex min-h-0 flex-1 flex-col" : ""}>
@@ -24,6 +25,7 @@ export function AdvisorChat({ chat, initial = "", compact = false }: { chat: Ret
             {m.role === "user" ? m.content : <Formatted text={m.content} />}
           </div>
         ))}
+        {!busy && <StockJobPanel pending={pending} job={job} disabled={busy} onRun={() => void analyzePending()} />}
         {busy && <div className="justify-self-start rounded-2xl border border-border px-3.5 py-2.5 text-sm text-muted-foreground">Tænker over dine tal …</div>}
         {!msgs.length && !busy && <p className="text-sm text-muted-foreground">Stil et spørgsmål, eller vælg et af forslagene herunder.</p>}
         {msgs.length <= 1 && !busy && (

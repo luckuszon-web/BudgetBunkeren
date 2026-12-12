@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { setup } from "./app-setup";
+import { ScanRowSchema } from "@/services/stock-scan-repository";
 
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);
@@ -16,6 +17,18 @@ describe("AI-hjælp", () => {
     const ctx = (server.advisor.mock.calls[0] as unknown as [unknown, { samfundsøkonomi?: { tal: { navn: string }[]; vurdering: unknown } }])[1];
     expect(ctx.samfundsøkonomi?.tal.some((t) => t.navn === "Realkredit, fast rente")).toBe(true);
     expect(ctx.samfundsøkonomi?.vurdering).toBeTruthy();
+  });
+
+  it("Rådgiveren søger aktier: høj teknisk score fra nattens scanning sendes med, og manglende vurderinger kan laves fra chatten", async () => {
+    const scanRows = ["NOVO-B.CO", "DSV.CO", "MAERSK-B.CO"].map((symbol, i) => ScanRowSchema.parse({ symbol, name: symbol, currency: "DKK", price: 100, bar: "2026-11-13", score: [90, 87, 50][i], trend: "op", vol_ratio: 1 }));
+    const { server } = setup("/raadgiver", { scanRows });
+    await screen.findByLabelText("Dit spørgsmål");
+    await act(async () => { fireEvent.click(await screen.findByRole("button", { name: "Find aktier med teknisk score over 85 og en købsanbefaling" })); });
+    await waitFor(() => expect(server.advisor).toHaveBeenCalled());
+    const ctx = (server.advisor.mock.calls[0] as unknown as [unknown, { aktier?: { hoej_teknisk_score: { symbol: string }[]; mangler_ai_vurdering: string[] } }])[1];
+    expect(ctx.aktier?.hoej_teknisk_score.map((r) => r.symbol)).toEqual(["NOVO-B.CO", "DSV.CO"]);
+    expect(ctx.aktier?.mangler_ai_vurdering).toEqual(["NOVO-B.CO", "DSV.CO"]);
+    expect(await screen.findByRole("button", { name: /Lav AI-vurdering \(ca\. 2 min\.\)/ })).toBeTruthy();
   });
 
   it("Samfundsøkonomi: \"Forklar mig sammenhængen\" kalder AI én gang og husker svaret", async () => {

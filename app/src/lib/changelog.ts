@@ -1,5 +1,9 @@
 /** "Nyt i appen" – nyeste først. `id` stiger (dato + løbenummer); nye punkter vises én gang efter en opdatering. */
 export const CHANGELOG: { id: string; date: string; title: string; items: string[] }[] = [
+  { id: "2026-12-31-3", date: "2026-12-31", title: "Rådgiveren finder aktier", items: [
+    "Spørg rådgiveren fx \"Find aktier med teknisk score over 85 og en købsanbefaling\". Den gennemgår nattens scanning af ca. 700 aktier og dine AI-vurderinger.",
+    "Mangler de bedste en frisk AI-vurdering, kan du lave den direkte i chatten med én knap – derefter svarer rådgiveren igen. Det er grundlag for at kigge nærmere, ikke personlig rådgivning.",
+  ] },
   { id: "2026-12-31-2", date: "2026-12-31", title: "Aktier i hovedmenuen", items: [
     "Aktier har fået Planlægs plads i bundmenuen. Planlæg finder du nu under \"Mere\".",
   ] },
