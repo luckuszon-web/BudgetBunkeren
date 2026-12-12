@@ -10,7 +10,7 @@ import { RepositoryError, toRepositoryError } from "./finance-repository";
 import { AppIdInput, EmailInput, PemInput } from "./schemas-plan";
 
 export function createServerApi(sb: SupabaseClient) {
-  async function call<T = Record<string, unknown>>(fn: "bank-connect" | "sync" | "advisor" | "markets", body: Record<string, unknown> = {}): Promise<T> {
+  async function call<T = Record<string, unknown>>(fn: "bank-connect" | "sync" | "advisor" | "markets" | "stocks", body: Record<string, unknown> = {}): Promise<T> {
     try {
       const { data, error } = await sb.functions.invoke(fn, { body });
       if (error) {
@@ -66,6 +66,8 @@ export function createServerApi(sb: SupabaseClient) {
     pushTest: async () => (await bank<{ sent?: number }>("push-test")).sent ?? 0,
     /** Offentlige markedstal fra FRED (USA og aktieindeks) – hentes via serveren, da FRED ikke tillader kald fra browseren. Valideres i macro-repository. */
     markets: () => call<unknown>("markets"),
+    /** Aktiekurser og søgning (Yahoo Finance via serveren). Valideres i stocks-repository. */
+    stocks: (body: Record<string, unknown>) => call<unknown>("stocks", body),
     /** AI forklarer sammenhængene i samfundstallene (kun offentlige tal sendes). */
     explainMacro: async (snapshot: unknown) => (await call<{ answer?: string }>("advisor", { mode: "macro", snapshot })).answer ?? "",
     /** AI foreslår pænere butiksnavne. Kun butikstekster sendes – ingen beløb eller datoer. Svar: nøgle → navn. */

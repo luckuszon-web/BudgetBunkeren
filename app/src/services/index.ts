@@ -12,6 +12,7 @@ import { createReceiptsRepository } from "./receipts-repository";
 import { createReceiptScansRepository } from "./receipt-scans-repository";
 import { createServerApi } from "./server-api";
 import { createSettingsRepository } from "./settings-repository";
+import { createStocksRepository } from "./stocks-repository";
 
 export interface AppServices {
   repo: ReturnType<typeof createFinanceRepository>;
@@ -25,6 +26,8 @@ export interface AppServices {
   receiptScans: ReturnType<typeof createReceiptScansRepository>;
   /** Offentlige samfundstal fra Danmarks Statistik, ECB og FRED (ingen personlige data). */
   macro: ReturnType<typeof createMacroRepository>;
+  /** Aktiekurser til "Aktier – hold øje med" (kun symboler sendes). */
+  stocks: ReturnType<typeof createStocksRepository>;
 }
 let services: AppServices | null = null;
 
@@ -38,6 +41,7 @@ export function getServices() {
     repo, auth: createAuthService(sb, () => cache.clearAll()), plan: createPlanRepository(sb), pots: createPotRepository(sb),
     settings: createSettingsRepository(sb), server, receipts: createReceiptsRepository(sb), receiptScans: createReceiptScansRepository(sb),
     macro: createMacroRepository(undefined, undefined, undefined, () => server.markets()),
+    stocks: createStocksRepository((b) => server.stocks(b)),
   };
   return services;
 }
@@ -52,5 +56,6 @@ export type { ServerApi } from "./server-api";
 export type { SettingsRepository, PushPrefs } from "./settings-repository";
 export type { ReceiptsRepository, Receipt } from "./receipts-repository";
 export type { ReceiptScansRepository } from "./receipt-scans-repository";
+export type { StocksRepository, StockChart, StockHit } from "./stocks-repository";
 export type { MacroRepository, MacroData, MacroId, MacroPoint } from "./macro-repository";
 export type { AssetDraft, ChallengeDraft, GoalDraft, PotItemDraft } from "./schemas-plan";

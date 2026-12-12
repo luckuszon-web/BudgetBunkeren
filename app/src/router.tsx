@@ -21,6 +21,7 @@ const routes = [
     validateSearch: (s: Record<string, unknown>): { q?: string } => (typeof s.q === "string" ? { q: s.q.slice(0, 500) } : {}) }),
   createRoute({ getParentRoute: () => root, path: "/faelles", component: lazyRouteComponent(() => import("@/pages/pot/PotPage"), "PotPage") }),
   createRoute({ getParentRoute: () => root, path: "/samfund", component: lazyRouteComponent(() => import("@/pages/macro/MacroPage"), "MacroPage") }),
+  createRoute({ getParentRoute: () => root, path: "/aktier", component: lazyRouteComponent(() => import("@/pages/stocks/StocksPage"), "StocksPage") }),
   createRoute({ getParentRoute: () => root, path: "/mere", component: lazyRouteComponent(() => import("@/pages/more/MorePage"), "MorePage") }),
   createRoute({ getParentRoute: () => root, path: "/indstillinger", component: lazyRouteComponent(() => import("@/pages/settings/SettingsPage"), "SettingsPage") }),
   createRoute({ getParentRoute: () => root, path: "/indstillinger/$section", component: lazyRouteComponent(() => import("@/pages/settings/SettingsSection"), "SettingsSection") }),

@@ -1,0 +1,75 @@
+import { useMemo, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { ChevronLeft, RefreshCw } from "lucide-react";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { Card } from "@/components/ui/Card";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { useFinance } from "@/features/finance-store";
+import { useResource, useServices } from "@/features/services-context";
+import { STOCK_TERMS } from "@/features/stock-signals";
+import { STOCK_GROUPS, STOCK_INDEXES, STOCK_UNIVERSE } from "@/features/stock-universe";
+import { fmtPct, toneOf, viewOf, watchList } from "@/features/stock-view";
+import { StockDialog } from "./StockDialog";
+import { StockRow } from "./StockRow";
+import { StockSearch } from "./StockSearch";
+
+const h2 = "mb-2 mt-6 text-base font-semibold";
+
+/** Aktier – hold øje med: faste kursmønstre på kendte aktier + dem du selv følger. Ikke anbefalinger. */
+export function StocksPage() {
+  const { state, actions } = useFinance();
+  const { stocks } = useServices();
+  const watch = useMemo(() => state.data?.prefs?.stockWatch ?? [], [state.data?.prefs?.stockWatch]);
+  const symbols = useMemo(() => [...new Set([...STOCK_INDEXES, ...STOCK_UNIVERSE, ...watch])], [watch]);
+  const res = useResource((s) => s.stocks.load(symbols), [symbols.join(",")]);
+  const [open, setOpen] = useState<string | null>(null), [onlyNew, setOnlyNew] = useState(false), [busy, setBusy] = useState(false), [all, setAll] = useState<string | null>(null);
+  const views = useMemo(() => new Map((res.data ?? []).map((c) => [c.symbol, viewOf(c)])), [res.data]);
+  const list = watchList(STOCK_UNIVERSE.concat(watch.filter((w) => !STOCK_UNIVERSE.includes(w))).flatMap((s) => (views.get(s) ? [views.get(s)!] : [])));
+  const shown = onlyNew ? list.filter((v) => v.fresh <= 3) : list;
+  const toggle = (sym: string) => actions.setPrefs({ stockWatch: watch.includes(sym) ? watch.filter((w) => w !== sym) : [...watch, sym].slice(-60) });
+  const refresh = async () => { setBusy(true); try { res.setData(await stocks.load(symbols, true)); } catch { /* beholder de gemte */ } finally { setBusy(false); } };
+  const row = (sym: string, showSignals = true) => { const v = views.get(sym); return v ? <StockRow key={sym} v={v} watched={watch.includes(sym)} onOpen={() => setOpen(sym)} showSignals={showSignals} /> : null; };
+  const cur = open ? views.get(open) : null;
+
+  return (
+    <>
+      <Link to="/samfund" className="mb-2 inline-flex items-center gap-1 text-sm text-primary"><ChevronLeft size={16} /> Samfundsøkonomi</Link>
+      <PageHeader title="Aktier" subtitle="Hold øje med – kursmønstre, ikke anbefalinger" />
+      {res.error && !res.data && <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{res.error}</p>}
+      {!res.data ? (!res.error && <div className="grid gap-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-16" />)}</div>) : (
+        <>
+          <div className="grid grid-cols-2 gap-3">
+            {STOCK_INDEXES.map((s) => { const v = views.get(s); return v && (
+              <Card key={s} className="p-3"><p className="text-xs text-muted-foreground">{s === "^GSPC" ? "USA (S&P 500)" : "Danmark (C25)"}</p>
+                <p className={`text-lg font-semibold num ${toneOf(v.stats.change1d)}`}>{fmtPct(v.stats.change1d)}</p><p className="text-xs text-muted-foreground">1 år: <span className={`num ${toneOf(v.stats.change1y)}`}>{fmtPct(v.stats.change1y)}</span></p></Card>); })}
+          </div>
+
+          <div className="mb-2 mt-6 flex items-center justify-between gap-2"><h2 className="text-base font-semibold">Hold øje med</h2>
+            <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={onlyNew} onChange={(e) => setOnlyNew(e.target.checked)} className="h-4 w-4 accent-[var(--color-primary)]" />Kun nye</label></div>
+          <p className="mb-2 text-sm text-muted-foreground">Aktier, der lige nu gør noget usædvanligt – de nyeste øverst. Tryk for at se hvorfor.</p>
+          <Card className="p-0">{shown.length ? <ul className="divide-y divide-border">{shown.map((v) => row(v.chart.symbol))}</ul> : <p className="p-4 text-sm text-muted-foreground">Ingen {onlyNew ? "nye " : ""}mønstre lige nu.</p>}</Card>
+
+          <h2 className={h2}>Dine aktier</h2>
+          <Card className="p-0">
+            {!!watch.length && <ul className="divide-y divide-border">{watch.map((s) => row(s))}</ul>}
+            <StockSearch have={watch} onAdd={(s) => { toggle(s); actions.notify("success", "Tilføjet til dine aktier – kurserne hentes nu."); }} />
+          </Card>
+
+          <h2 className={h2}>Alle aktier</h2>
+          {STOCK_GROUPS.map((g) => (
+            <Card key={g.title} className="mb-3 p-0">
+              <button type="button" aria-expanded={all === g.title} onClick={() => setAll(all === g.title ? null : g.title)} className="flex w-full justify-between px-4 py-3 text-sm font-medium">{g.title}<span className="text-muted-foreground">{all === g.title ? "Skjul" : `Vis ${g.symbols.length}`}</span></button>
+              {all === g.title && <ul className="divide-y divide-border border-t border-border">{g.symbols.map((s) => row(s, false))}</ul>}
+            </Card>
+          ))}
+
+          <h2 className={h2}>Sådan læser du mønstrene</h2>
+          <Card><dl className="space-y-2 text-sm">{STOCK_TERMS.map(([k, t]) => <div key={k}><dt className="font-medium">{k}</dt><dd className="text-muted-foreground">{t}</dd></div>)}</dl></Card>
+          <p className="mt-4 text-xs text-muted-foreground">Mønstrene er faste regler på lukkekurser og siger intet sikkert om fremtiden. Spred dine investeringer, og invester kun penge, du ikke skal bruge de næste år. Kurser fra Yahoo Finance (kan være forsinkede) – opdateres højst hver 6. time.</p>
+          <button type="button" onClick={() => void refresh()} disabled={busy} className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-primary"><RefreshCw size={14} className={busy ? "animate-spin" : ""} />Hent nyeste kurser</button>
+        </>
+      )}
+      {cur && <StockDialog v={cur} watched={watch.includes(cur.chart.symbol)} onToggle={() => toggle(cur.chart.symbol)} onClose={() => setOpen(null)} />}
+    </>
+  );
+}

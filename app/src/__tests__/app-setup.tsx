@@ -1,5 +1,6 @@
 import { render } from "@testing-library/react";
 import { createLocalReceiptScans } from "@/services/receipt-scans-repository";
+import { createStocksRepository } from "@/services/stocks-repository";
 import { createMemoryHistory } from "@tanstack/react-router";
 import { vi } from "vitest";
 import { App } from "@/App";
@@ -73,7 +74,16 @@ export function setup(path = "/", { signedIn = true, mfa = false, boot, sessions
     mfaEnroll: vi.fn(), mfaConfirm: vi.fn(), mfaDisable: vi.fn(), changePassword: vi.fn(async () => {}), resetPassword: vi.fn(async () => {}) });
   const macro = { cached: () => null, load: vi.fn(async () => macroFixture) };
   const receiptScans = createLocalReceiptScans("test-scans");
-  render(<App services={{ auth, repo, plan, pots, server, settings, receipts, receiptScans, macro } as never} history={history} today={() => "2026-11-16"} boot={boot} />);
-  return { auth: authAll, repo, plan, pots, server, settings, receipts, receiptScans, macro };
+  // Falske kurser: Novo falder 40 % (signal), resten stiger roligt
+  const fakeChart = (symbol: string) => {
+    const n = 300, d = Array.from({ length: n }, (_, i) => new Date(Date.UTC(2025, 8, 1) + i * 864e5).toISOString().slice(0, 10));
+    const c = d.map((_, i) => (symbol === "NOVO-B.CO" ? (i < 250 ? 400 + i * 0.4 : 500 - (i - 249) * 4) : 100 + i * 0.1));
+    return { symbol, name: symbol === "NOVO-B.CO" ? "Novo Nordisk A/S" : symbol, currency: "DKK", exchange: "Copenhagen", price: c[n - 1]!, d, c };
+  };
+  const stocks = createStocksRepository(vi.fn(async (b: Record<string, unknown>) => (b.action === "search"
+    ? { hits: [{ symbol: "VWS.CO", name: "Vestas Wind Systems A/S", exchange: "Copenhagen", type: "EQUITY" }] }
+    : { charts: (b.symbols as string[]).map(fakeChart) })), null);
+  render(<App services={{ auth, repo, plan, pots, server, settings, receipts, receiptScans, macro, stocks } as never} history={history} today={() => "2026-11-16"} boot={boot} />);
+  return { auth: authAll, repo, plan, pots, server, settings, receipts, receiptScans, macro, stocks };
 }
 

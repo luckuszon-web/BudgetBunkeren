@@ -32,3 +32,4 @@ jobs:
           supabase functions deploy sync --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --yes
           supabase functions deploy advisor --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --yes
           supabase functions deploy markets --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --yes
+          supabase functions deploy stocks --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --yes

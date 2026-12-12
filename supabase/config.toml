@@ -11,3 +11,6 @@ verify_jwt = false
 
 [functions.markets]
 verify_jwt = false
+
+[functions.stocks]
+verify_jwt = false

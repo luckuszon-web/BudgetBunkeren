@@ -1,5 +1,10 @@
 /** "Nyt i appen" – nyeste først. `id` stiger (dato + løbenummer); nye punkter vises én gang efter en opdatering. */
 export const CHANGELOG: { id: string; date: string; title: string; items: string[] }[] = [
+  { id: "2026-12-26-1", date: "2026-12-26", title: "Aktier – hold øje med", items: [
+    "Mere → Aktier (eller fra Samfundsøkonomi): C25, store amerikanske og europæiske aktier med kurser fra Yahoo Finance.",
+    "\"Hold øje med\" viser aktier, der lige nu gør noget usædvanligt – fx tæt på årets bund, stort fald fra toppen eller krydser 200-dages snittet. De nyeste øverst.",
+    "Tryk på en aktie for graf, nøgletal og forklaring. Følg dine egne aktier med stjernen. Det er kursmønstre – ikke købsanbefalinger.",
+  ] },
   { id: "2026-12-25-1", date: "2026-12-25", title: "Prognosen: rettet og forklaret", items: [
     "Fejl rettet: kategorier, du selv har gjort til faste udgifter, blev også talt med i \"variabelt forbrug\" – nu tæller de kun én gang.",
     "En første måned med halve data springes over i prognosen.",

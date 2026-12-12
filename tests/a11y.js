@@ -3,7 +3,7 @@
 const fs = require('fs');
 const h = require('./harness');
 const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
-const ROUTES = ['', 'posteringer', 'budget', 'planlaeg', 'mere', 'vaerktoejer', 'faelles', 'samfund', 'raadgiver', 'indstillinger', 'indstillinger/data', 'indstillinger/notifikationer', 'indstillinger/hjaelp'];
+const ROUTES = ['', 'posteringer', 'budget', 'planlaeg', 'mere', 'vaerktoejer', 'faelles', 'samfund', 'aktier', 'raadgiver', 'indstillinger', 'indstillinger/data', 'indstillinger/notifikationer', 'indstillinger/hjaelp'];
 
 (async () => {
   const all = new Map();

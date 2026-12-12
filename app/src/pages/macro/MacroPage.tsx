@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { RefreshCw } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { CandlestickChart, RefreshCw } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useFinance } from "@/features/finance-store";
@@ -34,7 +35,8 @@ export function MacroPage() {
 
   return (
     <>
-      <PageHeader title="Samfundsøkonomi" subtitle="Renter, priser, boliger og job – og hvad det betyder for dig" />
+      <PageHeader title="Samfundsøkonomi" subtitle="Renter, priser, boliger og job – og hvad det betyder for dig"
+        action={<Link to="/aktier" className="flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-2 text-sm"><CandlestickChart size={16} /> Aktier</Link>} />
       {data.error && !data.data && <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{data.error}</p>}
       {!lines ? (!data.error && <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">{[0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-32" />)}</div>) : (
         <>

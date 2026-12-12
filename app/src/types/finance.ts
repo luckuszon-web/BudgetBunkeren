@@ -242,6 +242,8 @@ export interface UserPrefs {
   fixedOff?: string[];
   /** Prognosens variable forbrug: snit eller median af de 3 seneste måneder. */
   forecastVar?: "avg" | "median";
+  /** Aktier du følger under Aktier (Yahoo-symboler, fx "NOVO-B.CO"). */
+  stockWatch?: string[];
   /** Måneder ("2026-11"), hvor månedens tjek er gennemført eller sprunget over. */
   monthChecks?: string[];
 }
