@@ -1,5 +1,9 @@
 /** "Nyt i appen" – nyeste først. `id` stiger (dato + løbenummer); nye punkter vises én gang efter en opdatering. */
 export const CHANGELOG: { id: string; date: string; title: string; items: string[] }[] = [
+  { id: "2026-12-28-1", date: "2026-12-28", title: "Score direkte på aktielisten", items: [
+    "Hver aktie viser nu sin score i listen: samlet score, hvis du har lavet en fuld analyse – ellers den tekniske score ud fra kursen.",
+    "Vælg \"Højeste score\" øverst under Aktier for at rangere dem med den bedste score først.",
+  ] },
   { id: "2026-12-27-1", date: "2026-12-27", title: "Fuld aktieanalyse", items: [
     "Tryk på en aktie under Aktier → \"Fuld analyse\": teknisk analyse med SMA 50/200, EMA 20, RSI, MACD og Bollinger Bands – med grafer og point.",
     "Regnskab (omsætning, overskud, EBIT/EBITDA, cash flow, gæld), værdiansættelse (P/E, EV/EBITDA m.fl.) og de seneste nyheder med dato.",

@@ -10,7 +10,7 @@ describe("Aktier – hold øje med", () => {
   it("viser aktier med mønstre, forklarer hvorfor og lader dig følge en aktie", async () => {
     const { repo } = setup("/aktier");
     expect(await screen.findByRole("heading", { name: "Aktier" }, { timeout: 5000 })).toBeTruthy();
-    const novo = await screen.findByRole("button", { name: /^Novo Nordisk/ });
+    const novo = await screen.findByRole("button", { name: /^\d+ teknisk Novo Nordisk/ });
     fireEvent.click(novo);
     const dlg = screen.getByRole("dialog", { name: "Novo Nordisk" });
     expect(within(dlg).getByText("Derfor er den værd at holde øje med")).toBeTruthy();
@@ -40,5 +40,19 @@ describe("Aktier – hold øje med", () => {
     expect(screen.getByText(/300,00–320,00 DKK/)).toBeTruthy();
     expect(screen.getByText((_, el) => el?.tagName === "P" && /negativ · langsigtet · fakta/.test(el.textContent ?? ""))).toBeTruthy();
     expect(JSON.parse(localStorage.getItem("bb-stock-analyses")!)[0].symbol).toBe("NOVO-B.CO");
+  });
+  it("score på oversigten og sortering efter højeste score (samlet før teknisk)", async () => {
+    localStorage.setItem("bb-stock-analyses", JSON.stringify([{ symbol: "DSV.CO", name: "DSV", currency: "DKK", date: "2026-11-10", price: 1, technical: 90,
+      ai: { recommendation: "Køb", summary: "", areas: Object.fromEntries(["regnskab", "nyheder", "marked", "vaerdi"].map((k) => [k, { score: 90, data: "god", text: "" }])),
+        technical: "", fundamental: "", shortTerm: "", longTerm: "", risks: [], buyZone: { low: 0, high: 0, text: "" }, confidence: { score: 7, text: "" }, news: [], missing: [] } }]));
+    setup("/aktier");
+    fireEvent.click(await screen.findByRole("radio", { name: "Højeste score" }, { timeout: 5000 }));
+    expect(localStorage.getItem("bb-stock-sort")).toBe("score");
+    const group = screen.getByRole("button", { name: /^Danske aktier/ });
+    fireEvent.click(group);
+    const rows = within(group.closest("section")!).getAllByRole("button", { name: /^\d+ (samlet|teknisk) / });
+    expect(rows[0]!.textContent).toMatch(/^90samlet.*DSV/);
+    const nums = rows.slice(1).map((r) => Number(/^(\d+)/.exec(r.textContent ?? "")![1]));
+    expect(nums).toEqual([...nums].sort((a, b) => b - a));
   });
 });

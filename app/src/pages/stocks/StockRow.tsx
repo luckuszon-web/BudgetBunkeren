@@ -1,13 +1,16 @@
 import { ChevronRight, Star } from "lucide-react";
 import { ageText } from "@/features/stock-signals";
+import type { ListScore } from "@/features/stock-ranking";
 import { fmtPct, fmtPrice, shortName, toneOf, type StockView } from "@/features/stock-view";
+import { ScoreBadge } from "./ScoreBadge";
 
 /** Én aktie i en liste: navn, kurs, dagens udvikling og evt. mønstre. */
-export function StockRow({ v, watched, onOpen, showSignals = true }: { v: StockView; watched: boolean; onOpen: () => void; showSignals?: boolean }) {
+export function StockRow({ v, watched, onOpen, showSignals = true, score }: { v: StockView; watched: boolean; onOpen: () => void; showSignals?: boolean; score?: ListScore }) {
   const s = v.stats, top = v.signals[0];
   return (
     <li>
       <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-accent/40">
+        {score && <ScoreBadge s={score} />}
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5 text-sm font-medium"><span className="truncate">{shortName(v.chart)}</span>
             {watched && <Star size={12} className="shrink-0 fill-current text-warning" aria-label="Følger" />}
