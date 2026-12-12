@@ -36,3 +36,16 @@ describe("Ryd op i posteringer", () => {
     expect(screen.getByText("Overfør hver måned").nextSibling?.textContent).toMatch(/500/);
   });
 });
+
+describe("Kontantkøb fra Overblik", () => {
+  it("plus-knappen åbner kontant udgift med hurtigvalg af kategori", async () => {
+    const { repo } = setup("/");
+    fireEvent.click(await screen.findByRole("button", { name: "Tilføj kontantkøb" }));
+    const dlg = screen.getByRole("dialog", { name: "Kontant udgift" });
+    fireEvent.change(within(dlg).getByLabelText("Beløb (kr.)"), { target: { value: "85" } });
+    const chips = within(dlg).getByRole("group", { name: "Hurtigvalg af kategori" });
+    fireEvent.click(within(chips).getAllByRole("button")[0]!);
+    await act(async () => { fireEvent.click(within(dlg).getByRole("button", { name: "Gem" })); });
+    expect(repo.saveManualEntry).toHaveBeenCalledWith(expect.objectContaining({ amount: 85, direction: "out", category_id: expect.any(String) }));
+  });
+});

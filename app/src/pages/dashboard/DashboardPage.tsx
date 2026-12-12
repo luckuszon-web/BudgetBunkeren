@@ -1,7 +1,8 @@
 import { PageHeader } from "@/components/layout/PageHeader";
 import { PeriodPicker } from "@/components/layout/PeriodPicker";
 import { useMemo, useState, type ReactNode } from "react";
-import { LayoutGrid, RotateCcw } from "lucide-react";
+import { LayoutGrid, Plus, RotateCcw } from "lucide-react";
+import { ManualDialog } from "@/pages/transactions/ManualDialog";
 import { useDashLayout, type DashCardId } from "@/features/dashboard-layout";
 import { DashGrid } from "./DashGrid";
 import { Button } from "@/components/ui/Button";
@@ -42,7 +43,7 @@ export function DashboardPage() {
       figures: keyFigures(x, planFigures(assets)) };
   }, [derived, assets, state.period]);
   const dash = useDashLayout();
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(false), [cash, setCash] = useState(false);
   if (!derived || !extra) return null;
   const cards: Record<DashCardId, ReactNode> = {
     hero: <HeroCard d={derived} />,
@@ -61,6 +62,8 @@ export function DashboardPage() {
     <>
       <PageHeader title="Overblik" subtitle={<SyncStatus />} action={
         <div className="flex items-center gap-2">
+          <button type="button" aria-label="Tilføj kontantkøb" title="Tilføj kontantkøb" onClick={() => setCash(true)}
+            className="grid size-10 place-items-center rounded-lg border border-border bg-card text-muted-foreground hover:bg-accent"><Plus size={18} /></button>
           <button type="button" aria-label="Tilpas forsiden" aria-pressed={editing} onClick={() => setEditing((e) => !e)}
             className={`grid size-10 place-items-center rounded-lg border border-border ${editing ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:bg-accent"}`}>
             <LayoutGrid size={18} />
@@ -69,6 +72,7 @@ export function DashboardPage() {
         </div>} />
       {!editing && <><MonthCheckCard /><GettingStartedCard /><AlertBar /><ReportCard /></>}
       <DashGrid dash={dash} cards={cards} editing={editing} />
+      <ManualDialog open={cash} onClose={() => setCash(false)} />
       {editing ? <>
         <div className="h-24" />
         <div role="region" aria-label="Tilpas forsiden" className="fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-30 px-3 md:bottom-4 md:left-60">

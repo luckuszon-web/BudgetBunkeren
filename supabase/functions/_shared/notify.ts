@@ -1,7 +1,9 @@
-// Notifikationer efter hver bankhentning: løn gået ind, budget passeret, ny ukendt trækning (≥ 1.000 kr.).
+// Notifikationer efter hver bankhentning: løn gået ind, budget passeret, ny ukendt trækning (≥ 1.000 kr.),
+// og faste regninger (prisstigning, nyt fast træk, regning der udebliver – se bills-watch.ts).
 // Kræver databaseopdatering 019 og VAPID-nøgler (Secrets); mangler noget, springes det bare over.
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { sendPush, type PushSubscription } from "./webpush.ts";
+import { billAlerts, type Row } from "./bills-watch.ts";
 
 type Msg = { title: string; body: string; url?: string; tag?: string };
 const kr = (n: number) => `${Math.round(n).toLocaleString("da-DK")} kr.`;
@@ -71,7 +73,17 @@ export async function notifyUser(db: SupabaseClient, userId: string): Promise<{ 
       }
     }
   }
-  const n = await pushToUser(db, userId, msgs.slice(0, 5));
-  await save({ budget_sent: sent });
+  // Faste regninger: prisstigning, nyt fast træk, udebliver (nøgler huskes i budget_sent.bills, højst 300)
+  let billsSent: string[] = [...((prevSent as Record<string, string[]>).bills ?? [])];
+  if (prefs.bills !== false) {
+    const from = new Date(Date.now() - 130 * 86400000).toISOString().slice(0, 10);
+    const { data: hist } = await db.from("transactions").select("id, booking_date, amount, description, counterparty").eq("user_id", userId)
+      .lt("amount", 0).gte("booking_date", from).limit(4000);
+    const alerts = billAlerts((hist ?? []) as Row[], new Set((fresh ?? []).map((t) => String(t.id))), now.slice(0, 10), new Set(billsSent)).slice(0, 3);
+    for (const a of alerts) { msgs.push({ title: a.title, body: a.body, tag: a.tag }); billsSent.push(a.key); }
+    billsSent = billsSent.slice(-300);
+  }
+  const n = await pushToUser(db, userId, msgs.slice(0, 6));
+  await save({ budget_sent: { ...sent, bills: billsSent } });
   return { sent: n };
 }

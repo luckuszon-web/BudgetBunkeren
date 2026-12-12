@@ -65,6 +65,7 @@ export function createMemorySupabase(tables: Record<string, Row[]>, userId: stri
       gte: (c: string, v: unknown) => { filters.push((r) => String(r[c]) >= String(v)); return b; },
       gt: (c: string, v: unknown) => { filters.push((r) => String(r[c]) > String(v)); return b; },
       lte: (c: string, v: unknown) => { filters.push((r) => String(r[c]) <= String(v)); return b; },
+      lt: (c: string, v: unknown) => { filters.push((r) => (typeof v === "number" ? Number(r[c]) < v : String(r[c]) < String(v))); return b; },
       in: (c: string, vs: unknown[]) => { const s = new Set(vs.map(String)); filters.push((r) => s.has(String(r[c]))); return b; },
       order: (c: string, o?: { ascending?: boolean }) => { if (!orderCol) { orderCol = c; asc = o?.ascending ?? true; } return b; },
       range: (a: number, z: number) => { range = [a, z]; return b; },

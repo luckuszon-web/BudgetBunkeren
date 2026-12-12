@@ -1,5 +1,9 @@
 /** "Nyt i appen" – nyeste først. `id` stiger (dato + løbenummer); nye punkter vises én gang efter en opdatering. */
 export const CHANGELOG: { id: string; date: string; title: string; items: string[] }[] = [
+  { id: "2026-12-17-1", date: "2026-12-17", title: "Hurtigt kontantkøb og vagt over regninger", items: [
+    "Tryk på + øverst på Overblik for at taste et kontantkøb – dine mest brugte kategorier står klar som knapper.",
+    "Ny besked (kan slås fra under Notifikationer): når en fast regning stiger, ikke kommer som den plejer, eller et nyt fast træk dukker op.",
+  ] },
   { id: "2026-12-16-1", date: "2026-12-16", title: "Budgetkonto og oprydning", items: [
     "Appen foreslår selv regninger, der kommer hvert kvartal, halve år eller år – ét tryk på \"Fordel\", så fordeles de over månederne.",
     "Budgetkonto (under Budget): hvor meget du skal overføre hver måned til de store regninger, og hvor meget der bør stå nu.",

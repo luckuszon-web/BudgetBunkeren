@@ -12,10 +12,11 @@ const DIGEST: { v: PushPrefs["digest"]; label: string }[] = [
   { v: "off", label: "Fra" }, { v: "daily", label: "Dagligt – forbrug i går" }, { v: "weekly", label: "Ugentligt – hver mandag" },
   { v: "monthly", label: "Månedligt – den 1. i måneden" }, { v: "all", label: "Alle tre" },
 ];
-const TYPES: { k: "salary" | "budget" | "unknown"; label: string; text: string }[] = [
+const TYPES: { k: "salary" | "budget" | "unknown" | "bills"; label: string; text: string }[] = [
   { k: "salary", label: "Lønnen er gået ind", text: "Når der kommer en indbetaling i kategorien Løn." },
   { k: "budget", label: "Budget passeret", text: "Første gang en kategori går over budgettet i måneden." },
   { k: "unknown", label: "Ny ukendt trækning", text: "Udgifter på 1.000 kr. eller mere uden kategori." },
+  { k: "bills", label: "Faste regninger", text: "Når en fast regning stiger, ikke kommer som den plejer, eller et nyt fast træk dukker op." },
 ];
 
 /** Notifikationer på telefonen: slå til/fra på denne enhed, vælg beskeder og send en test. */
