@@ -1,5 +1,6 @@
 // "Fuld analyse" af én aktie (Aktier → aktie → Fuld analyse). Modellen får KUN offentlige data, som appen har hentet:
-// beregnede tekniske indikatorer (SMA 50/200, EMA 20, RSI, MACD, Bollinger), regnskabstal, nøgletal, nyhedsoverskrifter
+// beregnede tekniske indikatorer (SMA 50/200, EMA 20, RSI, MACD, Bollinger), regnskabstal, nøgletal, kvalitet/F-score,
+// risiko, historisk værdiansættelse og omvendt DCF (beregnet i appen: features/stock-deep.ts), nyhedsoverskrifter
 // med dato og samfunds-/markedstal – og evt. niveauerne på brugerens egne alarmer for aktien (ingen bank- eller budgetdata).
 // Teknisk score og vægtet samlet score beregnes i appen. Alarmforslag valideres med alarmmotorens validRule.
 
@@ -21,6 +22,16 @@ Sådan arbejder du:
    viden om branchen – marker tydeligt, at det er generel viden og ikke dagens data.
 5. Værdiansættelse: P/E, EV/EBITDA, P/S, P/B og FCF-afkast set i forhold til vækst, kvalitet og hvad der er normalt for branchen.
    Vær særligt opmærksom på, om den gode eller dårlige udvikling allerede er indregnet i kursen.
+6. Kvalitet og aktionærafkast ("kvalitet", "aktionærafkast", "piotroski_f_score"): Er bruttomargin, ROE og ROIC høje og stabile
+   (ROIC over ca. 10-12 % over flere år tyder på en reel konkurrencefordel)? Kan renterne let betales? Udvandes aktionærerne, eller
+   købes aktier tilbage? Er udbyttet dækket af overskuddet? F-score 7-9 = økonomien styrkes, 0-3 = svækkes.
+7. Historisk værdiansættelse og omvendt DCF ("historisk_værdiansættelse", "omvendt_dcf"): Er aktien dyr eller billig i forhold til sit
+   eget leje (P/E, P/S mod medianen for de seneste år)? Sammenlign den indregnede vækst i det omvendte DCF med den faktiske vækst i frit cash flow,
+   omsætning og indtjening: kræver kursen mere vækst, end virksomheden har leveret, er forventningerne høje (risiko for skuffelse);
+   kræver den mindre, kan der være en sikkerhedsmargin. Brug "fair_kurs_ved_vækst" som pejlemærke, ikke som facit.
+8. Risiko ("risiko"): Volatilitet, største fald, beta og relativ styrke mod indekset. Klarer aktien sig bedre eller dårligere end markedet,
+   og hvor meget kan den falde i et dårligt år? Brug det til at sætte bredden på købsintervallet og scenarierne.
+9. Djævlens advokat: Når du har en foreløbig konklusion, så formuler det stærkeste argument imod den, og vurder om det ændrer noget.
 
 Regler:
 - Opfind aldrig tal, datoer eller begivenheder. Brug kun data i JSON og almen viden om branchen. Mangler data, så skriv det i "mangler".
@@ -32,8 +43,18 @@ Regler:
 - Købspunkt: et realistisk kursinterval (lav-høj, i aktiens valuta) begrundet med støtte/modstand, glidende gennemsnit, Bollinger og
   værdiansættelse. Ingen falsk præcision – brug runde niveauer og et bredt nok interval. Sæt 0 og 0, hvis du ikke kan give et fornuftigt bud.
 - Konfidens 1-10: hvor sikker analysen er ud fra datakvalitet og hvor entydigt billedet er.
-- Skriv kort, konkret og forståeligt: 2-4 sætninger pr. felt. Fagudtryk må gerne bruges, men forklar dem kort første gang.
+- Skriv konkret og forståeligt med tal fra data: 2-5 sætninger pr. felt. Fagudtryk må gerne bruges, men forklar dem kort første gang.
 - Dette er en analyse, ikke personlig rådgivning – men skriv ikke ansvarsfraskrivelser i felterne; appen viser selv en.
+
+Investeringscase og scenarier:
+- thesis: Investeringscasen i 3-5 sætninger: hvorfor aktien kan være interessant (eller ikke), hvad markedet ser ud til at forvente,
+  og hvor du er uenig med markedet – med tal fra data.
+- scenarios: bear, base og bull for kursen om ca. 12 måneder (low-high i aktiens valuta, runde tal). prob = din vurderede sandsynlighed
+  i procent (de tre summerer til 100). text = de 1-2 vigtigste forudsætninger (fx vækst, margin, multipel). Bear skal være realistisk
+  dårlig – brug største fald og volatilitet som pejlemærke. Sæt alle tal til 0, hvis du ikke har grundlag.
+- catalysts: 2-4 kommende begivenheder eller forhold, der kan flytte kursen (fx næste regnskab, renteudvikling, produktlancering) –
+  kun fra data eller almen viden om virksomheden; ingen opfundne datoer.
+- changeMind: 2-4 konkrete ting, der ville ændre din vurdering (fx "Hvis bruttomarginen falder under 70 %", "Lukker under 200-dages snit").
 
 Alarmer ("alerts"): Foreslå 3-5 konkrete alarmer, der hjælper brugeren med at følge aktien uden at skulle kigge hver dag.
 - Byg dem på analysens vigtigste niveauer og signaler: købszonen, støtte/modstand, SMA 50/200, RSI, MACD, Bollinger, trendskifte,
@@ -79,11 +100,12 @@ const cond = {
 };
 const ruleProps = { conds: { type: "array", items: cond }, mode: { type: "string" }, n: { type: "integer" }, tf: { type: "string" } };
 const priority = { type: "string" };
+const scenario = { type: "object", additionalProperties: false, required: ["low", "high", "prob", "text"], properties: { low: { type: "number" }, high: { type: "number" }, prob: { type: "integer" }, text: { type: "string" } } };
 
 /** JSON-skema til struktureret svar. Felterne A-H svarer til brugerens skabelon. */
 export const stockSchema = {
   type: "object", additionalProperties: false,
-  required: ["recommendation", "summary", "areas", "technical", "fundamental", "shortTerm", "longTerm", "risks", "buyZone", "confidence", "news", "missing", "company", "alerts", "alertChanges"],
+  required: ["recommendation", "summary", "areas", "technical", "fundamental", "shortTerm", "longTerm", "risks", "buyZone", "confidence", "news", "missing", "company", "thesis", "scenarios", "catalysts", "changeMind", "alerts", "alertChanges"],
   properties: {
     recommendation: { type: "string", enum: [...RECOMMENDATIONS] },
     summary: { type: "string" },
@@ -100,6 +122,10 @@ export const stockSchema = {
     company: { type: "object", additionalProperties: false, required: ["about", "strengths", "usp", "competitors"], properties: {
       about: { type: "string" }, strengths: { type: "array", items: { type: "string" } }, usp: { type: "array", items: { type: "string" } }, competitors: { type: "array", items: { type: "string" } },
     } },
+    thesis: { type: "string" },
+    scenarios: { type: "object", additionalProperties: false, required: ["bear", "base", "bull"], properties: { bear: scenario, base: scenario, bull: scenario } },
+    catalysts: { type: "array", items: { type: "string" } },
+    changeMind: { type: "array", items: { type: "string" } },
     alerts: { type: "array", items: { type: "object", additionalProperties: false,
       required: ["title", "priority", "conds", "mode", "n", "tf", "repeat", "reason", "purpose", "caveat", "expiresDays"],
       properties: { title: { type: "string" }, priority, ...ruleProps, repeat: { type: "boolean" }, reason: { type: "string" }, purpose: { type: "string" }, caveat: { type: "string" }, expiresDays: { type: "integer" } } } },

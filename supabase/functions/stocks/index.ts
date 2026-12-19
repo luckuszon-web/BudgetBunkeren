@@ -1,7 +1,7 @@
 // Aktiekurser til "Aktier – hold øje med" (Samfundsøkonomi). Kun indloggede brugere. Henter fra Yahoo Finance
 // (åbne kursdata, ingen nøgle) – kun symboler og søgeord sendes videre, aldrig personlige data.
 import { cors, json, userFromRequest } from "../_shared/common.ts";
-import { SYMBOL_RE, chartUrl, isCrypto, fundamentalsUrl, newsUrl, parseChart, parseFundamentals, parseNews, parseSearch, searchUrl, type Chart } from "../_shared/yahoo.ts";
+import { SYMBOL_RE, chartUrl, isCrypto, fundamentalsUrl, historyUrl, newsUrl, parseHistory, parseChart, parseFundamentals, parseNews, parseSearch, searchUrl, type Chart } from "../_shared/yahoo.ts";
 
 const SCREENERS = ["undervalued_large_caps", "undervalued_growth_stocks", "growth_technology_stocks", "most_actives", "day_gainers", "aggressive_small_caps"];
 const HEADERS = { "User-Agent": "Mozilla/5.0 (budget-app)", Accept: "application/json" };
@@ -29,20 +29,21 @@ Deno.serve(async (req) => {
       const quotes = ((raw as { finance?: { result?: { quotes?: Record<string, unknown>[] }[] } })?.finance?.result?.[0]?.quotes ?? []);
       return json({ symbols: quotes.filter((q) => q.quoteType === "EQUITY" && SYMBOL_RE.test(String(q.symbol ?? ""))).map((q) => String(q.symbol)).slice(0, 80) });
     }
-    // "Fuld analyse": regnskabstal, nyheder og evt. valutakurs (når regnskabet er i en anden valuta end kursen)
+    // "Fuld analyse": regnskabstal, nyheder, 10 års ugekurser med udbytte og evt. valutakurs (når regnskabet er i en anden valuta end kursen)
     if (body.action === "analysis") {
       const symbol = String(body.symbol ?? ""), name = String(body.name ?? "").trim().slice(0, 60), currency = String(body.currency ?? "").slice(0, 5);
       if (!SYMBOL_RE.test(symbol)) return json({ error: "Ukendt aktie." }, 400);
-      const [fund, news] = await Promise.all([
+      const [fund, news, history] = await Promise.all([
         isCrypto(symbol) ? Promise.resolve(null) : get(fundamentalsUrl(symbol)).then(parseFundamentals).catch(() => null), // krypto har intet regnskab
         get(newsUrl(name || symbol)).then((r) => parseNews(r, symbol)).catch(() => []),
+        get(historyUrl(symbol)).then(parseHistory).catch(() => null),
       ]);
       let fx: number | null = null;
       const from = fund?.currency ?? "", to = currency === "GBp" ? "GBP" : currency;
       if (from && to && from !== to && /^[A-Z]{3}$/.test(from) && /^[A-Z]{3}$/.test(to)) {
         fx = await get(chartUrl(`${from}${to}=X`)).then((r) => parseChart(r)?.price ?? null).catch(() => null);
       }
-      return json({ fundamentals: fund, news, fx });
+      return json({ fundamentals: fund, news, fx, history });
     }
     const symbols = [...new Set((Array.isArray(body.symbols) ? body.symbols : []).map(String).filter((s: string) => SYMBOL_RE.test(s)))].slice(0, 80) as string[];
     const charts: Chart[] = [];

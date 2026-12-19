@@ -65,7 +65,7 @@ Deno.serve(async (req) => {
       const work = (async () => {
         try {
           const ask = (schema: { [k: string]: unknown }) => client.beta.messages.create({
-            model, max_tokens: 12000, stream: false, output_config: { effort: "low", format: { type: "json_schema", schema } },
+            model, max_tokens: 16000, stream: false, output_config: { effort: "low", format: { type: "json_schema", schema } },
             betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
             system: [{ type: "text", text: STOCK_SYSTEM }],
             messages: [{ role: "user", content: "Data om aktien (JSON):\n" + data + "\n\nLav den samlede vurdering." }],

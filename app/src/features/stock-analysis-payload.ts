@@ -10,6 +10,7 @@ import { volumeRatio, type Technical } from "./stock-technical";
 import type { StockAlert } from "@/services/schemas-stock-watch";
 import { describeRule } from "../../../supabase/functions/_shared/stock-alerts.ts";
 import { isCrypto } from "../../../supabase/functions/_shared/yahoo.ts";
+import { deepAnalysis, deepPayload, type DeepAnalysis } from "./stock-deep";
 
 const r = (v: number | null | undefined, d = 2) => (v == null || !Number.isFinite(v) ? null : Math.round(v * 10 ** d) / 10 ** d);
 const mio = (v: number | null) => (v == null ? null : Math.round(v / 1e6));
@@ -19,8 +20,11 @@ export function analysisPayload(o: {
   chart: StockChart; tech: Technical; fin: KeyFinancials | null; data: AnalysisData | null; indexes: StockChart[]; macro: unknown; today: string;
   /** Brugerens alarmer på aktien (kun regler/niveauer) – så AI kan foreslå at beholde, justere eller fjerne dem. */
   alerts?: readonly Pick<StockAlert, "id" | "title" | "rule" | "priority" | "purpose" | "active">[];
+  /** Færdigberegnet dyb analyse (ellers beregnes den her). */
+  deep?: DeepAnalysis;
 }) {
   const { chart, tech, fin } = o, s = stockStats(chart), crypto = isCrypto(chart.symbol);
+  const deep = deepPayload(o.deep ?? deepAnalysis(chart, o.data, fin, o.indexes));
   return {
     dato_i_dag: o.today,
     aktie: { symbol: chart.symbol, navn: chart.name, type: crypto ? "kryptovaluta" : "værdipapir", børs: chart.exchange, valuta: chart.currency, kurs: chart.price, kursdato: tech.date },
@@ -45,6 +49,7 @@ export function analysisPayload(o: {
       grundlag: fin.valuation.basis, markedsværdi_mio: mio(fin.valuation.marketCap), pe: r(fin.valuation.pe, 1), ps: r(fin.valuation.ps, 1), pb: r(fin.valuation.pb, 1),
       fcf_afkast_pct: pct(fin.valuation.fcfYield), ev_ebitda: r(fin.valuation.evEbitda, 1), ev_ebitda_dato: o.data?.fundamentals?.evEbitdaDate ?? "", nettogæld_ebitda: r(fin.valuation.netDebtEbitda, 1),
     } : crypto ? "Findes ikke – kryptovaluta har ingen indtjening at værdiansætte ud fra." : "Mangler.",
+    ...deep,
     nyheder: o.data?.news.length ? o.data.news.map((n) => ({ dato: n.date, kilde: n.publisher, overskrift: n.title })) : "Ingen nyheder fundet.",
     marked: {
       indeks: o.indexes.map((c) => { const x = stockStats(c); return { navn: c.symbol === "^OMXC25" ? "C25" : c.symbol === "^GSPC" ? "S&P 500" : c.name, "1_måned_pct": pct(x.change1m), "1_år_pct": pct(x.change1y), over_200_dages_snit: x.ma200 == null ? null : x.price > x.ma200 }; }),

@@ -32,13 +32,19 @@ import { VerdictCard } from "./VerdictCard";
 import { AnalysisTabs, type AnalysisTab } from "./AnalysisTabs";
 import { alertIdeas, alreadyActive } from "@/features/stock-alert-ideas";
 import { TechnicalPanel } from "./TechnicalPanel";
+import { deepAnalysis } from "@/features/stock-deep";
+import { QualityCard } from "./QualityCard";
+import { RiskCard } from "./RiskCard";
+import { ScenarioCard } from "./ScenarioCard";
+import { ValuationHistoryCard } from "./ValuationHistoryCard";
 
 /** Fuld analyse af én aktie: teknisk (beregnet i appen), regnskab, nyheder, marked og en samlet AI-vurdering med point. */
 export function StockAnalysisPage() {
   const { s: symbol = "" } = useSearch({ from: "/aktier/analyse" });
   const { stockAnalysis } = useServices();
   const charts = useResource((sv) => sv.stocks.load([symbol, ...STOCK_INDEXES]), [symbol]);
-  const chart = charts.data?.find((c) => c.symbol === symbol) ?? null, indexes = (charts.data ?? []).filter((c) => STOCK_INDEXES.includes(c.symbol) && c.symbol !== symbol);
+  const chart = charts.data?.find((c) => c.symbol === symbol) ?? null;
+  const indexes = useMemo(() => (charts.data ?? []).filter((c) => STOCK_INDEXES.includes(c.symbol) && c.symbol !== symbol), [charts.data, symbol]);
   const data = useResource((sv) => (chart ? sv.stockAnalysis.data(symbol, shortName(chart), chart.currency).catch(() => null) : Promise.resolve(null)), [chart?.symbol]);
   const macro = useResource((sv) => sv.macro.load().catch(() => sv.macro.cached()));
   const [saved, setSaved] = useState<SavedAnalysis | null>(() => stockAnalysis.list().find((a) => a.symbol === symbol) ?? null);
@@ -47,6 +53,7 @@ export function StockAnalysisPage() {
   const [tab, setTab] = useState<AnalysisTab>("overblik"), [skipped, setSkipped] = useState<string[]>([]);
   const tech = useMemo(() => (chart ? technicalAnalysis(chart) : null), [chart]);
   const fin = useMemo(() => (chart && data.data?.fundamentals?.annual.length ? keyFinancials(data.data.fundamentals, chart.price, chart.currency, data.data.fx) : null), [chart, data.data]);
+  const deep = useMemo(() => (chart ? deepAnalysis(chart, data.data, fin, indexes) : null), [chart, data.data, fin, indexes]);
   const ai = saved?.ai ?? null;
   const areas = ai && tech ? areaScores(tech.score, ai) : null;
   const area = (k: string) => areas?.find((a) => a.key === k);
@@ -54,7 +61,7 @@ export function StockAnalysisPage() {
   const run = () => act.run(async () => {
     if (!chart || !tech) return;
     const m = macro.data ? (() => { const l = macroLines(macro.data!); return macroSnapshot(l, macroSummary(l)); })() : null;
-    const payload = analysisPayload({ chart, tech, fin, data: data.data, indexes, macro: m, today: todayIso(), alerts: wl.alertsFor(symbol) });
+    const payload = analysisPayload({ chart, tech, fin, data: data.data, indexes, macro: m, today: todayIso(), alerts: wl.alertsFor(symbol), deep: deep ?? undefined });
     const res = await stockAnalysis.analyze(payload);
     const a: SavedAnalysis = { symbol, name: shortName(chart), currency: chart.currency, date: todayIso(), price: chart.price, technical: tech.score, ai: res, handled: [] };
     stockAnalysis.save(a); setDiff(saved ? scoreDiff(saved, a) : null); setSaved(a);
@@ -83,6 +90,7 @@ export function StockAnalysisPage() {
             {ai && areas && saved && !act.busy && <VerdictCard ai={ai} areas={areas} conflicts={conflicts(areas, tech.values.rsi, ai.recommendation)} currency={chart.currency} disabled={data.loading}
               savedText={`Vurderet ${saved.date} ved kurs ${fmtPrice(saved.price, saved.currency)}`} onRun={() => void run()} />}
             <AiCallToAction busy={act.busy} techScore={tech.score} hasAi={!!ai} disabled={data.loading} onRun={() => void run()} />
+            {ai && !act.busy && <ScenarioCard ai={ai} price={chart.price} currency={chart.currency} />}
             {ai?.company && !act.busy && <CompanyCard c={ai.company} crypto={isCrypto(symbol)} />}
             {act.error && <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{act.error}</p>}
             {diff && <ScoreChange d={diff} />}
@@ -90,8 +98,12 @@ export function StockAnalysisPage() {
             {wl.ready && <AlertSuggestions list={shown} fromAi={fromAi} symbol={symbol} name={chart.name} currency={chart.currency} date={saved?.date ?? tech.date} techScore={tech.score} wl={wl} onHandled={handle} />}
             {ai && <ConclusionPanel ai={ai} />}
           </div>
-          <div hidden={tab !== "teknisk"}><TechnicalPanel chart={chart} tech={tech} /></div>
-          <div hidden={tab !== "regnskab"}>{data.loading && !data.data ? <Skeleton className="h-60" /> : <FundamentalsPanel fin={fin} area={area("regnskab")} value={area("vaerdi")} crypto={isCrypto(symbol)} />}</div>
+          <div className="grid gap-4" hidden={tab !== "teknisk"}><TechnicalPanel chart={chart} tech={tech} />{deep && <RiskCard risk={deep.risk} />}</div>
+          <div className="grid gap-4" hidden={tab !== "regnskab"}>{data.loading && !data.data ? <Skeleton className="h-60" /> : <>
+            <FundamentalsPanel fin={fin} area={area("regnskab")} value={area("vaerdi")} crypto={isCrypto(symbol)} />
+            {deep?.quality && <QualityCard q={deep.quality} fscore={deep.fscore} />}
+            {fin && (deep?.hist || deep?.dcf) && <ValuationHistoryCard hist={deep.hist} dcf={deep.dcf} pe={fin.valuation.pe} ps={fin.valuation.ps} currency={chart.currency} finCurrency={fin.currency} />}
+          </>}</div>
           <div className="grid gap-4" hidden={tab !== "nyheder"}>
             {data.loading && !data.data ? <Skeleton className="h-40" /> : <NewsPanel news={data.data?.news ?? []} ai={ai?.news} area={area("nyheder")} />}
             <MarketPanel indexes={indexes} area={area("marked")} />

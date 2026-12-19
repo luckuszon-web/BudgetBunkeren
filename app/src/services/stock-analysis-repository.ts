@@ -6,7 +6,7 @@
 import { z } from "zod";
 import { AiStockSchema, AnalysisDataSchema, SavedAnalysisSchema, type AiStock, type AnalysisData, type SavedAnalysis } from "./schemas-stocks";
 
-const DATA_KEY = "bb-stock-data-v1", SAVED_KEY = "bb-stock-analyses", TTL = 12 * 3600e3;
+const DATA_KEY = "bb-stock-data-v2", SAVED_KEY = "bb-stock-analyses", TTL = 12 * 3600e3;
 type Store = Pick<Storage, "getItem" | "setItem">;
 
 export function createStockAnalysisRepository(
@@ -16,7 +16,7 @@ export function createStockAnalysisRepository(
   const read = <T,>(key: string, fallback: T): T => { try { return (JSON.parse(storage?.getItem(key) ?? "null") as T) ?? fallback; } catch { return fallback; } };
   const write = (key: string, v: unknown) => { try { storage?.setItem(key, JSON.stringify(v)); } catch { /* fuld */ } };
   return {
-    /** Regnskabstal, nyheder og valutakurs for én aktie. */
+    /** Regnskabstal, nyheder, 10 års ugekurser med udbytte og valutakurs for én aktie. */
     data: async (symbol: string, name: string, currency: string, force = false): Promise<AnalysisData> => {
       const cache = read<Record<string, { at: number; data: unknown }>>(DATA_KEY, {});
       const hit = cache[symbol];

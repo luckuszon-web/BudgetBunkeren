@@ -1,5 +1,11 @@
 /** "Nyt i appen" – nyeste først. `id` stiger (dato + løbenummer); nye punkter vises én gang efter en opdatering. */
 export const CHANGELOG: { id: string; date: string; title: string; items: string[] }[] = [
+  { id: "2027-01-08-1", date: "2027-01-08", title: "Grundigere aktieanalyse", items: [
+    "Investeringscasen: AI'en skriver nu tesen bag vurderingen, tre kursscenarier om 12 måneder (dårligt, basis, godt) med sandsynlighed, hvad der kan flytte kursen, og hvad der ville ændre vurderingen.",
+    "Regnskab har fået Kvalitet og aktionærafkast (bruttomargin, ROIC, ROE, udbytte, tilbagekøb og Piotroski F-score) og \"Er aktien dyr?\" med P/E og P/S mod aktiens eget leje og et omvendt DCF, der viser hvilken vækst kursen forudsætter.",
+    "Teknisk har fået Risiko og afkast over tid: udsving, største fald, beta og afkast mod C25/S&P 500 samt årligt afkast over 3, 5 og 10 år.",
+    "Rettet: omsætningen fra Yahoo var forkert for enkelte aktier (fx Novo Nordisk), så P/S og marginer nu er retvisende.",
+  ] },
   { id: "2027-01-07-1", date: "2027-01-07", title: "Krypto under Aktier", items: [
     "Aktier har fået et Krypto-afsnit med Bitcoin, Ethereum, Solana, XRP, BNB og Dogecoin – med graf, mønstre og score som aktierne.",
     "Søg efter en kryptovaluta (fx \"bitcoin\") og markér den som Ejer, Watchlist eller Stjerne – kursalarmer virker også.",

@@ -58,15 +58,34 @@ export const FUND_FIELDS = {
   revenue: "OperatingRevenue", netIncome: "NetIncome", ebit: "EBIT", ebitda: "NormalizedEBITDA", opCashFlow: "OperatingCashFlow",
   fcf: "FreeCashFlow", debt: "TotalDebt", cash: "CashAndCashEquivalents", currentAssets: "CurrentAssets",
   currentLiabilities: "CurrentLiabilities", equity: "StockholdersEquity", shares: "OrdinarySharesNumber",
+  // Til kvalitet, aktionærafkast og omvendt DCF
+  grossProfit: "GrossProfit", rnd: "ResearchAndDevelopment", dividendsPaid: "CashDividendsPaid", buybacks: "RepurchaseOfCapitalStock",
+  capex: "CapitalExpenditure", totalAssets: "TotalAssets", interest: "InterestExpense", investedCapital: "InvestedCapital", taxRate: "TaxRateForCalcs", longDebt: "LongTermDebt",
+  // Til kontrol af omsætningen (se fixRevenue)
+  totalRevenue: "TotalRevenue", costOfRevenue: "CostOfRevenue",
 } as const;
 export type FundField = keyof typeof FUND_FIELDS;
-const QUARTERLY: FundField[] = ["revenue", "netIncome", "ebit", "opCashFlow"];
+const QUARTERLY: FundField[] = ["revenue", "netIncome", "ebit", "opCashFlow", "fcf", "grossProfit", "totalRevenue", "costOfRevenue"];
 const FUND_TYPES = [
   ...Object.values(FUND_FIELDS).map((f) => "annual" + f), ...QUARTERLY.map((k) => "quarterly" + FUND_FIELDS[k]), "trailingEnterprisesValueEBITDARatio",
 ];
 export const fundamentalsUrl = (s: string) =>
   `https://query1.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/${encodeURIComponent(s)}?type=${FUND_TYPES.join(",")}&period1=1500000000&period2=${Math.floor(Date.now() / 1000) + 86400}`;
-export const newsUrl = (q: string) => `https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=0&newsCount=12`;
+export const newsUrl = (q: string) => `https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=0&newsCount=20`;
+/** 10 års ugekurser med udbytter – til langsigtet afkast, største fald, historisk værdiansættelse og udbytte. */
+export const historyUrl = (s: string) => `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(s)}?range=10y&interval=1wk&events=div`;
+
+export interface History { d: string[]; c: number[]; dividends: { date: string; amount: number }[] }
+/** Ugekurser (ældste først) + udbytter pr. aktie i kursvalutaen (højst 60, ældste først). */
+export function parseHistory(raw: unknown): History | null {
+  const ch = parseChart(raw);
+  if (!ch) return null;
+  const ev = ((raw as { chart?: { result?: { events?: { dividends?: Record<string, { amount?: number; date?: number }> } }[] } })?.chart?.result?.[0]?.events?.dividends) ?? {};
+  const dividends = Object.values(ev).filter((x) => Number.isFinite(x?.amount) && Number.isFinite(x?.date) && x.amount! > 0)
+    .map((x) => ({ date: new Date(x.date! * 1000).toISOString().slice(0, 10), amount: round(x.amount!) }))
+    .sort((a, b) => a.date.localeCompare(b.date)).slice(-60);
+  return { d: ch.d, c: ch.c, dividends };
+}
 
 export interface FundRow { date: string; values: Partial<Record<FundField, number>> }
 export interface Fundamentals { currency: string; annual: FundRow[]; quarterly: FundRow[]; evEbitda: number | null; evEbitdaDate: string }
@@ -91,13 +110,26 @@ export function parseFundamentals(raw: unknown): Fundamentals {
     for (const p of points) {
       const v = p.reportedValue?.raw, date = String(p.asOfDate ?? "");
       if (typeof v !== "number" || !Number.isFinite(v) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
-      if (field !== "shares" && p.currencyCode && !currency) currency = p.currencyCode;
+      if (field !== "shares" && field !== "taxRate" && p.currencyCode && !currency) currency = p.currencyCode;
       const row = target.get(date) ?? { date, values: {} };
       row.values[field] = v; target.set(date, row);
     }
   }
-  const sorted = (m: Map<string, FundRow>, n: number) => [...m.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(-n);
+  const sorted = (m: Map<string, FundRow>, n: number) => [...m.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(-n).map(fixRevenue);
   return { currency, annual: sorted(annual, 5), quarterly: sorted(quarterly, 6), evEbitda, evEbitdaDate };
+}
+
+/**
+ * Yahoos "OperatingRevenue" er af og til forkert (fx Novo Nordisk: over det dobbelte af den rigtige omsætning).
+ * Omsætning = TotalRevenue, hvis den findes; ellers bruttoavance + vareforbrug, når OperatingRevenue afviger mere end 15 % fra det.
+ */
+export function fixRevenue(row: FundRow): FundRow {
+  const v = { ...row.values }, { totalRevenue: tr, grossProfit: gp, costOfRevenue: cor } = v;
+  const sum = gp != null && cor != null && gp + cor > 0 ? gp + cor : null;
+  if (tr != null && tr > 0) v.revenue = tr;
+  else if (sum != null && (v.revenue == null || Math.abs(v.revenue / sum - 1) > 0.15)) v.revenue = sum;
+  delete v.totalRevenue; delete v.costOfRevenue;
+  return { date: row.date, values: v };
 }
 
 export interface NewsItem { date: string; publisher: string; title: string; link: string }
@@ -110,5 +142,5 @@ export function parseNews(raw: unknown, symbol: string): NewsItem[] {
     .map((n) => ({ date: new Date(Number(n.providerPublishTime) * 1000).toISOString().slice(0, 10), publisher: String(n.publisher ?? "").slice(0, 60),
       title: String(n.title).trim().slice(0, 200), link: /^https:\/\//.test(String(n.link ?? "")) ? String(n.link).slice(0, 500) : "" }))
     .filter((n) => { const k = n.title.toLowerCase().slice(0, 60); if (seen.has(k)) return false; seen.add(k); return true; })
-    .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8);
+    .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 12);
 }

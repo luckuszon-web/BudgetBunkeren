@@ -3,7 +3,8 @@ import { z } from "zod";
 import { cleanAiRule } from "../../../supabase/functions/_shared/stock-alerts.ts";
 
 const n = z.number().finite();
-const FIELDS = ["revenue", "netIncome", "ebit", "ebitda", "opCashFlow", "fcf", "debt", "cash", "currentAssets", "currentLiabilities", "equity", "shares"] as const;
+const FIELDS = ["revenue", "netIncome", "ebit", "ebitda", "opCashFlow", "fcf", "debt", "cash", "currentAssets", "currentLiabilities", "equity", "shares",
+  "grossProfit", "rnd", "dividendsPaid", "buybacks", "capex", "totalAssets", "interest", "investedCapital", "taxRate", "longDebt"] as const;
 export type FundField = (typeof FIELDS)[number];
 const RowSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -16,9 +17,17 @@ export const FundamentalsSchema = z.object({
 export type Fundamentals = z.infer<typeof FundamentalsSchema>;
 export const NewsSchema = z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), publisher: z.string().max(60).catch(""), title: z.string().min(1).max(200), link: z.string().max(500).regex(/^(https:\/\/.*)?$/).catch("") });
 export type StockNews = z.infer<typeof NewsSchema>;
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+/** 10 års ugekurser + udbytter pr. aktie (kursvaluta). Datoer og kurser skal passe sammen, ellers droppes historikken. */
+export const HistorySchema = z.object({
+  d: z.array(day).max(700), c: z.array(n.positive()).max(700),
+  dividends: z.array(z.object({ date: day, amount: n.positive() })).max(60).catch([]),
+}).refine((h) => h.d.length === h.c.length && h.d.length >= 10);
+export type PriceHistory = z.infer<typeof HistorySchema>;
 export const AnalysisDataSchema = z.object({
-  fundamentals: FundamentalsSchema.nullable().catch(null), news: z.array(z.unknown()).catch([]).transform((a) => a.flatMap((x) => { const p = NewsSchema.safeParse(x); return p.success ? [p.data] : []; }).slice(0, 8)),
+  fundamentals: FundamentalsSchema.nullable().catch(null), news: z.array(z.unknown()).catch([]).transform((a) => a.flatMap((x) => { const p = NewsSchema.safeParse(x); return p.success ? [p.data] : []; }).slice(0, 12)),
   fx: n.positive().nullable().catch(null),
+  history: HistorySchema.nullish().catch(null).transform((v) => v ?? null),
 });
 export type AnalysisData = z.infer<typeof AnalysisDataSchema>;
 
@@ -38,6 +47,9 @@ const list = <T,>(s: z.ZodType<T | null, z.ZodTypeDef, unknown>, max: number) =>
 export type AiAlertSuggestion = NonNullable<z.infer<typeof AiAlert>>;
 export type AiAlertChange = NonNullable<z.infer<typeof AiChange>>;
 
+const Scenario = z.object({ low: n.catch(0), high: n.catch(0), prob: z.number().catch(0).transform((v) => Math.max(0, Math.min(100, Math.round(v)))), text: z.string().max(800).catch("") });
+export type StockScenario = z.infer<typeof Scenario>;
+
 export const AiStockSchema = z.object({
   recommendation: z.enum(RECOMMENDATIONS), summary: text,
   areas: z.object({ regnskab: Area, nyheder: Area, marked: Area, vaerdi: Area }),
@@ -52,6 +64,12 @@ export const AiStockSchema = z.object({
     about: z.string().max(1200).catch(""), strengths: z.array(z.string().max(300)).max(6).catch([]),
     usp: z.array(z.string().max(300)).max(6).catch([]), competitors: z.array(z.string().max(80)).max(8).catch([]),
   }).nullish().catch(null).transform((v) => (v && (v.about || v.usp.length || v.strengths.length) ? v : null)),
+  /** Investeringscase, scenarier om 12 mdr., katalysatorer og hvad der ville ændre vurderingen. Mangler i ældre analyser. */
+  thesis: z.string().max(1500).optional().catch("").transform((v) => v ?? ""),
+  scenarios: z.object({ bear: Scenario, base: Scenario, bull: Scenario }).nullish().catch(null)
+    .transform((v) => (v && [v.bear, v.base, v.bull].some((x) => x.low > 0 && x.high > 0) ? v : null)),
+  catalysts: z.array(z.string().max(300)).max(6).optional().catch([]).transform((v) => v ?? []),
+  changeMind: z.array(z.string().max(300)).max(6).optional().catch([]).transform((v) => v ?? []),
   alerts: list(AiAlert, 6).optional().transform((v) => v ?? []),
   alertChanges: list(AiChange, 20).optional().transform((v) => v ?? []),
 });
