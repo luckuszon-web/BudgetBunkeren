@@ -4,7 +4,8 @@ import { fmtPct, toneOf } from "@/features/stock-view";
 import type { AreaScore } from "@/features/stock-score";
 
 /** 3. Regnskab og økonomi (tabel pr. regnskabsår) + værdiansættelse. */
-export function FundamentalsPanel({ fin, area, value }: { fin: KeyFinancials | null; area?: AreaScore; value?: AreaScore }) {
+export function FundamentalsPanel({ fin, area, value, crypto }: { fin: KeyFinancials | null; area?: AreaScore; value?: AreaScore; crypto?: boolean }) {
+  if (crypto) return <Card title="3. Regnskab og økonomi"><p className="text-sm text-muted-foreground">Kryptovaluta har intet regnskab, ingen indtjening og ingen udbytte. Vurderingen bygger derfor kun på kursen, nyhederne og markedet – regnskab og værdiansættelse tæller ikke med i scoren.</p></Card>;
   if (!fin || !fin.years.length) return <Card title="3. Regnskab og økonomi"><p className="text-sm text-muted-foreground">Yahoo har ingen regnskabstal for denne aktie (typisk fonde, indeks og ETF'er).</p></Card>;
   const ys = fin.years.slice(-4), cur = fin.currency, v = fin.valuation;
   const big = Math.max(...ys.map((y) => Math.abs(y.revenue ?? y.netIncome ?? 0))) >= 5e9, unit = big ? 1e9 : 1e6;

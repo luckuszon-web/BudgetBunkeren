@@ -2,7 +2,7 @@
 // Serveren gemmer de seneste ~320 handelsdage pr. aktie (stock_scan.hist) og henter derefter kun den seneste måned,
 // som lægges oven i. Indikatorerne beregnes af serveren én gang pr. aktie pr. dag.
 import { technicalAnalysis, volumeRatio } from "./indicators.ts";
-import { DK_C25, DK_MID, EUROPA, NORDEN, SP500, USA_LARGE } from "./stock-lists.ts";
+import { CRYPTO, DK_C25, DK_MID, EUROPA, NORDEN, SP500, USA_LARGE } from "./stock-lists.ts";
 import type { Chart } from "./yahoo.ts";
 
 export const KEEP_BARS = 320;
@@ -11,7 +11,7 @@ export interface Hist { d: string[]; c: number[]; v?: number[] }
 /** Alle aktier i den natlige scanning med deres region (første forekomst vinder). */
 export function scanUniverse(): { symbol: string; region: string }[] {
   const out = new Map<string, string>();
-  for (const [region, list] of [["dk", DK_C25], ["dk_mid", DK_MID], ["norden", NORDEN], ["europa", EUROPA], ["usa", USA_LARGE], ["sp500", SP500]] as const)
+  for (const [region, list] of [["dk", DK_C25], ["dk_mid", DK_MID], ["norden", NORDEN], ["europa", EUROPA], ["usa", USA_LARGE], ["sp500", SP500], ["krypto", CRYPTO]] as const)
     for (const s of list) if (!out.has(s)) out.set(s, region);
   return [...out].map(([symbol, region]) => ({ symbol, region }));
 }

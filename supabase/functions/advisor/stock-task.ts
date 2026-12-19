@@ -56,6 +56,13 @@ hvad der adskiller den fra konkurrenterne i samme branche – dens USP'er/konkur
 skala, netværkseffekt, omkostningsfordel, teknologi, skiftetomkostninger) og de vigtigste konkurrenter (competitors: 2-5 navne).
 Vær ærlig: har den ingen klar konkurrencefordel, så skriv det. Kender du ikke virksomheden, så lad felterne være tomme.
 
+Kryptovaluta (aktie.type = "kryptovaluta", fx Bitcoin): Der er intet regnskab og ingen indtjening. Sæt areas.regnskab og areas.vaerdi
+til data "mangler" (de tæller så ikke med) og forklar kort hvorfor. Vurder ud fra teknisk analyse, nyheder (regulering, ETF-strømme,
+hacks, netværksopgraderinger) og marked (renter, likviditet, risikovillighed – krypto følger ofte tech-aktier). Kursen handles døgnet rundt
+og svinger langt mere end aktier: brug bredere købsintervaller og stop-niveauer, og nævn altid risikoen for store fald under "risici".
+Uden indtjening findes ingen "fair værdi" – sig det, og vær ekstra forsigtig med "Stærkt køb". "company" handler her om projektet:
+hvad mønten/netværket bruges til (about), styrker, hvad der adskiller den (usp) og konkurrerende kryptovalutaer (competitors).
+
 Eksisterende alarmer ("alertChanges"): Har brugeren alarmer på aktien ("eksisterende_alarmer" i data), så vurder hver af dem ud fra den nye analyse:
 action "behold", "juster" (nye betingelser i conds/mode/n/tf), "fjern" eller "prioritet" (ny priority). Giv en kort reason. Lad listen være tom,
 hvis der ikke er nogen. Foreslå ikke en ny alarm i "alerts", der næsten er magen til en eksisterende.`;

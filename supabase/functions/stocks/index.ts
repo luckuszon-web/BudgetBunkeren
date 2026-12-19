@@ -1,7 +1,7 @@
 // Aktiekurser til "Aktier – hold øje med" (Samfundsøkonomi). Kun indloggede brugere. Henter fra Yahoo Finance
 // (åbne kursdata, ingen nøgle) – kun symboler og søgeord sendes videre, aldrig personlige data.
 import { cors, json, userFromRequest } from "../_shared/common.ts";
-import { SYMBOL_RE, chartUrl, fundamentalsUrl, newsUrl, parseChart, parseFundamentals, parseNews, parseSearch, searchUrl, type Chart } from "../_shared/yahoo.ts";
+import { SYMBOL_RE, chartUrl, isCrypto, fundamentalsUrl, newsUrl, parseChart, parseFundamentals, parseNews, parseSearch, searchUrl, type Chart } from "../_shared/yahoo.ts";
 
 const SCREENERS = ["undervalued_large_caps", "undervalued_growth_stocks", "growth_technology_stocks", "most_actives", "day_gainers", "aggressive_small_caps"];
 const HEADERS = { "User-Agent": "Mozilla/5.0 (budget-app)", Accept: "application/json" };
@@ -34,7 +34,7 @@ Deno.serve(async (req) => {
       const symbol = String(body.symbol ?? ""), name = String(body.name ?? "").trim().slice(0, 60), currency = String(body.currency ?? "").slice(0, 5);
       if (!SYMBOL_RE.test(symbol)) return json({ error: "Ukendt aktie." }, 400);
       const [fund, news] = await Promise.all([
-        get(fundamentalsUrl(symbol)).then(parseFundamentals).catch(() => null),
+        isCrypto(symbol) ? Promise.resolve(null) : get(fundamentalsUrl(symbol)).then(parseFundamentals).catch(() => null), // krypto har intet regnskab
         get(newsUrl(name || symbol)).then((r) => parseNews(r, symbol)).catch(() => []),
       ]);
       let fx: number | null = null;

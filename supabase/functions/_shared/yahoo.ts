@@ -1,11 +1,14 @@
 // Kursdata fra Yahoo Finance (uofficielt, åbent endpoint – ingen nøgle). Rene funktioner, testet i app/src/__tests__/yahoo.test.ts.
 export const SYMBOL_RE = /^[A-Za-z0-9.\-^=]{1,20}$/;
+/** Kryptovaluta (Yahoo: "BTC-USD", "SUI20947-USD") – ingen regnskab, handles døgnet rundt. */
+export const isCrypto = (s: string) => /^[A-Z0-9]{2,15}-(USD|EUR)$/.test(s);
 export const chartUrl = (s: string, range = "2y") => `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(s)}?range=${range}&interval=1d`;
 export const searchUrl = (q: string) => `https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=8&newsCount=0`;
 
 export interface Chart { symbol: string; name: string; currency: string; exchange: string; price: number; d: string[]; c: number[]; /** Volumen pr. dag (0 = ukendt). */ v?: number[]; /** Børsen er åben – seneste dag er ikke afsluttet. */ live?: boolean }
 
-const round = (v: number) => (Math.abs(v) >= 10 ? Math.round(v * 100) / 100 : Math.round(v * 10000) / 10000);
+/** 2 decimaler over 10, 4 under – og 5 betydende cifre under 0,01 (billig kryptovaluta som SHIB). */
+const round = (v: number) => (Math.abs(v) >= 10 ? Math.round(v * 100) / 100 : Math.abs(v) >= 0.01 ? Math.round(v * 10000) / 10000 : Number(v.toPrecision(5)));
 
 /** Yahoo-svar → datoer (børsens lokale dato) og lukkekurser; dage uden kurs springes over. */
 export function parseChart(raw: unknown, now = Date.now()): Chart | null {
@@ -28,18 +31,25 @@ export function parseChart(raw: unknown, now = Date.now()): Chart | null {
   const live = !!reg?.start && !!reg.end && now >= reg.start * 1000 && now < reg.end * 1000 && d[d.length - 1] === new Date((reg.start + off) * 1000).toISOString().slice(0, 10);
   return {
     ...(live ? { live: true } : {}),
-    symbol: String(m.symbol ?? ""), name: String(m.longName ?? m.shortName ?? m.symbol ?? "").trim().slice(0, 80),
-    currency: String(m.currency ?? ""), exchange: String(m.fullExchangeName ?? m.exchangeName ?? ""), price, d, c,
+    symbol: String(m.symbol ?? ""), name: cleanName(String(m.longName ?? m.shortName ?? m.symbol ?? ""), String(m.symbol ?? "")),
+    currency: String(m.currency ?? ""), exchange: isCrypto(String(m.symbol ?? "")) ? "Krypto" : String(m.fullExchangeName ?? m.exchangeName ?? ""), price, d, c,
     ...(vs.some((x) => x > 0) ? { v: vs } : {}),
   };
 }
 
+/** "Bitcoin USD" → "Bitcoin" for kryptovaluta. */
+const cleanName = (n: string, sym: string) => (isCrypto(sym) ? n.replace(/\s+(USD|EUR)$/, "") : n).trim().slice(0, 80);
+
 export interface SearchHit { symbol: string; name: string; exchange: string; type: string }
-/** Søgeresultater: kun aktier, ETF'er og fonde. */
+/** Søgeresultater: aktier, ETF'er, fonde, indeks og kryptovaluta (kun i USD/EUR – ikke fx SOL-CAD). */
 export function parseSearch(raw: unknown): SearchHit[] {
   const quotes = (raw as { quotes?: Record<string, unknown>[] })?.quotes ?? [];
-  return quotes.filter((q) => ["EQUITY", "ETF", "MUTUALFUND", "INDEX"].includes(String(q.quoteType)) && SYMBOL_RE.test(String(q.symbol ?? "")))
-    .map((q) => ({ symbol: String(q.symbol), name: String(q.longname ?? q.shortname ?? q.symbol).trim().slice(0, 80), exchange: String(q.exchDisp ?? q.exchange ?? ""), type: String(q.quoteType) }));
+  const ok = (q: Record<string, unknown>) => q.quoteType === "CRYPTOCURRENCY" ? isCrypto(String(q.symbol ?? "")) : ["EQUITY", "ETF", "MUTUALFUND", "INDEX"].includes(String(q.quoteType));
+  return quotes.filter((q) => ok(q) && SYMBOL_RE.test(String(q.symbol ?? "")))
+    .map((q) => {
+      const sym = String(q.symbol), crypto = q.quoteType === "CRYPTOCURRENCY";
+      return { symbol: sym, name: cleanName(String(q.longname ?? q.shortname ?? q.symbol), sym), exchange: crypto ? "Krypto" : String(q.exchDisp ?? q.exchange ?? ""), type: String(q.quoteType) };
+    });
 }
 
 // ---------- Til "Fuld analyse": regnskabstal (åben tidsserie) og nyheder ----------

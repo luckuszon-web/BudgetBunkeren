@@ -1,5 +1,10 @@
 /** "Nyt i appen" – nyeste først. `id` stiger (dato + løbenummer); nye punkter vises én gang efter en opdatering. */
 export const CHANGELOG: { id: string; date: string; title: string; items: string[] }[] = [
+  { id: "2027-01-07-1", date: "2027-01-07", title: "Krypto under Aktier", items: [
+    "Aktier har fået et Krypto-afsnit med Bitcoin, Ethereum, Solana, XRP, BNB og Dogecoin – med graf, mønstre og score som aktierne.",
+    "Søg efter en kryptovaluta (fx \"bitcoin\") og markér den som Ejer, Watchlist eller Stjerne – kursalarmer virker også.",
+    "\"Find aktier\" har en Krypto-liste med de ca. 35 største, og den fulde analyse forstår, at krypto ikke har regnskab (\"Om projektet\" i stedet for \"Om virksomheden\").",
+  ] },
   { id: "2027-01-06-1", date: "2027-01-06", title: "Pris pr. m² og kommuner", items: [
     "Boligpriser viser nu også pris pr. m² (Finans Danmark) – både i kortene og som graf, når du trykker på et.",
     "Du kan nu vælge din egen kommune under \"Tilføj område eller boligtype\" og følge m²-prisen og stigningen dér.",

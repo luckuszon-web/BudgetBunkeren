@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { parseChart, parseSearch } from "../../../supabase/functions/_shared/yahoo";
+import { isCrypto, parseChart, parseSearch } from "../../../supabase/functions/_shared/yahoo";
+import { fmtPrice } from "@/features/stock-view";
+import { CRYPTO } from "../../../supabase/functions/_shared/stock-lists";
+import { scanUniverse } from "../../../supabase/functions/_shared/stock-scan";
 
 describe("Yahoo-data (server)", () => {
   it("lukkekurser med børsens lokale dato; tomme dage springes over", () => {
@@ -13,6 +16,19 @@ describe("Yahoo-data (server)", () => {
   it("søgning: kun aktier/fonde med gyldigt symbol", () => {
     const hits = parseSearch({ quotes: [{ symbol: "VWS.CO", shortname: "Vestas", exchDisp: "Copenhagen", quoteType: "EQUITY" }, { symbol: "X", quoteType: "OPTION" }, { symbol: "bad sym", quoteType: "EQUITY" }] });
     expect(hits).toEqual([{ symbol: "VWS.CO", name: "Vestas", exchange: "Copenhagen", type: "EQUITY" }]);
+  });
+  it("kryptovaluta: i søgning (kun USD/EUR), pænt navn og børs = Krypto", () => {
+    const hits = parseSearch({ quotes: [{ symbol: "SOL-USD", shortname: "Solana USD", exchDisp: "CCC", quoteType: "CRYPTOCURRENCY" }, { symbol: "SOL-CAD", shortname: "Solana CAD", quoteType: "CRYPTOCURRENCY" }] });
+    expect(hits).toEqual([{ symbol: "SOL-USD", name: "Solana", exchange: "Krypto", type: "CRYPTOCURRENCY" }]);
+    const c = parseChart({ chart: { result: [{ meta: { symbol: "BTC-USD", shortName: "Bitcoin USD", currency: "USD", fullExchangeName: "CCC" }, timestamp: [1797638400], indicators: { quote: [{ close: [87000.12] }] } }] } })!;
+    expect(c).toMatchObject({ name: "Bitcoin", exchange: "Krypto" });
+    expect([isCrypto("BTC-USD"), isCrypto("SUI20947-USD"), isCrypto("NOVO-B.CO"), isCrypto("BRK-B"), isCrypto("^GSPC")]).toEqual([true, true, false, false, false]);
+    expect(CRYPTO.every(isCrypto)).toBe(true);
+    const shib = parseChart({ chart: { result: [{ meta: { symbol: "SHIB-USD", currency: "USD" }, timestamp: [1797638400], indicators: { quote: [{ close: [0.0000123456] }] } }] } })!;
+    expect(shib.c).toEqual([0.000012346]);
+    expect(fmtPrice(0.000012346, "USD")).toBe("0,0000123 USD");
+    expect(fmtPrice(87123.4, "USD")).toBe("87.123 USD");
+    expect(scanUniverse().filter((x) => x.region === "krypto").length).toBe(CRYPTO.length);
   });
 });
 

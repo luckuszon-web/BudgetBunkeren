@@ -21,6 +21,7 @@ import { AlertChanges, changeKey } from "./AlertChanges";
 import { AlertSuggestions, suggestionKey } from "./AlertSuggestions";
 import { AiCallToAction } from "./AiCallToAction";
 import { CompanyCard } from "./CompanyCard";
+import { isCrypto } from "../../../../../supabase/functions/_shared/yahoo.ts";
 import { AnalysisHero } from "./AnalysisHero";
 import { ConclusionPanel } from "./ConclusionPanel";
 import { ScoreChange } from "./ScoreChange";
@@ -82,7 +83,7 @@ export function StockAnalysisPage() {
             {ai && areas && saved && !act.busy && <VerdictCard ai={ai} areas={areas} conflicts={conflicts(areas, tech.values.rsi, ai.recommendation)} currency={chart.currency} disabled={data.loading}
               savedText={`Vurderet ${saved.date} ved kurs ${fmtPrice(saved.price, saved.currency)}`} onRun={() => void run()} />}
             <AiCallToAction busy={act.busy} techScore={tech.score} hasAi={!!ai} disabled={data.loading} onRun={() => void run()} />
-            {ai?.company && !act.busy && <CompanyCard c={ai.company} />}
+            {ai?.company && !act.busy && <CompanyCard c={ai.company} crypto={isCrypto(symbol)} />}
             {act.error && <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{act.error}</p>}
             {diff && <ScoreChange d={diff} />}
             {ai && saved && <AlertChanges list={ai.alertChanges.filter((c) => !saved.handled.includes(changeKey(c)))} currency={chart.currency} wl={wl} onHandled={handle} />}
@@ -90,12 +91,12 @@ export function StockAnalysisPage() {
             {ai && <ConclusionPanel ai={ai} />}
           </div>
           <div hidden={tab !== "teknisk"}><TechnicalPanel chart={chart} tech={tech} /></div>
-          <div hidden={tab !== "regnskab"}>{data.loading && !data.data ? <Skeleton className="h-60" /> : <FundamentalsPanel fin={fin} area={area("regnskab")} value={area("vaerdi")} />}</div>
+          <div hidden={tab !== "regnskab"}>{data.loading && !data.data ? <Skeleton className="h-60" /> : <FundamentalsPanel fin={fin} area={area("regnskab")} value={area("vaerdi")} crypto={isCrypto(symbol)} />}</div>
           <div className="grid gap-4" hidden={tab !== "nyheder"}>
             {data.loading && !data.data ? <Skeleton className="h-40" /> : <NewsPanel news={data.data?.news ?? []} ai={ai?.news} area={area("nyheder")} />}
             <MarketPanel indexes={indexes} area={area("marked")} />
           </div>
-          <p className="text-xs text-muted-foreground">Analysen er et beslutningsstøtteværktøj – ikke personlig investeringsrådgivning, og ingen garanti for fremtidigt afkast. Kurser, regnskaber og nyheder fra Yahoo Finance (uofficielt, kan være forsinket eller mangelfuldt). Den tekniske analyse beregnes af appen; resten vurderes af AI ud fra de viste data.</p>
+          <p className="text-xs text-muted-foreground">Analysen er et beslutningsstøtteværktøj – ikke personlig investeringsrådgivning, og ingen garanti for fremtidigt afkast. Kurser, regnskaber og nyheder fra Yahoo Finance (uofficielt, kan være forsinket eller mangelfuldt). Den tekniske analyse beregnes af appen; resten vurderes af AI ud fra de viste data.{isCrypto(symbol) && " Kryptovaluta er ikke en virksomhed, har intet regnskab og kan svinge meget mere end aktier – du kan miste hele beløbet."}</p>
         </div>
       )}
     </>

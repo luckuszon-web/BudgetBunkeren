@@ -5,6 +5,7 @@ export const STOCK_GROUPS: { title: string; symbols: string[] }[] = [
     "RBREW.CO", "BAVA.CO", "ALMB.CO"] },
   { title: "USA", symbols: ["AAPL", "MSFT", "NVDA", "AMZN", "GOOGL", "META", "TSLA", "BRK-B", "JPM", "V", "JNJ", "KO", "PG", "XOM"] },
   { title: "Europa", symbols: ["ASML.AS", "SAP.DE", "NESN.SW", "MC.PA", "NOVN.SW"] },
+  { title: "Krypto", symbols: ["BTC-USD", "ETH-USD", "SOL-USD", "XRP-USD", "BNB-USD", "DOGE-USD"] },
 ];
 export const STOCK_INDEXES = ["^OMXC25", "^GSPC"];
 export const STOCK_UNIVERSE = STOCK_GROUPS.flatMap((g) => g.symbols);

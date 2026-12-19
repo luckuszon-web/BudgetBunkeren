@@ -5,8 +5,9 @@ import { stockSignalsWithAge, stockStats, type StockSignal, type StockStats } fr
 export interface StockView { chart: StockChart; stats: StockStats; signals: StockSignal[]; fresh: number }
 
 /** Offentlige kurser (ikke dine egne beløb) – vises altid, også når beløb er skjult. */
+/** Kurs: hele tal over 1.000, 2 decimaler ellers – og 3 betydende cifre under 1 (fx billig kryptovaluta som 0,0000123). */
 export const fmtPrice = (v: number, currency = "") =>
-  `${v.toLocaleString("da-DK", { maximumFractionDigits: v >= 1000 ? 0 : 2, minimumFractionDigits: v >= 1000 ? 0 : 2 })}${currency ? ` ${currency}` : ""}`;
+  `${v.toLocaleString("da-DK", v > 0 && v < 1 ? { maximumSignificantDigits: 3, minimumSignificantDigits: 2 } : { maximumFractionDigits: v >= 1000 ? 0 : 2, minimumFractionDigits: v >= 1000 ? 0 : 2 })}${currency ? ` ${currency}` : ""}`;
 export const fmtPct = (v: number | null) => (v == null ? "–" : `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v * 100).toLocaleString("da-DK", { maximumFractionDigits: 1, minimumFractionDigits: 1 })} %`);
 export const toneOf = (v: number | null) => (v == null || Math.abs(v) < 0.0005 ? "" : v > 0 ? "text-success" : "text-destructive");
 /** Kort navn uden "A/S", "Inc." osv. */

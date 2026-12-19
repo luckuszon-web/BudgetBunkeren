@@ -9,7 +9,7 @@ import { itemsFromCharts, itemsFromScan, rankItems, type ScreenItem } from "./sc
 import { DEFAULT_SOURCES, SCREEN_SOURCES } from "./stock-screener";
 
 export const MIN_TECH = 85, BUY = ["Stærkt køb", "Køb"], FRESH_DAYS = 14, MAX_PENDING = 5;
-export const isStockQuestion = (q: string) => /aktie|ticker|teknisk score|købsanbefal|købs anbefal|s&p|c25|watchlist/i.test(q);
+export const isStockQuestion = (q: string) => /aktie|ticker|teknisk score|købsanbefal|købs anbefal|s&p|c25|watchlist|krypto|crypto|bitcoin|ethereum/i.test(q);
 
 const days = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / 864e5;
 const tech = (it: ScreenItem, saved: Map<string, SavedAnalysis>) => (it.score.kind === "teknisk" ? it.score.value : saved.get(it.symbol)?.technical ?? 0);

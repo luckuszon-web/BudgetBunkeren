@@ -1,5 +1,11 @@
 // Faste lister over aktier (Yahoo-symboler) – delt af appens "Find aktier" og serverens natlige scanning (stock-scan.ts).
 // S&P 500 fra github.com/datasets/s-and-p-500-companies (hentet 2026-12-12; opdatér ca. én gang om året).
+/** Kryptovaluta – de største "rigtige" mønter i USD (ingen stablecoins eller indpakkede tokens). Yahoo-symboler; enkelte har et tal i navnet. */
+export const CRYPTO: readonly string[] = [
+  "BTC-USD", "ETH-USD", "XRP-USD", "BNB-USD", "SOL-USD", "TRX-USD", "DOGE-USD", "ADA-USD", "LINK-USD", "XLM-USD", "XMR-USD", "ZEC-USD", "LTC-USD",
+  "BCH-USD", "AVAX-USD", "DOT-USD", "HBAR-USD", "SUI20947-USD", "SHIB-USD", "UNI7083-USD", "NEAR-USD", "APT21794-USD", "AAVE-USD", "ICP-USD",
+  "ATOM-USD", "ETC-USD", "POL28321-USD", "ARB11841-USD", "FIL-USD", "HYPE32196-USD", "PEPE24478-USD", "RENDER-USD", "OP-USD", "KAS-USD",
+];
 /** Danmark – C25. */
 export const DK_C25: readonly string[] = [
   "NOVO-B.CO", "NSIS-B.CO", "DSV.CO", "MAERSK-B.CO", "VWS.CO", "CARL-B.CO", "ORSTED.CO", "DANSKE.CO", "COLO-B.CO", "GMAB.CO", "PNDORA.CO", "DEMANT.CO",

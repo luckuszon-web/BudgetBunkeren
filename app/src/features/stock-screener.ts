@@ -6,7 +6,7 @@ import type { SavedAnalysis } from "@/services/schemas-stocks";
 import type { StockChart } from "@/services/stocks-repository";
 import { listScores, rankByScore, type ListScore } from "./stock-ranking";
 import { technicalAnalysis } from "./stock-technical";
-import { DK_C25, DK_MID, EUROPA, NORDEN, SP500, USA_LARGE } from "../../../supabase/functions/_shared/stock-lists.ts";
+import { CRYPTO, DK_C25, DK_MID, EUROPA, NORDEN, SP500, USA_LARGE } from "../../../supabase/functions/_shared/stock-lists.ts";
 import { viewOf, type StockView } from "./stock-view";
 
 export interface ScreenSource { id: string; title: string; hint: string; symbols?: readonly string[] }
@@ -17,6 +17,7 @@ export const SCREEN_SOURCES: ScreenSource[] = [
   { id: "europa", title: "Europa", hint: "store selskaber", symbols: EUROPA },
   { id: "usa", title: "USA – store", hint: "ca. 80 kendte selskaber", symbols: USA_LARGE },
   { id: "sp500", title: "USA – S&P 500", hint: "alle 500 – hurtigst med nattens scanning", symbols: SP500 },
+  { id: "krypto", title: "Krypto", hint: "de ca. 35 største kryptovalutaer i USD – meget svingende", symbols: CRYPTO },
   { id: "undervalued_large_caps", title: "Undervurderede store", hint: "Yahoos liste, USA – skifter løbende" },
   { id: "undervalued_growth_stocks", title: "Undervurderet vækst", hint: "Yahoos liste, USA – skifter løbende" },
   { id: "growth_technology_stocks", title: "Vækst-tech", hint: "Yahoos liste, USA – skifter løbende" },
