@@ -27,7 +27,7 @@ Deno.serve(async (req) => {
       return json({ error: "AI-rådgiveren er ikke slået til. Tilføj ANTHROPIC_API_KEY under Supabase → Edge Functions → Secrets." }, 400);
     }
     const client = new Anthropic();   // læser ANTHROPIC_API_KEY
-    const model = Deno.env.get("ADVISOR_MODEL") ?? "claude-opus-5-5";
+    const model = Deno.env.get("ADVISOR_MODEL") ?? "claude-sonnet-5-5";
     const text = (r: Anthropic.Beta.BetaMessage) => r.content.filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === "text").map((b) => b.text).join("\n").trim();
 
     // "Forklar mig det" på Samfundsøkonomi: kun offentlige tal.
@@ -72,7 +72,8 @@ Deno.serve(async (req) => {
           });
           // Afviser tjenesten skemaet (fx "grammar is too large"), laves analysen uden alarmforslag i stedet for at fejle
           const r = await ask(stockSchema).catch((e) => {
-            if (e instanceof Anthropic.BadRequestError && /grammar|schema/i.test(e.message)) { console.error("stock: fuldt skema afvist", e.message); return ask(stockSchemaBasic()); }
+            // Ethvert 400-svar (fx "grammar too large"/for komplekst skema) → prøv det mindre skema uden alarmer og scenarier
+            if (e instanceof Anthropic.BadRequestError) { console.error("stock: fuldt skema afvist", e.message); return ask(stockSchemaBasic()); }
             throw e;
           });
           if (r.stop_reason === "refusal") return { error: "Analysen kunne ikke laves." };

@@ -62,15 +62,15 @@ export async function findBestBuy(sv: Pick<UiServices, "stockScan" | "stocks" | 
   const { items, source } = await loadStockItems(sv);
   const { run, reuse } = pickCandidates(items, sv.stockAnalysis.list(), today, { crypto });
   const results: SavedAnalysis[] = [...reuse], failed: string[] = [];
-  let done = 0;
-  onProgress({ step: "ai", done, total: run.length, current: run.map((r) => r.name).join(", ") });
-  // Højst 3 samtidig (typisk 30-90 s pr. analyse)
-  await Promise.all(run.map(async (c) => {
-    try { results.push(await runStockAnalysis(sv, c.symbol)); } catch { failed.push(c.name); }
-    onProgress({ step: "ai", done: ++done, total: run.length, current: run.filter((r) => !results.some((x) => x.symbol === r.symbol) && !failed.includes(r.name)).map((r) => r.name).join(", ") });
-  }));
-  if (!results.length) throw new Error(failed.length ? "AI-vurderingen kunne ikke laves lige nu. Prøv igen om lidt." : "Ingen aktier at vurdere lige nu.");
+  let firstError = "";
+  // Én ad gangen (typisk 30-90 s pr. analyse): samtidige kald kan ramme AI-tjenestens grænse
+  for (const [i, c] of run.entries()) {
+    onProgress({ step: "ai", done: i, total: run.length, current: c.name });
+    try { results.push(await runStockAnalysis(sv, c.symbol)); } catch (e) { failed.push(c.name); firstError ||= e instanceof Error ? e.message : String(e); }
+  }
+  onProgress({ step: "ai", done: run.length, total: run.length });
+  if (!results.length) throw new Error(failed.length ? `AI-vurderingen fejlede: ${firstError || "ukendt fejl"}` : "Ingen aktier at vurdere lige nu.");
   const prices = new Map(items.map((it) => [it.symbol, it.price]));
-  return { ...rankBuys(results, prices), source, scanned: items.length, analysed: run.length, reused: reuse.length, failed, date: today };
+  return { ...rankBuys(results, prices), source, scanned: items.length, analysed: run.length, reused: reuse.length, failed, firstError, date: today };
 }
 export type BestBuyResult = Awaited<ReturnType<typeof findBestBuy>>;

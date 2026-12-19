@@ -135,8 +135,9 @@ export const stockSchema = {
   },
 };
 
-/** Reserve uden alarmfelterne, hvis AI-tjenesten afviser det fulde skema. */
+/** Reserve uden alarmfelterne og scenarierne, hvis AI-tjenesten afviser det fulde skema. */
 export const stockSchemaBasic = () => {
-  const p = { ...stockSchema.properties } as Record<string, unknown>; delete p.alerts; delete p.alertChanges;
-  return { ...stockSchema, required: stockSchema.required.filter((k) => k !== "alerts" && k !== "alertChanges"), properties: p };
+  const drop = ["alerts", "alertChanges", "scenarios"], p = { ...stockSchema.properties } as Record<string, unknown>;
+  for (const k of drop) delete p[k];
+  return { ...stockSchema, required: stockSchema.required.filter((k) => !drop.includes(k)), properties: p };
 };

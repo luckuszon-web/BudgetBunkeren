@@ -24,6 +24,7 @@ export function BestBuyCard() {
     setError(null); setP({ step: "scan", done: 0, total: 1 });
     try {
       const r = await findBestBuy(sv, todayIso(), setP);
+      if (r.failed.length) setError(`${r.failed.join(", ")} kunne ikke vurderes: ${r.firstError}`);
       const l = { date: r.date, symbols: r.ranked.map((x) => x.a.symbol), source: r.source, scanned: r.scanned };
       try { localStorage.setItem(KEY, JSON.stringify(l)); } catch { /* ok */ }
       setLast(l);
@@ -31,10 +32,10 @@ export function BestBuyCard() {
   };
 
   if (p) return (
-    <BusyPanel key={p.step + p.done} title={p.step === "scan" ? "Scanner aktierne …" : `AI vurderer ${p.current || "kandidaterne"} (${p.done} af ${p.total} færdige)`}
+    <BusyPanel key={p.step + p.done} title={p.step === "scan" ? "Scanner aktierne …" : `AI vurderer ${p.current || "kandidaterne"} (${Math.min(p.done + 1, p.total)} af ${p.total})`}
       progress={p.step === "scan" ? undefined : p.total ? p.done / p.total : 1}
       steps={p.step === "scan" ? [[0, "Henter nattens scanning"], [5, "Finder de stærkeste kandidater"]] : [[0, "Henter kurser, regnskab og nyheder"], [10, "AI læser tallene"], [40, "AI skriver vurderingerne"]]}
-      note={`De ${BEST_BUY.candidates} stærkeste vurderes samtidig – det tager typisk 1-2 minutter.`} />
+      note={`De ${BEST_BUY.candidates} stærkeste vurderes én ad gangen – typisk 1 minut pr. aktie.`} />
   );
   const a = best?.a, z = a?.ai.buyZone, zone = z && z.low > 0 && z.high > 0 ? `${fmtPrice(Math.min(z.low, z.high))}–${fmtPrice(Math.max(z.low, z.high), a!.currency)}` : null;
   return (

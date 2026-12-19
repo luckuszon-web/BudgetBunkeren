@@ -18,7 +18,7 @@ async function askAi(inputs: ReportInput[]): Promise<string> {
   try {
     const res = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST", headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: Deno.env.get("ANTHROPIC_MODEL") ?? "claude-haiku-5-5", max_tokens: 4000, messages: [{ role: "user", content: `${REPORT_PROMPT}\n\n${JSON.stringify(inputs)}` }] }),
+      body: JSON.stringify({ model: Deno.env.get("ANTHROPIC_MODEL") ?? "claude-sonnet-5-5", max_tokens: 4000, messages: [{ role: "user", content: `${REPORT_PROMPT}\n\n${JSON.stringify(inputs)}` }] }),
     });
     if (!res.ok) return "";
     return ((await res.json()).content ?? []).filter((b: { type: string }) => b.type === "text").map((b: { text: string }) => b.text).join("");
