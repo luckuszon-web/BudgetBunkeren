@@ -1,5 +1,8 @@
 /** "Nyt i appen" – nyeste først. `id` stiger (dato + løbenummer); nye punkter vises én gang efter en opdatering. */
 export const CHANGELOG: { id: string; date: string; title: string; items: string[] }[] = [
+  { id: "2027-01-08-2", date: "2027-01-08", title: "Find bedste køb nu", items: [
+    "Ny knap øverst på Aktier: appen scanner aktierne, lader AI'en lave den fulde analyse på de 3 stærkeste og viser den, der står stærkest lige nu – med købszone og begrundelse. Er der ingen klare køb, siger den det.",
+  ] },
   { id: "2027-01-08-1", date: "2027-01-08", title: "Grundigere aktieanalyse", items: [
     "Investeringscasen: AI'en skriver nu tesen bag vurderingen, tre kursscenarier om 12 måneder (dårligt, basis, godt) med sandsynlighed, hvad der kan flytte kursen, og hvad der ville ændre vurderingen.",
     "Regnskab har fået Kvalitet og aktionærafkast (bruttomargin, ROIC, ROE, udbytte, tilbagekøb og Piotroski F-score) og \"Er aktien dyr?\" med P/E og P/S mod aktiens eget leje og et omvendt DCF, der viser hvilken vækst kursen forudsætter.",

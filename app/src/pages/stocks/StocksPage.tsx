@@ -12,6 +12,7 @@ import { listScores, rankByScore } from "@/features/stock-ranking";
 import { fmtPct, toneOf, viewOf, watchList, type StockView } from "@/features/stock-view";
 import { useStockWatch } from "@/features/stock-watch";
 import { markRank } from "@/features/stock-marks";
+import { BestBuyCard } from "./BestBuyCard";
 import { StockDialog } from "./StockDialog";
 import { StockRow } from "./StockRow";
 import { SavedAnalyses } from "./SavedAnalyses";
@@ -67,6 +68,7 @@ export function StocksPage() {
               <span><span className="block text-sm font-semibold">Mine aktier</span><span className="block text-xs text-muted-foreground">{watch.length ? `${watch.length} aktier · ${wl.alerts.filter((a) => a.active).length} alarmer` : "Ejede, watchlist og stjerne"}</span></span>
             </Link>
           </div>
+          <BestBuyCard />
           <h2 className={h2}>Dine aktier <Link to="/aktier/watchlist" className="ml-1 text-sm font-medium text-primary">Alarmer</Link></h2>
           <Card className="p-0">
             <StockSearch markOf={wl.mark} onOpen={(h) => void openHit(h.symbol)} onMark={(h, k, on) => void wl.setMark(h.symbol, k, on, { name: h.name, currency: views.get(h.symbol)?.chart.currency ?? extra.get(h.symbol)?.chart.currency }).catch(fail)} />
