@@ -33,6 +33,7 @@ import { AnalysisTabs, type AnalysisTab } from "./AnalysisTabs";
 import { alertIdeas, alreadyActive } from "@/features/stock-alert-ideas";
 import { TechnicalPanel } from "./TechnicalPanel";
 import { deepAnalysis } from "@/features/stock-deep";
+import { PriceChartCard } from "./PriceChartCard";
 import { QualityCard } from "./QualityCard";
 import { RiskCard } from "./RiskCard";
 import { ScenarioCard } from "./ScenarioCard";
@@ -87,6 +88,7 @@ export function StockAnalysisPage() {
           <AnalysisHero chart={chart} date={tech.date} mark={mark} canFollow={wl.ready} busy={act.busy} onMark={(k, on) => void setMark(k, on)} />
           <AnalysisTabs tab={tab} onTab={setTab} />
           <div className="grid gap-4" hidden={tab !== "overblik"}>
+            <PriceChartCard chart={chart} history={data.data?.history ?? null} />
             {ai && areas && saved && !act.busy && <VerdictCard ai={ai} areas={areas} conflicts={conflicts(areas, tech.values.rsi, ai.recommendation)} currency={chart.currency} disabled={data.loading}
               savedText={`Vurderet ${saved.date} ved kurs ${fmtPrice(saved.price, saved.currency)}`} onRun={() => void run()} />}
             <AiCallToAction busy={act.busy} techScore={tech.score} hasAi={!!ai} disabled={data.loading} onRun={() => void run()} />
