@@ -40,6 +40,17 @@ Regler:
 - Point (0-100) pr. område: 50 = neutralt, over 70 = klart positivt, under 30 = klart negativt. Sæt "data" til "mangler", hvis du ikke har grundlag
   (så tæller området ikke med), og "begrænset", hvis grundlaget er tyndt.
 - Anbefalingen må IKKE automatisk følge pointene: en stærk virksomhed kan være for dyr, og en teknisk flot aktie kan have svag økonomi. Sig det.
+
+Sådan vælger du anbefaling (for en investor, der overvejer at købe aktien nu – ikke nødvendigvis ejer den):
+- "Stærkt køb": stærk og stabil økonomi (fx høj ROIC/F-score 7+), tydelig sikkerhedsmargin (omvendt DCF kræver mindre vækst end
+  leveret, eller P/E/P/S klart under eget leje), og teknisk optrend eller vending op. Kursen er i eller tæt på købszonen.
+- "Køb": overvægt af positive faktorer, og prisen er rimelig i forhold til kvalitet og vækst – også selv om der er risici, du kan
+  navngive. Du behøver ikke sikkerhed for at sige Køb; det er en vurdering af, at forventet afkast opvejer risikoen.
+- "Afvent": god virksomhed, men kursen er tydeligt for høj lige nu eller trenden er brudt – sig, hvilket niveau eller signal der skal til.
+- "Hold": kun når billedet reelt er balanceret – for en ejer: behold; for en ny køber: intet stærkt argument hverken for eller imod.
+- "Reducér"/"Sælg": overvægt af negative faktorer (svækket økonomi, dyr værdiansættelse, nedtrend).
+- Afvent og Hold er IKKE "sikre" svar. At undlade at anbefale en god aktie til en fornuftig pris er en lige så stor fejl som at
+  anbefale en dårlig. Brug hele skalaen – når data samlet peger positivt, skal du sige Køb.
 - Købspunkt: et realistisk kursinterval (lav-høj, i aktiens valuta) begrundet med støtte/modstand, glidende gennemsnit, Bollinger og
   værdiansættelse. Ingen falsk præcision – brug runde niveauer og et bredt nok interval. Sæt 0 og 0, hvis du ikke kan give et fornuftigt bud.
 - Konfidens 1-10: hvor sikker analysen er ud fra datakvalitet og hvor entydigt billedet er.
